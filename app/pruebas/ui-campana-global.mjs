@@ -37,7 +37,7 @@ try {
       isMobile:ancho<=390,hasTouch:ancho<=390,serviceWorkers:'block'
     });
     await contexto.addInitScript(s=>localStorage.setItem('sb-sin-configurar-auth-token',JSON.stringify(s)),sesion);
-    let leida=false, lecturas=0;
+    let leida=false, lecturas=0, falloBandeja=true;
     await contexto.route('https://sin-configurar.supabase.co/**',async route=>{
       const u=new URL(route.request().url()),ruta=u.pathname;
       let total=1;
@@ -62,6 +62,12 @@ try {
           leida=true;lecturas++;return responder([]);
         }
         return responder([{...notificacion,leida}]);
+      }
+      if(ruta.endsWith('/rpc/whatsapp_config_publica'))return responder({habilitado:true});
+      if(ruta.endsWith('/rpc/whatsapp_bandeja')){
+        if(falloBandeja){falloBandeja=false;return route.fulfill({status:400,contentType:'application/json',body:JSON.stringify({message:'TypeError: Failed to fetch',code:'QA_NETWORK'})});}
+        const p=JSON.parse(route.request().postData()||'{}');
+        return responder(p.p_estado==='derivada'?[]:[{id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab',estado:'cerrada',contacto:{nombre_whatsapp:'Conversación histórica QA'},datos:{},total:1}]);
       }
       if(ruta.includes('/functions/v1/'))return responder({
         disponible:false,searchConsole:{disponible:false},analytics:{disponible:false},
@@ -124,8 +130,20 @@ try {
       }
       if(ruta==='/notificaciones'){
         await whatsapp.click();
-        await page.waitForURL('**/whatsapp?estado=derivada');
-        assert.equal(await page.locator('#wa-filter').inputValue(),'derivada');
+        await page.waitForURL(u=>u.pathname==='/whatsapp'&&!u.searchParams.has('estado'));
+        await page.locator('#wa-filter').waitFor();
+        assert.equal(await page.locator('#wa-filter').inputValue(),'todas');
+        const retry=page.getByRole('button',{name:'Reintentar bandeja'});
+        await retry.waitFor({timeout:8000});
+        assert.equal(await page.getByText('TypeError: Failed to fetch',{exact:false}).count(),0);
+        await retry.click();
+        await page.getByRole('button',{name:/Conversación histórica QA/}).waitFor();
+        await retry.waitFor({state:'hidden'});
+        await page.locator('#wa-filter').selectOption('derivada');
+        await page.getByText('No hay conversaciones en este filtro.').waitFor();
+        await whatsapp.click();
+        await page.getByRole('button',{name:/Conversación histórica QA/}).waitFor();
+        assert.equal(await page.locator('#wa-filter').inputValue(),'todas');
       }
       console.log('Campana '+ruta+' @ '+ancho+'px OK');
     }
