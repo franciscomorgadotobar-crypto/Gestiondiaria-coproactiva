@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, NavLink, Navigate, useParams } from 'react-router-dom';
+import { Link, NavLink, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useSesion } from '../../lib/sesion';
 import './WhatsApp.css';
@@ -13,13 +13,14 @@ export default function WhatsApp() {
  return <WhatsAppInterno perfil={perfil}/>;
 }
 function WhatsAppInterno({perfil}) {
- const {vista}=useParams();const configView=vista==='configuracion',flowsView=vista==='automatizaciones';
+ const {vista}=useParams();const [params]=useSearchParams();const configView=vista==='configuracion',flowsView=vista==='automatizaciones';
  const [items,setItems]=useState([]),[selected,setSelected]=useState(null),[messages,setMessages]=useState([]),[events,setEvents]=useState([]),[admins,setAdmins]=useState([]);
  const [page,setPage]=useState(0);
- const [filter,setFilter]=useState('todas'),[query,setQuery]=useState(''),[answer,setAnswer]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
+ const [filter,setFilter]=useState(()=>params.get('estado')==='derivada'?'derivada':'todas'),[query,setQuery]=useState(''),[answer,setAnswer]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
  const [config,setConfig]=useState(null),[missing,setMissing]=useState(null),[owner,setOwner]=useState(''),[enabled,setEnabled]=useState(false);
  const [communities,setCommunities]=useState([]),[community,setCommunity]=useState('');
  const [units,setUnits]=useState([]),[unit,setUnit]=useState(''),[validationNote,setValidationNote]=useState(''),[draft,setDraft]=useState('');
+ useEffect(()=>{if(params.get('estado')==='derivada'){setFilter('derivada');setPage(0);}},[params]);
  const load=useCallback(async()=>{
    const result=await supabase.rpc('whatsapp_bandeja',{p_estado:filter,p_busqueda:query,p_pagina:page});
    if(result.error)setError(result.error.message);else setItems(result.data??[]);setLoading(false);
@@ -44,7 +45,7 @@ function WhatsAppInterno({perfil}) {
  async function action(name,value) {
    setBusy(true);setError('');
    const {error}=await supabase.rpc('whatsapp_accion',{p_conv:selected,p_accion:name,p_valor:value??null});
-   if(error)setError(error.message);else {if(name==='responder')setAnswer('');await Promise.all([load(),history()]);if(name==='responder')supabase.functions.invoke('whatsapp-worker').then(r=>{if(r.error)setError('Mensaje en cola. Revisa su estado de envío.');});}
+   if(error)setError(error.message);else {if(name==='responder')setAnswer('');await Promise.all([load(),history()]);window.dispatchEvent(new CustomEvent('coproactiva:whatsapp-cambio'));if(name==='responder')supabase.functions.invoke('whatsapp-worker').then(r=>{if(r.error)setError('Mensaje en cola. Revisa su estado de envío.');});}
    setBusy(false);
  }
  async function readiness(){setError('');const r=await supabase.functions.invoke('whatsapp-worker',{body:{action:'readiness'}});if(r.error)setError('No se pudo verificar la conexión.');else setMissing(r.data.missing);}

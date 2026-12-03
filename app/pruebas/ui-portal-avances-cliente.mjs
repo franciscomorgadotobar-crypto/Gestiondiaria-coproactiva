@@ -71,7 +71,7 @@ try {
        id:usuarioId,nombre:'QA Coproactiva',rol,activo:true,email:user.email,bottom_nav:[]
      });
      if(path.includes('/rest/v1/comunidades')){
-       return resp(url.searchParams.has('id')?comunidad:[comunidad]);
+       return resp(route.request().headers().accept?.includes('application/vnd.pgrst.object+json')?comunidad:[comunidad]);
      }
      if(path.includes('/rest/v1/estado_avance_materias'))return resp([materia]);
      if(path.includes('/rpc/')){
@@ -99,30 +99,46 @@ try {
      ?base+'/portal/comunidades/'+comunidadId
      :base+'/vista-cliente?comunidad='+comunidadId+'&cliente='+clienteId+'&seccion=compromisos';
    await page.goto(url,{waitUntil:'domcontentloaded'});
-   await page.getByRole('heading',{name:'Estado de avances y compromisos - Reserva Santa Clara'}).waitFor({timeout:25000});
+   if(rol==='superadmin'){
+     await page.getByRole('link',{name:'Abrir portal como cliente'}).click();
+     await page.waitForURL(u=>u.pathname==='/vista-cliente/portal');
+   }
+   try{
+     await page.getByRole('heading',{name:'Estado de avances y compromisos - Reserva Santa Clara'}).waitFor({timeout:15000});
+   }catch(e){
+     console.error('Portal QA',rol,ancho,page.url(),JSON.stringify(llamadas),JSON.stringify(errores),await page.locator('body').innerText());
+     throw e;
+   }
    assert.equal(await page.getByText('Estado de avance de la puesta en marcha').count(),0);
    assert.equal(await page.getByRole('button',{name:'Editar materia: Designación del primer administrador'}).count(),0);
    assert.ok(llamadas.some(x=>x.endsWith('_levantamientos')));
-   const pestañas=page.locator('.portal-pestanas-movil');
+   const barra=page.locator('.barra-inferior-movil');
    async function abrirSeccion(seccion){
-     const boton=pestañas.getByRole('button',{name:seccion,exact:true});
+     const boton=barra.getByRole('button',{name:seccion,exact:true});
      if(await boton.isVisible())await boton.click();
-     else await page.getByRole('link',{name:seccion,exact:true}).click();
+     else if(await barra.isVisible()){
+       await barra.getByRole('button',{name:'Más',exact:true}).click();
+       await page.getByRole('dialog',{name:'Más opciones'}).getByRole('button',{name:seccion,exact:true}).click();
+     }else await page.getByRole('link',{name:seccion,exact:true}).click();
    }
    await abrirSeccion('Levantamientos');
    assert.equal(await page.getByText('Check-in administrativo (sin GPS)').count(),0);
    assert.equal(await page.locator('.portal-checkin-administrativo').count(),0);
    assert.equal(await page.getByText('No se pudo registrar GPS').count(),0);
-   const botonPdf=page.getByRole('button',{name:'Abrir informe PDF del levantamiento'});
+   const botonPdf=page.getByRole('button',{name:'Ver informe del levantamiento y opción de guardar PDF'});
    await botonPdf.waitFor({timeout:15000});
    const popupPromise=page.waitForEvent('popup',{timeout:15000});
    await botonPdf.click();
    const popup=await popupPromise;
-   await popup.getByRole('heading',{name:'Reserva Santa Clara'}).waitFor({timeout:15000});
-   assert.match(await popup.locator('body').innerText(),/Puerta principal/);
-   assert.equal(await popup.getByText('Check-in',{exact:true}).count(),0);
-   assert.equal(await popup.getByText('excepción administrativa',{exact:false}).count(),0);
-   await page.waitForFunction(()=>document.querySelector('.portal-boton-pdf')?.textContent?.includes('Abrir informe PDF'),{timeout:25000});
+   await popup.waitForURL('**/informe-visor.html');
+   const informe=popup.frameLocator('#informe');
+   await informe.getByRole('heading',{name:'Reserva Santa Clara'}).waitFor({timeout:25000});
+   assert.match(await informe.locator('body').innerText(),/Puerta principal/);
+   assert.equal(await informe.getByText('Check-in',{exact:true}).count(),0);
+   assert.equal(await informe.getByText('excepción administrativa',{exact:false}).count(),0);
+   await popup.waitForFunction(()=>!document.getElementById('guardar')?.disabled,{timeout:25000});
+   assert.equal(await popup.getByRole('button',{name:'Guardar PDF'}).isEnabled(),true);
+   await page.waitForFunction(()=>document.querySelector('.portal-boton-pdf')?.textContent?.includes('Ver informe'),{timeout:25000});
    assert.ok(llamadas.includes('portal_levantamiento_detalle'));
    assert.ok(!llamadas.includes('checkins_administrativos_visibles'));
    assert.equal(await page.locator('.portal-visor-levantamiento').count(),0);

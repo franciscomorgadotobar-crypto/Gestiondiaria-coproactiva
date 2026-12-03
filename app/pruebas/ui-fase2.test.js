@@ -28,7 +28,8 @@ test('Proveedores comparte filtros y formularios sin perder selección múltiple
   assert.match(proveedores,/proveedores-busqueda-fila ui-toolbar/);
   assert.match(proveedores,/proveedores-filtros ui-panel/);
   assert.match(proveedores,/proveedores-tabla-wrap ui-tabla-scroll/);
-  assert.match(proveedores,/aria-label="Seleccionar proveedores filtrados"/);
+  assert.match(proveedores,/aria-label="Seleccionar registros filtrados para comunicación"/);
+  assert.match(proveedores,/onChange=\{e => e.target.checked \? seleccionarFiltrados\(\) : setSeleccionIds\(\[\]\)\}/);
   assert.match(proveedores,/formulario-grid ui-formulario/);
   assert.match(postulantes,/formulario-grid ui-formulario/);
   assert.match(postulantes,/proveedores-recepcion-toolbar ui-toolbar/);
