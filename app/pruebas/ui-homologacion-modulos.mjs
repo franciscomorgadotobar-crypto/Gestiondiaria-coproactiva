@@ -125,10 +125,9 @@ try {
       });
       assert.ok(!aspecto.missing,area.slug+' sin estilo global '+JSON.stringify(aspecto));
       assert.equal(aspecto.radio,'16px',area.slug+' debe heredar radio corporativo');
-      if(area.slug!=='whatsapp')
-        assert.equal(aspecto.fondo,'rgb(247, 244, 240)',area.slug+' fondo cálido');
+      assert.equal(aspecto.fondo,'rgb(247, 244, 240)',area.slug+' fondo cálido');
       assert.ok(aspecto.encabezado,area.slug+' sin encabezado homogéneo');
-      if(area.slug!=='whatsapp') {
+      {
         assert.ok(aspecto.lateralContenido!==null,
           area.slug+' sin contenedor principal '+JSON.stringify(aspecto));
         assert.ok(Math.abs(aspecto.lateralCabecera-aspecto.lateralContenido)<=1,
@@ -137,6 +136,11 @@ try {
       }
       if(width<=390)assert.ok(aspecto.documento<=aspecto.ancho+2,
         'Desbordamiento de '+area.slug+' '+JSON.stringify(aspecto));
+      if(area.slug==='whatsapp'){
+        const layout=await page.locator('.wa-page').evaluate(root=>{const h=root.querySelector('h1').getBoundingClientRect();const body=root.querySelector('.wa-body').getBoundingClientRect();const tabs=root.querySelector('.wa-tabs').getBoundingClientRect();const status=root.querySelector('.wa-status').getBoundingClientRect();return {h:h.left,tabs:tabs.left,body:body.left,status:status.left};});
+        assert.ok(Math.abs(layout.h-layout.tabs)<=1,'WhatsApp: título y bandeja desalineados '+JSON.stringify(layout));
+        if(width<=390)assert.ok(Math.abs(layout.h-layout.status)<=1,'WhatsApp: estado desalineado');
+      }
       await page.screenshot({
         path:'artifacts/ui/homologado-'+area.slug+'-'+width+'.png',
         fullPage:false

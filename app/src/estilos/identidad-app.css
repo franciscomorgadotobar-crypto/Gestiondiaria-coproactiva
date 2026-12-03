@@ -96,7 +96,7 @@
   .contabilidad-reporte-card,.contabilidad-kpi-principal,
   .seo-exec-kpi,.seo-exec-superficie,.seo-kpi,.seo-tabla-contenedor,
   .seo-reco-card,.seo-inventario-item,.seo-impacto-card,
-  .wa-box,.wa-layout,.wa-detail,.mantencion-tarjeta,
+  .wa-box,.wa-detail,.mantencion-tarjeta,
   .portal-tarjeta,.criterio-inspeccion
 ) {
   background:var(--ca-blanco);
