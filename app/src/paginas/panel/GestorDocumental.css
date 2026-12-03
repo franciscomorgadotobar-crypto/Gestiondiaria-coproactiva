@@ -16,7 +16,7 @@
 .documentos-principal{min-width:0;display:grid;gap:20px}
 .documentos-plantillas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .documentos-plantilla{display:flex;flex-direction:column;gap:8px;border:1px solid #e5dfda;border-radius:11px;background:var(--tarjeta,#fff);padding:13px;min-width:0;min-height:190px;box-sizing:border-box}
-.documentos-plantilla-icono{width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:#fff1e8;color:var(--naranja-fuerte);font-size:23px;border-radius:8px;font-weight:700}
+ .documentos-plantilla-icono{width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:var(--beige-suave);color:var(--azul-pizarra);font-size:23px;border-radius:8px;font-weight:700}
 .documentos-plantilla h2{font-size:14px;line-height:1.3;margin:0;color:var(--texto-titulo,#252932)}
 .documentos-plantilla p{font-size:11px;line-height:1.5;color:var(--texto-apagado,#696969);margin:0;flex:1}
 .documentos-plantilla>.boton{padding:9px;text-align:center;min-height:36px;align-self:stretch;font-size:12px;white-space:nowrap}

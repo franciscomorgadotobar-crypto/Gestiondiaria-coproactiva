@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useSesion } from '../../lib/sesion';
 import { useVolverGlobal } from '../../lib/navegacion';
+import Icono from '../../componentes/Icono';
 import './Levantamientos.css';
 
 export default function Levantamientos() {
@@ -27,7 +28,7 @@ export default function Levantamientos() {
       <div className="cuerpo levantamientos-cuerpo modulo-contenido">
         <div className="levantamientos-opciones">
           <Link to="/nuevo" className="tarjeta levantamientos-opcion">
-            <span className="levantamientos-icono" aria-hidden="true">☑</span>
+            <span className="levantamientos-icono" aria-hidden="true"><Icono nombre="casilla-check" size={24}/></span>
             <span className="levantamientos-opcion-texto">
               <strong>Nuevo levantamiento</strong>
               <small>Usa una plantilla para realizar una inspección estructurada.</small>
@@ -36,7 +37,7 @@ export default function Levantamientos() {
           </Link>
 
           <Link to="/bitacora" className="tarjeta levantamientos-opcion">
-            <span className="levantamientos-icono" aria-hidden="true">▤</span>
+            <span className="levantamientos-icono" aria-hidden="true"><Icono nombre="documento" size={24}/></span>
             <span className="levantamientos-opcion-texto">
               <strong>Bitácora</strong>
               <small>Registro de novedades en la comunidad.</small>
@@ -45,7 +46,7 @@ export default function Levantamientos() {
           </Link>
 
           <Link to="/plantillas" className="tarjeta levantamientos-opcion">
-            <span className="levantamientos-icono" aria-hidden="true">☷</span>
+            <span className="levantamientos-icono" aria-hidden="true"><Icono nombre="lista" size={24}/></span>
             <span className="levantamientos-opcion-texto">
               <strong>Plantillas</strong>
               <small>
@@ -59,7 +60,7 @@ export default function Levantamientos() {
         </div>
 
         <aside className="levantamientos-guia">
-          <span className="levantamientos-guia-icono" aria-hidden="true">💡</span>
+          <span className="levantamientos-guia-icono" aria-hidden="true"><Icono nombre="idea" size={22}/></span>
           <div>
             <strong>¿Cuál usar?</strong>
             <p>

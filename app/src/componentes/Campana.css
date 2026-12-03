@@ -15,8 +15,8 @@
 .campana-entrada:last-child{border-bottom:0}
 .campana-entrada:hover,.campana-entrada:focus-visible{background:var(--hover,#faf2e9)}
 .campana-simbolo{width:28px;height:28px;flex:none;display:grid;place-items:center;
- border-radius:50%;background:var(--papel,#f5f5f5);color:var(--texto-suave,#6b6b6b)}
-.campana-simbolo.correo{background:#e7f4eb;color:#1a7946}
+ border-radius:50%;background:var(--beige-suave);color:var(--azul-pizarra)}
+.campana-simbolo.correo{background:var(--beige-suave);color:var(--azul-pizarra)}
 .campana-entrada-texto{display:grid;gap:3px;min-width:0;flex:1}
 .campana-entrada-texto strong{font-size:12px;color:var(--texto-titulo,#292f36)}
 .campana-entrada-texto>span{font-size:11px;line-height:1.4;color:var(--texto-suave,#656565);overflow-wrap:anywhere}

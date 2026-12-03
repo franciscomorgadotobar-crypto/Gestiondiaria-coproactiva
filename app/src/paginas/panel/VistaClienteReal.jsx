@@ -7,7 +7,7 @@ import './VistaCliente.css';
 
 const PortalCliente=lazy(()=>import('../cliente/PortalCliente'));
 const Conocimientos=lazy(()=>import('./Conocimientos'));
-const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** El administrador no suplanta la sesión ni altera permisos.
  * Reutiliza el shell y las pantallas del portal auténtico y comprueba la

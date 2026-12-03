@@ -19,6 +19,7 @@ import {
   textoPeriodo,
   totalesBalance
 } from '../../lib/contabilidadReportes';
+import Icono from '../../componentes/Icono';
 import './Contabilidad.css';
 
 const VISTAS = [
@@ -409,7 +410,7 @@ function EditorAsiento({ cuentas, proveedores, centros = [], usaCentrosCosto = f
           <button type="button" className={'contabilidad-recurrente-boton'+(recurrente?' activo':'')}
                   aria-pressed={recurrente} onClick={()=>setRecurrente(actual=>!actual)}
                   disabled={guardando}>
-            <span className="contabilidad-recurrente-icono" aria-hidden="true">{recurrente?'✓':'↻'}</span>
+            <span className="contabilidad-recurrente-icono" aria-hidden="true"><Icono nombre={recurrente?'check':'actualizar'} size={19} activo={recurrente}/></span>
             <span>{recurrente?'Asiento marcado como recurrente':'Marcar como asiento recurrente'}</span>
           </button>
           <p>Permite reutilizar sus cuentas y montos al registrar otro asiento. No se contabiliza automáticamente.</p>
@@ -1666,7 +1667,7 @@ export default function Contabilidad() {
                         <span className={'chip ' + (a.estado === 'anulado' ? 'chip-critico' : 'chip-cumple')}>
                           {a.estado === 'anulado' ? 'Anulado' : 'Contabilizado'}
                         </span>
-                        {a.recurrente&&<span className="contabilidad-recurrente-chip">↻ Recurrente</span>}
+                        {a.recurrente&&<span className="contabilidad-recurrente-chip"><Icono nombre="actualizar" size={16}/> Recurrente</span>}
                       </div>
                     </div>
 
@@ -1689,7 +1690,7 @@ export default function Contabilidad() {
                         {a.recurrente&&a.estado!=='anulado'&&(
                           <button type="button" className="boton boton-secundario"
                             onClick={()=>{setAsientoOrigen(a);setEditorAbierto(true);}}>
-                            ↻ Reutilizar
+                            <Icono nombre="actualizar" size={18}/> Reutilizar
                           </button>
                         )}
                         {a.estado !== 'anulado' && (

@@ -17,6 +17,7 @@ import { useVolverGlobal } from '../../lib/navegacion';
 import DialogoCampos from '../../componentes/DialogoCampos';
 import DriveArchivos from '../../componentes/DriveArchivos';
 import Campana from '../../componentes/Campana';
+import Icono from '../../componentes/Icono';
 import MotorAvances from '../../componentes/MotorAvances';
 import {agruparAvances,ordenarAvances,resumenAvances,primerPendienteAvances,bloqueadoPorSecuencia} from '../../lib/motorAvances';
 
@@ -844,7 +845,7 @@ export default function Levantamiento() {
                 {cat.criticos > 0 && <span className="punto-critico" aria-label="Tiene críticos" />}
                 {completa && <span className="categoria-ok" aria-label="Categoría completa">✓</span>}
                 {!enPregunta && <span className="micro">{cat.evaluados}/{cat.items.length}</span>}
-                <span className="flecha" aria-hidden="true">{bloqueada ? '🔒' : desplegada ? '−' : '+'}</span>
+                <span className="flecha" aria-hidden="true">{bloqueada ? <Icono nombre="candado" size={17}/> : desplegada ? '−' : '+'}</span>
               </button>
 
               {/* Primero se muestra el índice numerado de la categoría. Recién
@@ -882,7 +883,7 @@ export default function Levantamiento() {
                               </small>
                             </span>
                             <span className="estado-pregunta" aria-hidden="true">
-                              {bloqueado ? '🔒' : hecho ? '✓' : '›'}
+                              {bloqueado ? <Icono nombre="candado" size={17}/> : hecho ? '✓' : '›'}
                             </span>
                           </button>
                         </li>
@@ -1049,7 +1050,7 @@ function BotonFoto({ camara = false, etiqueta, onArchivos }) {
                onArchivos(archivos);
              }} />
       <button type="button" className="agregar-foto" onClick={() => entrada.current?.click()}>
-        <span aria-hidden="true">＋</span>
+        <Icono nombre="mas" size={20}/>
         {etiqueta}
       </button>
     </>
@@ -1092,7 +1093,7 @@ function Punto({ item, fotos, cerrado, onMarcar, onNota, onRespuesta, onFotos, o
                       aria-pressed={valor.opcion === opcion}
                       className={'criterio-opcion ' + (valor.opcion === opcion ? 'seleccionada' : '')}
                       onClick={() => actualizar({ opcion: valor.opcion === opcion ? null : opcion })}>
-                      <span aria-hidden="true">{valor.opcion === opcion ? '☑' : '☐'}</span> {opcion}
+                      <Icono nombre={valor.opcion === opcion ? 'casilla-check' : 'casilla-vacia'} size={19}/> {opcion}
                     </button>
                   ))}
                 </div>

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { useSesion } from '../lib/sesion';
+import Icono from './Icono';
 import './Campana.css';
 
 /* Campana transversal: un acceso por pantalla en Home y encabezados de módulos.
@@ -177,7 +178,7 @@ export default function Campana({ miId }) {
       aria-expanded={abierta}
       aria-haspopup="true"
       aria-label={total===0?'Ver notificaciones':total+' notificaciones sin leer'}
-      title="Notificaciones">🔔
+      title="Notificaciones"><Icono nombre="campana" size={20}/>
       {total>0&&<span className={'globo'+(urgentes>0?' critico':'')}>
         {total>99?'99+':total}
       </span>}
@@ -199,7 +200,7 @@ export default function Campana({ miId }) {
             className={'campana-entrada'+(!n.leida?' nueva':'')}
             onClick={()=>abrirNotificacion(n)}>
           <span className={'campana-simbolo'+(n.tipo==='correo_apertura'?' correo':'')}>
-            {n.tipo==='correo_apertura'?'◉':n.tabla==='notificaciones_mantenimiento'?'⌛':'●'}
+            {n.tabla==='notificaciones_mantenimiento'?<Icono nombre="reloj" size={18}/>:<span className={'indicador-estado'+(n.tipo==='correo_apertura'?' activo':'')} aria-hidden="true"/>}
           </span>
           <span className="campana-entrada-texto">
             <strong>{n.titulo||'Notificación'}</strong>

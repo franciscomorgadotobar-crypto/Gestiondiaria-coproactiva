@@ -71,3 +71,24 @@ test('sin naranjos sueltos que reemplacen el naranja de marca',()=>{
   }
   assert.deepEqual(hallados,[]);
 });
+
+test('pictogramas compartidos con geometría lineal y accesibilidad',()=>{
+  const iconos=leer('src/componentes/Icono.jsx');
+  assert.match(iconos,/strokeWidth="1\.8"/);
+  assert.match(iconos,/aria-hidden="true"/);
+  for(const nombre of ['buscar','documento','plantilla','carpeta','nube','check','casilla-vacia',
+    'casilla-check','editar','telefono','correo','candado','campana','ajustes','menu',
+    'actualizar','mas','bloqueado','estado','idea','lista','compartir'])
+    assert.ok(iconos.includes(nombre),'Falta icono '+nombre);
+});
+
+test('sin símbolos tipográficos ni emojis antiguos en el código de la app',()=>{
+  const prohibidos=['♧','☷','▱','⌕','☰','⚙','☁','💡','📁','🔒','👋'];
+  const hallados=[];
+  for(const archivo of archivos('src',['.jsx','.js','.css'])){
+    const codigo=readFileSync(archivo,'utf8');
+    for(const simbolo of prohibidos)if(codigo.includes(simbolo))
+      hallados.push(archivo.split('/src/')[1]+' '+simbolo);
+  }
+  assert.deepEqual(hallados,[]);
+});

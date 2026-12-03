@@ -42,8 +42,8 @@
   height: 46px;
   place-items: center;
   border: 1px solid var(--borde);
-  color: var(--tinta);
-  background: var(--papel);
+  color: var(--azul-pizarra);
+  background: var(--beige-suave);
   font: 700 24px/1 var(--fuente-display);
 }
 

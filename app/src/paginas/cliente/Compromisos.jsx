@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import Icono from '../../componentes/Icono';
 import './Compromisos.css';
 import DriveArchivos from '../../componentes/DriveArchivos';
 import { DRIVE_ACCEPT, conexionDrive, subirADrive, validarArchivoDrive } from '../../lib/drive';
@@ -434,7 +435,7 @@ export default function Compromisos({ comunidadId, administrador = false, soloVi
                 title={item.archivado_en?'Restaurar gestión':'Archivar gestión'}
                 disabled={guardando}
                 onClick={e=>{e.preventDefault();e.stopPropagation();archivarGestion(item,!item.archivado_en)}}>
-                  {item.archivado_en?'↺':'×'}
+                  {item.archivado_en?<Icono nombre="actualizar" size={18}/>: '×'}
                 </button>}
               <span className="compromisos-flecha" aria-hidden="true">⌄</span>
             </summary>}

@@ -75,7 +75,7 @@ export default function SeleccionArea(){
     <div className="seleccion-home__contenido">
       <section className="seleccion-home__introduccion" aria-label="Home principal">
         <span className="seleccion-home__acento" aria-hidden="true"/>
-        <h1>Hola{nombre?', '+nombre:''} <span aria-hidden="true">👋</span></h1>
+        <h1>Hola{nombre?', '+nombre:''}</h1>
         <p>Selecciona el área en la que vas a trabajar.</p>
       </section>
       <nav className="seleccion-home__tarjetas" aria-label="Áreas de trabajo">

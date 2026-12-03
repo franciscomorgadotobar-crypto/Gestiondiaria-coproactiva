@@ -13,7 +13,7 @@ const fechaCL = valor => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(normal)) return v;
   return new Date(normal+'T12:00:00').toLocaleDateString('es-CL',{day:'2-digit',month:'short'});
 };
-const FUENTES={search:{nombre:'Search Console',marca:'G'},analytics:{nombre:'GA4',marca:'▂▆'},business:{nombre:'Business Profile',marca:'●'}};
+const FUENTES={search:{nombre:'Search Console',marca:'G'},analytics:{nombre:'GA4',marca:'▂▆'},business:{nombre:'Business Profile',marca:null}};
 function IconoMetrica({tipo}) {
   const trazos={
     clics:<><path d="m5 3 13 9-6 1-2 6-5-16Z"/><path d="m13 15 4 5"/></>,
@@ -36,7 +36,7 @@ function Metrica({nombre,valor,detalle,cambio,fuente='search',icono='clics',onCl
   const contenido=<>
     <div className="seo-exec-kpi-superior">
       <span className={'seo-exec-kpi-fuente seo-exec-kpi-fuente-'+fuente}>
-        <span className={'seo-exec-kpi-marca marca-'+fuente} aria-hidden="true">{origen.marca}</span>
+        <span className={'seo-exec-kpi-marca marca-'+fuente} aria-hidden="true">{origen.marca===null?<span className="indicador-estado"/>:origen.marca}</span>
         {origen.nombre}
       </span>
       <IconoMetrica tipo={icono}/>

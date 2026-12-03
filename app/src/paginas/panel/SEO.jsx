@@ -12,6 +12,7 @@ import SEOInventarioOportunidades from './SEOInventarioOportunidades';
 import SEODashboard from './SEODashboard';
 import SEOImpacto from './SEOImpacto';
 import BarraNavegacionSEO from '../../componentes/BarraNavegacionSEO';
+import Icono from '../../componentes/Icono';
 import './SEO.css';
 import { nombrePaisSEO, nombreDispositivoSEO } from '../../lib/seoEtiquetas';
 
@@ -368,10 +369,10 @@ function SEOInterno() {
           <option value={7}>7 días</option><option value={28}>28 días</option><option value={90}>90 días</option>
         </select>
         <button className="boton boton-primario seo-actualizar" type="button" onClick={() => recargar(true)} disabled={cargando}>
-          <span aria-hidden="true">↻</span> {cargando ? 'Consultando…' : 'Actualizar'}
+          <Icono nombre="actualizar" size={18}/> {cargando ? 'Consultando…' : 'Actualizar'}
         </button>
         <button className="boton boton-texto seo-boton-configuracion" type="button" aria-label="Configuración SEO" title="Configuración SEO" onClick={() => irVista('conexiones')}>
-          <span aria-hidden="true">⚙</span> <span className="seo-ajustes-etiqueta">Configuración</span>
+          <Icono nombre="ajustes" size={18}/> <span className="seo-ajustes-etiqueta">Configuración</span>
         </button>
       </div>
       {vista === 'resumen' && <div className="seo-cabecera-datos" role="note">

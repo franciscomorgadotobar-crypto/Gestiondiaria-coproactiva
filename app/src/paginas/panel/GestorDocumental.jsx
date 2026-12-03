@@ -4,6 +4,7 @@ import {supabase} from '../../lib/supabase';
 import {TIPOS_DOCUMENTO,ETIQUETAS_ESTADO} from '../../lib/plantillasDocumentales';
 import {nombreDocumentoDePlantilla} from '../../lib/nombresDocumentales';
 import EnlacesSegurosDocumento from '../../componentes/EnlacesSegurosDocumento';
+import Icono from '../../componentes/Icono';
 import './GestorDocumental.css';
 
 const FILTROS=[
@@ -12,8 +13,8 @@ const FILTROS=[
  ['emitido','Emitidos'],['borrador','Borradores']
 ];
 const iconos={
- propuesta_comercial:'▤',seguimiento_documental:'☑',
- primera_administracion:'▥',informe_gestion:'▥'
+ propuesta_comercial:'documento',seguimiento_documental:'casilla-check',
+ primera_administracion:'plantilla',informe_gestion:'documento'
 };
 const fecha=valor=>valor?new Date(valor).toLocaleDateString('es-CL',{day:'2-digit',month:'short',year:'numeric'}):'-';
 
@@ -113,7 +114,7 @@ export default function GestorDocumental(){
  return <main className="documentos-gestor comercial-ui comercial-documentos">
   <header className="documentos-gestor-cabecera">
    <div><span className="documentos-kicker comercial-eyebrow">Comercial · Documentación centralizada</span>
-    <h1><span className="documentos-cabecera-icono" aria-hidden="true">▱</span> Gestor documental</h1>
+    <h1>Gestor documental</h1>
     <p>Plantillas, documentos, versiones y biblioteca central.</p>
    </div>
    <a className="boton documentos-nuevo" href="#documentos-plantillas">+ Crear documento</a>
@@ -127,7 +128,7 @@ export default function GestorDocumental(){
    <Link to="/documentos">Ver todos los documentos</Link>
   </div>}
   <div className="documentos-caja-busqueda">
-   <span aria-hidden="true">⌕</span><input type="search" aria-label="Buscar documentos"
+   <Icono nombre="buscar" size={21}/><input type="search" aria-label="Buscar documentos"
     placeholder="Buscar documentos, plantillas o contextos..." value={buscar} onChange={e=>setBuscar(e.target.value)}/>
   </div>
   <nav ref={barraFiltros} className="documentos-filtros" aria-label="Filtrar documentos">
@@ -145,7 +146,7 @@ export default function GestorDocumental(){
      <p className="documentos-plantillas-ayuda">Selecciona una plantilla para crear un documento, o edita su contenido base para reutilizarlo. Los documentos previos no cambiarán.</p>
      <div className="documentos-plantillas">
       {TIPOS_DOCUMENTO.map((t,i)=><article key={t.id} className="documentos-plantilla">
-       <div className="documentos-plantilla-icono" aria-hidden="true">{iconos[t.id]}</div>
+       <div className="documentos-plantilla-icono" aria-hidden="true"><Icono nombre={iconos[t.id]} size={22}/></div>
        <h2>{t.titulo}</h2>
        <p>{t.descripcion}</p>
        <div className="documentos-plantilla-acciones">
@@ -203,15 +204,15 @@ export default function GestorDocumental(){
     </section>
    </div>
    <aside className="documentos-lateral" aria-label="Biblioteca y Drive">
-    <h2><span aria-hidden="true">☁</span> Biblioteca y Drive</h2>
+    <h2><Icono nombre="nube" size={20}/> Biblioteca y Drive</h2>
     <p>Almacena, versiona y reutiliza documentos de forma centralizada.</p>
-    <div className="documentos-lateral-item"><span aria-hidden="true">▱</span>
+    <div className="documentos-lateral-item"><span aria-hidden="true"><Icono nombre="carpeta" size={20}/></span>
      <div><strong>Biblioteca central</strong><small>{archivos.length} archivos en la biblioteca de correos.</small></div>
     </div>
-    <div className="documentos-lateral-item"><span aria-hidden="true">▤</span>
+    <div className="documentos-lateral-item"><span aria-hidden="true"><Icono nombre="documento" size={20}/></span>
      <div><strong>Control de versiones</strong><small>Cada edición guarda una revisión anterior del documento.</small></div>
     </div>
-    <div className="documentos-lateral-item"><span aria-hidden="true">♧</span>
+    <div className="documentos-lateral-item"><span aria-hidden="true"><Icono nombre="compartir" size={20}/></span>
      <div><strong>Adjuntar y compartir</strong><small>Archivos reutilizables desde CRM, Operaciones y Correos.</small></div>
     </div>
     <button type="button" className="boton boton-secundario documentos-biblioteca-boton"

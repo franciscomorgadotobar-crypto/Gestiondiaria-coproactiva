@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { normalizarConsultaSEO } from '../../lib/seoEstadoOportunidades';
 import { nombreMejoraSEO } from '../../lib/seoNombresMejoras';
+import IconoLinea from '../../componentes/Icono';
 import './SEOInventarioOportunidades.css';
 
 const n = valor => Number(valor || 0).toLocaleString('es-CL', {maximumFractionDigits:0});
@@ -12,9 +13,9 @@ const ESTADOS={
   descartada:'Descartada',ajustes_solicitados:'Ajustes solicitados'
 };
 function Icono({nombre}) {
-  if(nombre==='check')return <span className="seo-inv-ico verde" aria-hidden="true">✓</span>;
-  if(nombre==='lupa')return <span className="seo-inv-ico" aria-hidden="true">⌕</span>;
-  return <span className="seo-inv-ico" aria-hidden="true">!</span>;
+  if(nombre==='check')return <span className="seo-inv-ico verde" aria-hidden="true"><IconoLinea nombre="check" size={20}/></span>;
+  if(nombre==='lupa')return <span className="seo-inv-ico" aria-hidden="true"><IconoLinea nombre="buscar" size={20}/></span>;
+  return <span className="seo-inv-ico" aria-hidden="true"><IconoLinea nombre="alerta" size={20}/></span>;
 }
 
 export default function SEOInventarioOportunidades({
