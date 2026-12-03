@@ -63,3 +63,9 @@
   text-underline-offset: 3px;
 }
 .notificacion-item:focus-visible { outline: 2px solid var(--naranja); outline-offset: 3px; }
+
+.notificaciones-acciones{display:flex;justify-content:flex-end}
+.notificaciones-acciones>.boton{min-height:44px}
+.notificacion-fila{display:flex;align-items:center;gap:4px;min-width:0}
+.notificacion-fila>.notificacion-item{flex:1;min-width:0;overflow-wrap:anywhere}
+.notificacion-marcar{min-width:44px;min-height:44px;flex:0 0 44px;font-size:19px!important}
