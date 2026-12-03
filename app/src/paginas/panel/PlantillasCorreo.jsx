@@ -78,11 +78,15 @@ export default function PlantillasCorreo(){
       <Link to="/proveedores" className="boton boton-secundario">Proveedores</Link>
       <button type="button" className="boton boton-primario" onClick={()=>editar(null)}>+ Nueva plantilla</button>
     </div>
-    <p className="chico apagado">Variables frecuentes: {VARIABLES_CORREO.join(' · ')}</p>
-    <div className="tarjeta plantillas-correo-criterios"><strong>Convenciones del catálogo</strong>
+    <details className="plantillas-correo-ayuda">
+      <summary className="boton boton-secundario">Ayuda</summary>
+      <div className="tarjeta plantillas-correo-criterios">
+      <p className="chico apagado">Variables frecuentes: {VARIABLES_CORREO.join(' · ')}</p>
+      <strong>Convenciones del catálogo</strong>
       <p>Trato de usted; sin firma incorporada. CCO por defecto en envíos desde el CRM: {CCO_RECOMENDADO}.</p>
       <p>Los campos entre <code>{'{{llaves}}'}</code> y las instrucciones entre [corchetes] deben completarse o eliminarse antes del envío. El motor agrega la firma del usuario y registra las aperturas detectadas si están activadas.</p>
-    </div>
+      </div>
+    </details>
     <div className="plantillas-correo-filtros">
       <label>Área<select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="Todas">Todas las áreas</option>{CATEGORIAS.map(c=><option value={c} key={c}>{c}</option>)}</select></label>
       <label>Buscar<input type="search" value={buscar} onChange={e=>setBuscar(e.target.value)} placeholder="Nombre, asunto o etapa…" /></label>
@@ -103,16 +107,19 @@ export default function PlantillasCorreo(){
         <option value="principal">A - breve</option>
         {form.variantes.map((v,i)=><option key={i} value={String(i)}>{v.nombre}</option>)}
       </select></label>}
-      <label>Mensaje<textarea rows={12} required value={cuerpoEditor}
+      <label htmlFor="plantilla-correo-mensaje">Mensaje<textarea id="plantilla-correo-mensaje" aria-label="Mensaje" rows={12} required value={cuerpoEditor}
         onChange={e=>setForm(x=>varianteEditor==='principal'?{...x,cuerpo:e.target.value}:{
           ...x,variantes:x.variantes.map((v,i)=>i===Number(varianteEditor)?{...v,cuerpo:e.target.value}:v)
         })}/></label>
-      <div className="plantillas-correo-variables">
+      <details key={actual} className="plantillas-correo-ayuda plantillas-correo-ayuda-editor">
+        <summary className="boton boton-secundario">Ayuda: insertar variables</summary>
+        <div className="plantillas-correo-variables">
         {VARIABLES_CORREO.map(v=><button type="button" className="boton boton-texto" key={v}
           onClick={()=>setForm(x=>varianteEditor==='principal'?{...x,cuerpo:x.cuerpo+v}:{...x,
             variantes:x.variantes.map((variante,i)=>i===Number(varianteEditor)?{...variante,cuerpo:variante.cuerpo+v}:variante)
           })}>{v}</button>)}
-      </div>
+        </div>
+      </details>
       <label>Comprobar con datos de
         <select value={vista} onChange={e=>setVista(e.target.value)}>
           <option value="">Ejemplo genérico</option>

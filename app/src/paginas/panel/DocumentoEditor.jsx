@@ -276,8 +276,8 @@ export default function DocumentoEditor(){
       <strong><span aria-hidden="true">✓</span> Plantilla redactada y precargada</strong>
       <span>Basada en {plantillaGuardada?'la plantilla corporativa personalizada':REFERENCIAS_MODELO[tipo]}. Cada documento conserva su propio contenido.</span>
       {pendientesModelo&&<small>Los datos entre [corchetes] requieren confirmación antes de aprobar o emitir.</small>}
-      <button type="button" className="boton boton-secundario" onClick={restaurarTextoBase}>Restaurar plantilla vigente</button>
-      <Link className="boton boton-secundario" to={'/documentos/plantillas/'+tipo}>Editar plantilla base</Link>
+      <button type="button" className="boton boton-secundario" onClick={restaurarTextoBase}>Volver al texto original</button>
+      <Link className="boton boton-secundario" to={'/documentos/plantillas/'+tipo}>Editar el modelo</Link>
     </div>}
     <label>Tipo de documento
      <input disabled readOnly value={plantilla.titulo}/>

@@ -33,3 +33,14 @@
 .plantillas-correo-item,.plantillas-correo-previa {border-radius:var(--radio-tarjeta)}
 .plantillas-correo-editor :is(input,select,textarea),.plantillas-correo-filtros :is(input,select) {border-radius:var(--radio-control)}
 @media(max-width:899px){.plantillas-correo-filtros :is(input,select) {min-height:var(--tactil)}}
+
+/* Ayuda contextual: plegada por defecto y accesible por teclado. */
+.plantillas-correo-ayuda {min-width:0;max-width:100%}
+.plantillas-correo-ayuda > summary {display:inline-flex;align-items:center;gap:var(--esp-2);list-style:none;cursor:pointer;min-height:var(--tactil);box-sizing:border-box;white-space:normal}
+.plantillas-correo-ayuda > summary::-webkit-details-marker {display:none}
+.plantillas-correo-ayuda > summary::after {content:'';width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 4px 4px}
+.plantillas-correo-ayuda[open] > summary::after {transform:rotate(225deg);margin-bottom:0}
+.plantillas-correo-ayuda > summary:focus-visible {outline:2px solid var(--borde-foco);outline-offset:2px}
+.plantillas-correo-ayuda > .plantillas-correo-criterios,.plantillas-correo-ayuda > .plantillas-correo-variables {margin-top:var(--esp-3);min-width:0;overflow-wrap:anywhere}
+.plantillas-correo-ayuda .plantillas-correo-criterios p {font-size:var(--t-minimo)}
+.plantillas-correo-ayuda .plantillas-correo-variables button {min-height:var(--tactil);max-width:100%;white-space:normal;overflow-wrap:anywhere}
