@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
+import { useSesion } from '../lib/sesion';
 import './Campana.css';
 
 /* Campana transversal: un acceso por pantalla en Home y encabezados de módulos.
@@ -34,6 +35,11 @@ function fecha(valor) {
 }
 export default function Campana({ miId }) {
   const navegar=useNavigate();
+  const {perfil}=useSesion();
+  const puedeWhatsApp=Boolean(perfil?.activo&&['admin','superadmin'].includes(perfil.rol));
+  const [pendientesWA,setPendientesWA]=useState(null);
+  const [guardando,setGuardando]=useState(false);
+  const [error,setError]=useState('');
   const { pathname }=useLocation();
   const [abierta,setAbierta]=useState(false);
   const [total,setTotal]=useState(0);
@@ -94,6 +100,19 @@ export default function Campana({ miId }) {
   },[miId]);
 
   useEffect(()=>{
+    if(!puedeWhatsApp||!miId){setPendientesWA(null);return;}
+    let vigente=true;
+    async function cargarWA(){
+      const {count,error}=await supabase.from('whatsapp_conversations').select('id',{count:'exact',head:true}).eq('estado','derivada');
+      if(vigente)setPendientesWA(error?null:count??0);
+    }
+    cargarWA();
+    const timer=window.setInterval(cargarWA,10000);
+    window.addEventListener('coproactiva:whatsapp-cambio',cargarWA);
+    return ()=>{vigente=false;window.clearInterval(timer);window.removeEventListener('coproactiva:whatsapp-cambio',cargarWA);};
+  },[miId,puedeWhatsApp,pathname]);
+
+  useEffect(()=>{
     if(!abierta)return;
     ubicarPanel();
     const actualizar=()=>ubicarPanel();
@@ -124,18 +143,34 @@ export default function Campana({ miId }) {
   // La campana no permanece abierta al saltar de un módulo a otro.
   useEffect(()=>{setAbierta(false);},[pathname]);
 
-  async function abrirNotificacion(n){
-    if(!n.leida){
-      await supabase.from(n.tabla).update({
-        leida:true,leida_en:new Date().toISOString()
-      }).eq('id',n.id);
+  async function marcarLeidas(n=null){
+    if(!miId||guardando)return false;
+    setGuardando(true);setError('');
+    try {
+      const tablas=n?[n.tabla]:['notificaciones','notificaciones_mantenimiento'];
+      const resultados=await Promise.all(tablas.map(tabla=>{
+        let consulta=supabase.from(tabla).update({leida:true,leida_en:new Date().toISOString()})
+          .eq('destinatario_id',miId).eq('leida',false);
+        if(tabla==='notificaciones')consulta=consulta.not('tipo','in','(jarvis_resumen,jarvis_correo_sin_asociar)');
+        return n?consulta.eq('id',n.id):consulta;
+      }));
+      const fallo=resultados.find(r=>r.error);
+      if(fallo)setError('No se pudieron marcar todas las notificaciones. Intenta nuevamente.');
       window.dispatchEvent(new CustomEvent('coproactiva:notificaciones-cambio'));
-    }
+      return !fallo;
+    } catch {
+      setError('No se pudo guardar la lectura. Intenta nuevamente.');
+      return false;
+    } finally {setGuardando(false);}
+  }
+
+  async function abrirNotificacion(n){
+    if(!n.leida&&!(await marcarLeidas(n)))return;
     setAbierta(false);
     navegar(destino(n));
   }
 
-  return <div className="campana-contenedor" ref={contenedor}>
+  return <div className="campana-accesos"><div className="campana-contenedor" ref={contenedor}>
     <button type="button"
       className={'campana'+(total===0?' sin-pendientes':'')}
       onClick={()=>{if(!abierta)ubicarPanel();setAbierta(a=>!a);}}
@@ -156,9 +191,11 @@ export default function Campana({ miId }) {
           Ver todas
         </button>
       </div>
+      <div className="campana-acciones"><button type="button" disabled={!total||guardando} onClick={()=>marcarLeidas()}>✓ Marcar todas como leídas</button></div>
+      {error&&<p role="alert" className="campana-error">{error}</p>}
       <div className="campana-panel-lista">
         {!ultimas.length&&<p className="campana-vacio">Sin notificaciones recientes.</p>}
-        {ultimas.map(n=><button key={n.tabla+n.id} type="button"
+        {ultimas.map(n=><div key={n.tabla+n.id} className="campana-fila"><button type="button"
             className={'campana-entrada'+(!n.leida?' nueva':'')}
             onClick={()=>abrirNotificacion(n)}>
           <span className={'campana-simbolo'+(n.tipo==='correo_apertura'?' correo':'')}>
@@ -169,9 +206,17 @@ export default function Campana({ miId }) {
             <span>{n.mensaje||''}</span>
             <small>{fecha(n.creado_en)}</small>
           </span>
-          {!n.leida&&<span className="campana-punto" aria-label="No leída"/>}
-        </button>)}
+        </button>
+        {!n.leida&&<button type="button" className="campana-marcar" disabled={guardando} aria-label={'Marcar como leída: '+n.titulo} title="Marcar como leída" onClick={()=>marcarLeidas(n)}>✓</button>}
+        </div>)}
       </div>
     </section>,document.body)}
+  </div>
+  {puedeWhatsApp&&<div className="campana-contenedor campana-wa-contenedor">
+    <button type="button" className="campana campana-wa" title="WhatsApp · conversaciones pendientes" aria-label={pendientesWA===null?'Abrir WhatsApp':pendientesWA+' conversaciones pendientes de WhatsApp'} onClick={()=>{setAbierta(false);navegar('/whatsapp?estado=derivada');}}>
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.8 11.7a8.8 8.8 0 0 1-13 7.8L3 21l1.5-4.7A8.8 8.8 0 1 1 20.8 11.7Z"/><path d="M9 7.5c-.7-.5-1.5.2-1.5 1.3 0 2.7 4 6.7 6.7 6.7 1.1 0 1.9-.8 1.3-1.5l-1.7-1.2-.9.8a8.3 8.3 0 0 1-3-3l.8-.9Z"/></svg>
+      {pendientesWA>0&&<span className="globo wa-globo">{pendientesWA>99?'99+':pendientesWA}</span>}
+    </button>
+  </div>}
   </div>;
 }
