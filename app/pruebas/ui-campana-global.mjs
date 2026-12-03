@@ -27,7 +27,7 @@ const notificacion={
   creado_en:new Date().toISOString(),leida:false
 };
 const rutas=['/','/inicio','/pipeline','/proveedores','/comunidades','/contabilidad','/notificaciones'];
-const anchos=[320,360,390,768,1280];
+const anchos=[320,360,390,412,768,1280];
 await mkdir('artifacts/ui/campana-global',{recursive:true});
 const navegador=await chromium.launch({headless:true});
 try {
@@ -37,9 +37,14 @@ try {
       isMobile:ancho<=390,hasTouch:ancho<=390,serviceWorkers:'block'
     });
     await contexto.addInitScript(s=>localStorage.setItem('sb-sin-configurar-auth-token',JSON.stringify(s)),sesion);
+    let leida=false, lecturas=0;
     await contexto.route('https://sin-configurar.supabase.co/**',async route=>{
       const u=new URL(route.request().url()),ruta=u.pathname;
-      const headers={'content-range':'0-0/1','access-control-expose-headers':'content-range'};
+      let total=1;
+      if(ruta.includes('/rest/v1/whatsapp_conversations'))total=3;
+      if(ruta.includes('/rest/v1/notificaciones_mantenimiento'))total=0;
+      else if(ruta.includes('/rest/v1/notificaciones')&&u.searchParams.get('leida')==='eq.false'&&leida)total=0;
+      const headers={'content-range':total?'0-0/'+total:'*/0','access-control-expose-headers':'content-range'};
       const responder=body=>route.fulfill({
         status:200,contentType:'application/json',headers,
         body:route.request().method()==='HEAD'?'':JSON.stringify(body)
@@ -50,7 +55,14 @@ try {
           ? {id,nombre:'QA Coproactiva',rol:'superadmin',activo:true,bottom_nav:[]}
           : []);
       if(ruta.includes('/rest/v1/notificaciones_mantenimiento'))return responder([]);
-      if(ruta.includes('/rest/v1/notificaciones'))return responder([notificacion]);
+      if(ruta.includes('/rest/v1/notificaciones')){
+        if(route.request().method()==='PATCH'){
+          assert.equal(u.searchParams.get('destinatario_id'),'eq.'+id);
+          assert.equal(JSON.parse(route.request().postData()).leida,true);
+          leida=true;lecturas++;return responder([]);
+        }
+        return responder([{...notificacion,leida}]);
+      }
       if(ruta.includes('/functions/v1/'))return responder({
         disponible:false,searchConsole:{disponible:false},analytics:{disponible:false},
         resumen:{},paginas:[],problemas:[]
@@ -62,9 +74,14 @@ try {
     page.on('pageerror',e=>errores.push(e.message));
     for(const ruta of rutas){
       await page.goto(base+ruta,{waitUntil:'domcontentloaded',timeout:25000});
-      const boton=page.locator('.campana-contenedor > .campana:visible');
+      leida=false;
+      const boton=page.locator('.campana-contenedor > .campana:not(.campana-wa):visible');
+      const whatsapp=page.locator('.campana-wa:visible');
       await boton.first().waitFor({timeout:17000});
       assert.equal(await boton.count(),1,'Debe haber exactamente una campana visible en '+ruta+' @ '+ancho);
+      await whatsapp.waitFor({timeout:10000});
+      assert.equal(await whatsapp.count(),1,'Un acceso WhatsApp separado');
+      await whatsapp.locator('.wa-globo').getByText('3',{exact:true}).waitFor();
       await boton.click();
       const popup=page.locator('.campana-panel:visible');
       await popup.waitFor({timeout:5000});
@@ -83,12 +100,32 @@ try {
       if(ancho<=390 && ['/', '/inicio', '/proveedores'].includes(ruta)){
         await page.screenshot({path:'artifacts/ui/campana-global/'+ruta.replaceAll('/','-').replace(/^$/,'home')+'-'+ancho+'.png'});
       }
+      if(ruta==='/'){
+        const anterior=lecturas;
+        await popup.getByRole('button',{name:'Marcar como leída: Apertura detectada'}).click();
+        await popup.getByRole('button',{name:'Marcar como leída: Apertura detectada'}).waitFor({state:'hidden'});
+        assert.equal(lecturas,anterior+1);
+        assert.equal(new URL(page.url()).pathname,'/');
+        assert.ok(await popup.isVisible());
+        leida=false;
+        await page.evaluate(()=>window.dispatchEvent(new CustomEvent('coproactiva:notificaciones-cambio')));
+        await popup.getByRole('button',{name:'Marcar como leída: Apertura detectada'}).waitFor();
+        await popup.getByRole('button',{name:'Marcar todas como leídas'}).click();
+        await popup.getByRole('button',{name:'Marcar como leída: Apertura detectada'}).waitFor({state:'hidden'});
+        assert.equal(lecturas,anterior+2);
+        assert.equal(new URL(page.url()).pathname,'/');
+      }
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('.campana-panel').count(),0,'Escape no cerró '+ruta);
       if(ruta==='/notificaciones'){
         await boton.click();
         await page.getByRole('button',{name:'Ver todas'}).click();
         assert.ok(new URL(page.url()).pathname==='/notificaciones');
+      }
+      if(ruta==='/notificaciones'){
+        await whatsapp.click();
+        await page.waitForURL('**/whatsapp?estado=derivada');
+        assert.equal(await page.locator('#wa-filter').inputValue(),'derivada');
       }
       console.log('Campana '+ruta+' @ '+ancho+'px OK');
     }
