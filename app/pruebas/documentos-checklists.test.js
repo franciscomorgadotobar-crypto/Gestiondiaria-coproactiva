@@ -54,7 +54,8 @@ test('Los ítems mantienen su orden y su descripción base',()=>{
 
 test('El editor usa la misma interfaz marcable en los tres documentos',()=>{
  assert.match(editor,/campos\.map\(\(\[clave,nombre\]\)=><SeccionChecklist/);
- assert.match(editor,/onChange=\{setContenido\}/);
+ assert.match(editor,/onChange=\{actualizarContenido\}/);
+ assert.match(editor,/const actualizarContenido=cambio=>\{contenidoEditado\.current=true;setContenido\(cambio\);\}/);
  assert.match(editor,/p_contenido:contenido/);
  assert.match(form,/type="checkbox"/);
  assert.match(form,/disabled=\{disabled\}/);
