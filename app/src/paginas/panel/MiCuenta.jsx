@@ -6,6 +6,7 @@ import { useVolverGlobal } from '../../lib/navegacion';
 import { inicioSegunArea } from '../../lib/area';
 import Icono from '../../componentes/Icono';
 import './MiCuenta.css';
+import {leerAutomaticas,guardarAutomaticas} from '../../lib/conocimientos';
 
 const DEFAULT_NAV = ['inicio', 'comunidades', 'levantamientos', 'notificaciones'];
 
@@ -33,7 +34,10 @@ function etiquetaRol(rol) {
 
 export default function MiCuenta() {
   const navegar = useNavigate();
-  const { perfil, recargarPerfil } = useSesion();
+  const { perfil, recargarPerfil, sesion } = useSesion();
+  const usuarioId=sesion?.user?.id;
+  const [capsulasActivas,setCapsulasActivas]=useState(()=>leerAutomaticas(usuarioId));
+  useEffect(()=>setCapsulasActivas(leerAutomaticas(usuarioId)),[usuarioId]);
   useVolverGlobal(() => navegar(inicioSegunArea()));
 
   const [nombre, setNombre] = useState('');
@@ -164,6 +168,11 @@ export default function MiCuenta() {
           </div>
         </section>
 
+        <section className="tarjeta mi-cuenta-seccion">
+          <h2>Datos educativos</h2>
+          <label className="campo"><span>Mostrar ¿Sabías que…?</span><input type="checkbox" checked={capsulasActivas} onChange={e=>{setCapsulasActivas(e.target.checked);guardarAutomaticas(usuarioId,e.target.checked);}} /></label>
+          <p className="chico apagado">Esta preferencia se guarda en este dispositivo y no desactiva la biblioteca.</p>
+        </section>
         {['superadmin','admin','jefatura'].includes(perfil?.rol)&&<EditorFirmaCorreo perfil={perfil}/>}
         <section className="tarjeta mi-cuenta-seccion">
           <div className="mi-cuenta-seccion-cabecera">

@@ -20,10 +20,17 @@ test('El cliente accede a la misma biblioteca completa de Ley 21.442 sin acceso 
   assert.doesNotMatch(biblioteca,/comunidad_id|comunidadId/);
 });
 
-test('Los avisos ¿Sabías que…? también aparecen en portal, nunca dentro de biblioteca',()=>{
+test('Las cápsulas ¿Sabías que…? se limitan al Home y las bibliotecas, dentro del flujo',()=>{
   assert.match(avisos,/const activo = Boolean\(usuarioId && !cargando && perfil\?\.activo\)/);
   assert.doesNotMatch(avisos,/perfil\?\.rol !== 'cliente'/);
   assert.match(avisos,/pathname === '\/portal\/conocimientos'/);
+  assert.match(avisos,/pathname === '\/'/);
+  assert.doesNotMatch(app,/<BaseConocimientos/);
+  assert.match(biblioteca,/<BaseConocimientos/);
+  assert.match(leer('src/paginas/SeleccionArea.jsx'),/<BaseConocimientos/);
+  assert.doesNotMatch(avisos,/setTimeout|setInterval/);
+  assert.doesNotMatch(leer('src/componentes/BaseConocimientos.css'),/position\s*:\s*(fixed|absolute)/);
+  assert.match(leer('src/paginas/panel/MiCuenta.jsx'),/guardarAutomaticas\(usuarioId,e.target.checked\)/);
   assert.match(avisos,/navegar\(\(perfil\?\.rol === 'cliente' \? '\/portal\/conocimientos' : '\/conocimientos'\)/);
   assert.match(avisos,/elegirCapsula\(biblioteca\.contenidos, recientes\.current\)/);
 });

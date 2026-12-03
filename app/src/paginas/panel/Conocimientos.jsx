@@ -5,6 +5,7 @@ import biblioteca from '../../datos/ley21442.contenidos.json';
 import { obtenerLeccion } from '../../datos/ley21442.lecciones.js';
 import { crearIndiceConocimientos, filtrarConocimientos } from '../../lib/busquedaConocimientos.js';
 import './Conocimientos.css';
+import BaseConocimientos from '../../componentes/BaseConocimientos';
 
 const contenidos = biblioteca.contenidos;
 const materias = [...new Set(contenidos.map(item => item.categoria).filter(Boolean))];
@@ -166,6 +167,7 @@ export default function Conocimientos() {
       </header>
 
       <div className="conocimientos-cuerpo">
+        <BaseConocimientos onConocer={item=>{setBusqueda('');setMateria('Todas');setParametros(prev=>{const p=new URLSearchParams(prev);p.set('capsula',item.id);return p;});window.requestAnimationFrame(()=>tarjetasRef.current.get(item.id)?.scrollIntoView({block:'start'}));}} />
         <section className="conocimientos-filtros-escritorio" aria-label="Filtros de la biblioteca">
           {filtros(buscadorEscritorioRef)}
           <span className="conocimientos-resultado-cantidad">{resultados.length} contenidos encontrados</span>
