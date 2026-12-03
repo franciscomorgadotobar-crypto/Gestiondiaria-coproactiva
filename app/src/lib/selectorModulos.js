@@ -116,7 +116,9 @@ export function areasDisponibles(perfil) {
         {ruta:'/nuevo',etiqueta:'Nuevo levantamiento',visible:configurar},
         {ruta:'/plantillas',etiqueta:'Plantillas de levantamiento',visible:configurar},
         {ruta:'/mapa',etiqueta:'Mapa de visitas',visible:true},
-        {ruta:'/proveedores',etiqueta:'Agenda',visible:administracion}
+        {ruta:'/proveedores',etiqueta:'Agenda',visible:administracion},
+        // El bot de WhatsApp está en producción: su bandeja vuelve al menú.
+        {ruta:'/whatsapp',etiqueta:'Recepción y atención',visible:administracion}
       ]
     },
     {
