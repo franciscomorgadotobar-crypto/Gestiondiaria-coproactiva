@@ -21,7 +21,7 @@
   --ca-radio-control: 8px;
   --ca-transition: 160ms ease;
   --ca-margen-contenido: clamp(18px,2.5vw,34px);
-  --ca-margen-contenido-movil: var(--esp-4);
+  --ca-margen-contenido-movil: 16px;
 }
 
 /* La interfaz de trabajo comparte identidad sin rediseñar el Home existente. */
