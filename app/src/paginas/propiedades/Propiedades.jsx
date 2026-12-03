@@ -239,7 +239,7 @@ function ListadoPropiedades() {
         <div className="propiedades-encabezado-contenido">
           <div className="crece">
             <span className="comercial-eyebrow">Comercial · Gestión inmobiliaria</span>
-            <h1 className="h3">Propiedades</h1>
+            <h1 className="h3">Arriendos y ventas</h1>
             <p className="chico apagado propiedades-descripcion">
               Gestiona arriendos y ventas publicados en{' '}
               <a href={SITIO} target="_blank" rel="noopener noreferrer">coproactiva.cl/propiedades</a>.

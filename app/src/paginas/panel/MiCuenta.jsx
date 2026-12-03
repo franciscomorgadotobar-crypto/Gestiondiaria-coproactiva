@@ -5,6 +5,7 @@ import { useSesion } from '../../lib/sesion';
 import { useVolverGlobal } from '../../lib/navegacion';
 import { inicioSegunArea } from '../../lib/area';
 import Icono from '../../componentes/Icono';
+import {barraInterna} from '../../lib/selectorModulos';
 import './MiCuenta.css';
 import {leerAutomaticas,guardarAutomaticas} from '../../lib/conocimientos';
 
@@ -66,24 +67,6 @@ export default function MiCuenta() {
     }
     setBarra(validos.slice(0, 4));
   }, [perfil, disponibles]);
-
-  function cambiarAcceso(pos, valor) {
-    setBarra(xs => xs.map((x, i) => i === pos ? valor : x));
-    setError(null);
-    setAviso(null);
-  }
-
-  function restaurar() {
-    const permitidos = new Set(disponibles.map(x => x.id));
-    const base = DEFAULT_NAV.filter(id => permitidos.has(id));
-    for (const item of disponibles) {
-      if (base.length >= 4) break;
-      if (!base.includes(item.id)) base.push(item.id);
-    }
-    setBarra(base.slice(0, 4));
-    setError(null);
-    setAviso(null);
-  }
 
   async function guardar() {
     if (!nombre.trim()) return setError('El nombre es obligatorio.');
@@ -175,43 +158,10 @@ export default function MiCuenta() {
         </section>
         {['superadmin','admin','jefatura'].includes(perfil?.rol)&&<EditorFirmaCorreo perfil={perfil}/>}
         <section className="tarjeta mi-cuenta-seccion">
-          <div className="mi-cuenta-seccion-cabecera">
-            <div>
-              <h2>Barra inferior</h2>
-              <p>
-                Elige cuatro accesos rápidos. <b>Más</b> siempre ocupa la quinta posición
-                y muestra las opciones que no dejaste fijas.
-              </p>
-            </div>
-            <button type="button" className="boton boton-texto" onClick={restaurar}>
-              Restaurar
-            </button>
-          </div>
-
-          <div className="mi-cuenta-nav-selectores">
-            {barra.map((valor, i) => (
-              <label className="campo" key={i}>
-                <span className="etiqueta-campo">Acceso {i + 1}</span>
-                <select value={valor} onChange={e => cambiarAcceso(i, e.target.value)}>
-                  {disponibles.map(item => (
-                    <option key={item.id} value={item.id}>{item.label}</option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </div>
-
+          <h2>Barra inferior</h2>
+          <p className="chico apagado">Los accesos son fijos en todas las áreas internas, según tu perfil. Las demás opciones están en Más.</p>
           <div className="mi-cuenta-preview">
-            {barra.map(id => (
-              <div key={id}>
-                <span className="mi-cuenta-preview-icono">•</span>
-                <small>{ITEMS.find(x => x.id === id)?.label || id}</small>
-              </div>
-            ))}
-            <div>
-              <span className="mi-cuenta-preview-icono" aria-hidden="true"><Icono nombre="menu" size={19}/></span>
-              <small>Más</small>
-            </div>
+            {[...barraInterna(perfil),{id:'mas',etiqueta:'Más'}].map(item=><div key={item.id}><small>{item.etiqueta}</small></div>)}
           </div>
         </section>
 

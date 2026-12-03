@@ -713,7 +713,7 @@ export default function Pipeline() {
         <div className="fila">
           <div className="crece">
             <span className="comercial-eyebrow">Comercial · Gestión de prospectos</span>
-            <h1 className="h3">Pipeline comercial</h1>
+            <h1 className="h3">Comercial</h1>
             <p className="chico apagado" style={{ margin: '4px 0 0' }}>
               Leads y prospectos hasta ganarse o perderse.
             </p>

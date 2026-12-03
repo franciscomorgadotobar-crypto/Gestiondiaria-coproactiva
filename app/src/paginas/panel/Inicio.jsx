@@ -118,7 +118,7 @@ export default function Inicio() {
   const herramientas = [
     { ruta: '/bitacora', titulo: 'Bitácora' },
     { ruta: '/mantenciones', titulo: 'Mantenciones' },
-    ...(puedeConfigurar ? [{ ruta: '/plantillas', titulo: 'Plantillas' }] : []),
+    ...(puedeConfigurar ? [{ ruta: '/plantillas', titulo: 'Plantillas de levantamiento' }] : []),
     ...(esAdministracion ? [
       { ruta: '/vista-cliente', titulo: 'Vista de cliente' },
       { ruta: '/proveedores', titulo: 'Agenda' },
@@ -166,7 +166,7 @@ export default function Inicio() {
       <header className="encabezado modulo-cabecera" data-tutorial="inicio-saludo">
         <div className="fila">
           <div className="crece">
-            <h1 className="h3">Hola, {perfil?.nombre?.split(' ')[0] ?? ''}</h1>
+            <h1 className="h3">Operaciones</h1>
             <p className="chico apagado" style={{ margin: '2px 0 0' }}>
               {hoy.charAt(0).toUpperCase() + hoy.slice(1)}
             </p>
