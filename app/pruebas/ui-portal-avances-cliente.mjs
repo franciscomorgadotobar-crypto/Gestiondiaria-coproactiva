@@ -99,6 +99,10 @@ try {
      ?base+'/portal/comunidades/'+comunidadId
      :base+'/vista-cliente?comunidad='+comunidadId+'&cliente='+clienteId+'&seccion=compromisos';
    await page.goto(url,{waitUntil:'domcontentloaded'});
+   if(rol==='superadmin'){
+     await page.getByRole('link',{name:'Abrir portal como cliente'}).click();
+     await page.waitForURL(u=>u.pathname==='/vista-cliente/portal');
+   }
    await page.getByRole('heading',{name:'Estado de avances y compromisos - Reserva Santa Clara'}).waitFor({timeout:25000});
    assert.equal(await page.getByText('Estado de avance de la puesta en marcha').count(),0);
    assert.equal(await page.getByRole('button',{name:'Editar materia: Designación del primer administrador'}).count(),0);
