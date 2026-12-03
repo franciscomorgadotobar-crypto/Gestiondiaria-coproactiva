@@ -1690,7 +1690,7 @@ export default function Contabilidad() {
                         {a.recurrente&&a.estado!=='anulado'&&(
                           <button type="button" className="boton boton-secundario"
                             onClick={()=>{setAsientoOrigen(a);setEditorAbierto(true);}}>
-                            <Icono nombre="actualizar" size={18}/> Reutilizar
+                            ↻ Reutilizar
                           </button>
                         )}
                         {a.estado !== 'anulado' && (
