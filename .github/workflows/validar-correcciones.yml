@@ -109,6 +109,9 @@ jobs:
       - name: Aplicar contrato estático de diseño antes de compilar
         working-directory: app
         run: node --test pruebas/contrato-diseno-estatico.test.js
+      - name: Proteger paleta, tipografía y botones de marca
+        working-directory: app
+        run: node --test pruebas/marca-colores-botones.test.js
       - name: Verificar diseño comercial homologado y filtros funcionales
         working-directory: app
         run: node --test pruebas/comercial-homologado.test.js

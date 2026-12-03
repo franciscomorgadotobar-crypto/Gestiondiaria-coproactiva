@@ -28,7 +28,7 @@ const RANGOS = [
 // El color dice el estado del levantamiento sin tener que abrirlo.
 const COLORES = {
   enviado:   '#38603f',
-  en_curso:  '#d5863b',
+  en_curso:  'var(--naranja)',
   pausado:   '#4a5a68',
   pendiente: '#8a8a8a',
   anulado:   '#a4402f'

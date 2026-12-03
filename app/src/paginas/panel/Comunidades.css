@@ -114,7 +114,7 @@
 }
 
 .comunidades-kpis span {
-  font: 650 9.5px/1.3 var(--fuente-display);
+  font: 600 9.5px/1.3 var(--fuente-display);
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--texto-apagado);
@@ -171,7 +171,7 @@
 .comunidad-card-cabecera strong {
   overflow: hidden;
   color: var(--texto-titulo);
-  font: 650 15px/1.3 var(--fuente-display);
+  font: 600 15px/1.3 var(--fuente-display);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -222,7 +222,7 @@
 
 .comunidad-card-pie > span:last-child {
   color: var(--naranja);
-  font: 650 9.5px/1 var(--fuente-display);
+  font: 600 9.5px/1 var(--fuente-display);
   letter-spacing: .08em;
   text-transform: uppercase;
 }
@@ -400,7 +400,7 @@
   min-width:0;flex:1 1 auto;display:grid;gap:5px;
 }
 .comunidades-pantalla .comunidad-fila-principal strong{
-  font:650 14px/1.3 var(--fuente-display);
+  font:600 14px/1.3 var(--fuente-display);
   color:var(--texto-titulo);
   overflow-wrap:anywhere;
 }

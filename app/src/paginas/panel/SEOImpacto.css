@@ -9,8 +9,8 @@
 .seo-impacto button:disabled{cursor:not-allowed;opacity:.6}
 .seo-impacto-top>button,.seo-impacto-herramientas>button,
 .seo-impacto-espera button,.seo-impacto-historial button{
-  background:transparent;color:#945b2b;border:1px solid var(--borde);
-  padding:8px 10px;border-radius:7px;min-height:40px;font-weight:650;
+  background:transparent;color:var(--enlace);border:1px solid var(--borde);
+  padding:8px 10px;border-radius:7px;min-height:40px;font-weight:600;
 }
 .seo-impacto-listado{border-top:1px solid var(--borde)}
 .seo-impacto-mejora{border-bottom:1px solid var(--borde);background:transparent}
@@ -20,7 +20,7 @@
 .seo-impacto-mejora-texto strong{font-size:.88rem;color:var(--texto-titulo);
   line-height:1.34;overflow-wrap:anywhere}
 .seo-impacto-mejora-texto small{font-size:.78rem;color:var(--texto-apagado)}
-.seo-impacto-flecha{font-size:1.6rem;font-weight:400;color:#a26a35;flex:none;line-height:1}
+.seo-impacto-flecha{font-size:1.6rem;font-weight:400;color:var(--enlace);flex:none;line-height:1}
 .seo-impacto-mejora-detalle{display:flex;flex-direction:column;gap:12px;padding:1px 0 16px}
 .seo-impacto-herramientas{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .seo-impacto-herramientas label{font-size:.78rem;color:var(--texto-apagado)}
@@ -47,12 +47,12 @@
 .seo-impacto-diferencia.neutral{color:var(--texto-apagado)}
 .seo-impacto-lectura{font-size:.73rem;color:var(--texto-apagado);line-height:1.35}
 .seo-impacto-historial{border-top:1px solid var(--borde);font-size:.79rem}
-.seo-impacto-historial summary{cursor:pointer;color:#9a5b2c;font-weight:650;padding:9px 0}
+.seo-impacto-historial summary{cursor:pointer;color:var(--enlace);font-weight:600;padding:9px 0}
 .seo-impacto-historial-contenido{display:flex;flex-direction:column;gap:8px;padding:0 0 6px}
 .seo-impacto-historial-contenido>div{display:flex;justify-content:space-between;gap:10px}
 .seo-impacto-historial-contenido span{color:var(--texto-apagado)}
 .seo-impacto-historial-contenido strong{font-size:.78rem;text-align:right}
-.seo-impacto-historial-contenido a{font-size:.79rem;font-weight:650;color:#95582d}
+.seo-impacto-historial-contenido a{font-size:.79rem;font-weight:600;color:var(--enlace)}
 .seo-impacto-historial button{align-self:flex-start}
 .seo-impacto-error{font-size:.81rem;color:#973b2e;background:#fff3ef;
   border:1px solid #ecc5bd;padding:10px;border-radius:8px}

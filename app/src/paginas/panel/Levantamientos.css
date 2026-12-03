@@ -55,7 +55,7 @@
 
 .levantamientos-opcion-texto strong {
   color: var(--texto-titulo);
-  font: 650 17px/1.25 var(--fuente-display);
+  font: 600 17px/1.25 var(--fuente-display);
 }
 
 .levantamientos-opcion-texto small {

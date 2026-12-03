@@ -38,12 +38,28 @@
   --fuente-display: 'Montserrat', system-ui, sans-serif;
   --fuente-cuerpo: 'Source Sans Pro', system-ui, sans-serif;
 
-  /* Marca */
+  /* Marca: paleta oficial del manual (KV - coproactiva.pdf).
+   * Naranja y azul pizarra son los colores principales; verde y beige, los
+   * secundarios; base clara y base oscura, los fondos y textos de contraste.
+   * Ningún módulo debe inventar otro naranja, cobre o café: usa estos tokens. */
   --naranja: #d5863b;
+  --azul-pizarra: #516576;
+  --verde-marca: #73a882;
+  --beige-marca: #dad4c8;
+  --base-clara: #fcfcfb;
+  --base-oscura: #1e1a13;
+  /* Fondo de íconos y bloques neutros, derivado del beige de la marca. */
+  --beige-suave: #f2efe9;
+  /* Derivados del naranja para lo que el naranja puro no cumple:
+   * - fuerte: foco y subrayado activo (contraste 4,3 sobre blanco).
+   * - suave / borde: fondo y borde de lo seleccionado o destacado. */
+  --naranja-fuerte: #b5652a;
+  --naranja-suave: #faf0e6;
+  --naranja-borde: #eecfb1;
   /* Naranja de marca para acentos; enlaces/texto requieren mayor contraste. */
   --enlace: #955123;
   --enlace-hover: #713810;
-  --pizarra: #4a5a68;
+  --pizarra: var(--azul-pizarra);
   --tinta: #2b3138;
   --papel: #f7f4f0;
   --niebla: #e9e6e2;
@@ -56,7 +72,7 @@
   /* Bordes */
   --borde: #ddd7cf;
   --borde-suave: #e9e6e2;
-  --borde-foco: #d5863b;
+  --borde-foco: var(--naranja-fuerte);
 
   /* Texto */
   --texto-titulo: #2b3138;
@@ -80,7 +96,25 @@
   --info-fondo: #eef0f2;
   --info-borde: #d7dde2;
 
-  /* Radios */
+  /* Acción principal: azul pizarra de la marca con letra blanca (contraste
+   * 6,1). El naranja con letra blanca no llega al mínimo legible (2,9). */
+  --accion: var(--azul-pizarra);
+  --accion-hover: #435465;
+  --accion-texto: #ffffff;
+  --accion-borde: #b4bfc9;
+  --accion-suave: #eef1f4;
+
+  /* Escala tipográfica única. Títulos en Montserrat, texto en Source Sans. */
+  --t-titulo: clamp(24px, 2.2vw, 28px);
+  --t-subtitulo: 20px;
+  --t-seccion: 17px;
+  --t-cuerpo: 15px;
+  --t-boton: 15px;
+  --t-chico: 14px;
+  --t-minimo: 13px;
+
+  /* Radios base. Dentro de los módulos, identidad-app.css fija 8 en botones y
+   * campos y 16 en tarjetas; redondo solo en etiquetas. */
   --radio-control: 7px;
   --radio-tarjeta: 10px;
   --radio-pastilla: 999px;

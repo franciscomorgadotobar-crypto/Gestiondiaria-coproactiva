@@ -1,7 +1,7 @@
 /* Biblioteca Coproactiva · diseño acordado: tarjetas desplegables, sin lector aparte. */
 .conocimientos-pantalla {
   --kb-ink: #17263e;
-  --kb-cobre: #a54d18;
+  --kb-cobre: var(--enlace);
   --kb-borde: #eae0d5;
   background: #fbf8f3;
   min-height: 100%;
@@ -17,7 +17,7 @@
 .conocimientos-cabecera h1 {
   margin: 0 0 10px;
   color: var(--kb-ink);
-  font: 750 clamp(22px, 3vw, 30px)/1.2 var(--fuente-display, Montserrat, sans-serif);
+  font: 700 clamp(22px, 3vw, 30px)/1.2 var(--fuente-display, Montserrat, sans-serif);
   letter-spacing: -.025em;
 }
 .conocimientos-cabecera p {
@@ -34,10 +34,10 @@
   max-width: 100%;
   padding: 10px 15px;
   border-radius: 999px;
-  background: #fff0e2;
+  background: var(--naranja-suave);
   color: var(--kb-ink);
   font-size: 13px;
-  font-weight: 750;
+  font-weight: 700;
 }
 .conocimientos-insignia svg { color: var(--kb-cobre); flex: 0 0 auto; }
 /* Lupa de la biblioteca: la fila empuja el botón hasta el extremo derecho
@@ -52,7 +52,7 @@
 .conocimientos-buscar-boton{
   display:grid;place-items:center;flex:0 0 44px;
   height:44px;width:44px;margin-left:auto;
-  border-radius:12px;border:1px solid #ead0bb;
+  border-radius:12px;border:1px solid var(--naranja-borde);
   background:#fff3e9;color:var(--kb-ink);
   cursor:pointer;touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;
@@ -60,7 +60,7 @@
 }
 .conocimientos-buscar-boton:hover,
 .conocimientos-buscar-boton[aria-expanded="true"]{
-  background:#ffe9d7;border-color:#ba7a4d;
+  background:var(--naranja-suave);border-color:var(--naranja-fuerte);
 }
 .conocimientos-buscar-boton:focus-visible{
   outline:2px solid var(--kb-cobre);outline-offset:3px;
@@ -104,7 +104,7 @@
 .conocimientos-campo :is(input,select):focus-visible,
 .conocimientos-tarjeta-resumen:focus-visible,
 .conocimientos-buscador-panel button:focus-visible {
-  outline: 2px solid var(--ca-cobre, #bc672c);
+  outline: 2px solid var(--ca-cobre, var(--naranja-fuerte));
   outline-offset: 2px;
 }
 .conocimientos-resultado-cantidad { font-size: 12px; color: #687080; padding-bottom: 12px; }
@@ -147,13 +147,13 @@
 .conocimientos-tarjeta-titulos { display: grid; min-width: 0; gap: 5px; }
 .conocimientos-categoria {
   color: var(--kb-cobre);
-  font: 750 11px/1.3 var(--fuente-cuerpo, 'Source Sans Pro', sans-serif);
+  font: 700 11px/1.3 var(--fuente-cuerpo, 'Source Sans Pro', sans-serif);
   letter-spacing: .035em;
   text-transform: uppercase;
 }
 .conocimientos-tarjeta-titulos strong {
   color: var(--kb-ink);
-  font: 750 16px/1.36 var(--fuente-display, Montserrat, sans-serif);
+  font: 700 16px/1.36 var(--fuente-display, Montserrat, sans-serif);
   letter-spacing: -.012em;
   overflow-wrap: anywhere;
 }
@@ -177,10 +177,10 @@
   margin: 1px 0 15px;
   padding: 7px 12px;
   border-radius: 999px;
-  background: #fff0e2;
-  color: #955123;
+  background: var(--naranja-suave);
+  color: var(--enlace);
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
 }
 .conocimientos-dato, .conocimientos-seccion-desarrollo {
   display: grid;
@@ -201,7 +201,7 @@
 .conocimientos-tarjeta-desarrollo h3 {
   margin: 0 0 5px;
   color: var(--kb-ink);
-  font: 750 13.5px/1.35 var(--fuente-display, Montserrat, sans-serif);
+  font: 700 13.5px/1.35 var(--fuente-display, Montserrat, sans-serif);
 }
 .conocimientos-tarjeta-desarrollo p {
   margin: 0;
@@ -209,21 +209,21 @@
   font: 400 14px/1.55 var(--fuente-cuerpo, 'Source Sans Pro', sans-serif);
   overflow-wrap: anywhere;
 }
-.conocimientos-dato h3 { color: #985123; }
+.conocimientos-dato h3 { color: var(--enlace); }
 .conocimientos-ley-link {
   display: inline-flex;
   align-items: center;
   margin: 10px 0 5px 35px;
   min-height: 30px;
   font-size: 13px;
-  font-weight: 650;
-  color: #955123;
+  font-weight: 600;
+  color: var(--enlace);
   text-decoration: underline;
 }
 .conocimientos-alerta {
   margin: 8px 0;
   background: #fff4e9;
-  border: 1px solid #e2b98b;
+  border: 1px solid var(--naranja);
   border-radius: 9px;
   padding: 10px;
 }
@@ -243,8 +243,8 @@
 .conocimientos-sin-resultados button {
   justify-self: start;
   border: 0;
-  background: #fff0e2;
-  color: #955123;
+  background: var(--naranja-suave);
+  color: var(--enlace);
   border-radius: 9px;
   padding: 12px;
   font-weight: 700;
@@ -299,7 +299,7 @@
     overflow-y: auto;
   }
   .conocimientos-buscador-titulo { display: flex; justify-content: space-between; align-items: center; }
-  .conocimientos-buscador-titulo strong { color: var(--kb-ink); font: 750 17px var(--fuente-display,Montserrat,sans-serif); }
+  .conocimientos-buscador-titulo strong { color: var(--kb-ink); font: 700 17px var(--fuente-display,Montserrat,sans-serif); }
   .conocimientos-buscador-titulo button { border: 0; background: transparent; font-size: 27px; color: #586170; cursor: pointer; }
   .conocimientos-buscador-acciones { display: flex; justify-content: space-between; gap: 8px; }
   .conocimientos-buscador-acciones button {
@@ -307,12 +307,12 @@
     border: 1px solid var(--kb-borde);
     border-radius: 10px;
     background: white;
-    color: #955123;
+    color: var(--enlace);
     font-size: 13px;
-    font-weight: 750;
+    font-weight: 700;
     cursor: pointer;
   }
-  .conocimientos-buscador-acciones .conocimientos-aplicar-filtros { background: #b96936; border-color:#b96936; color:white; }
+  .conocimientos-buscador-acciones .conocimientos-aplicar-filtros { background: var(--naranja-fuerte); border-color:var(--naranja-fuerte); color:white; }
 }
 @media (prefers-reduced-motion:reduce) {
   .conocimientos-chevron { transition: none; }
@@ -332,13 +332,13 @@
 }
 .conocimientos-definiciones > div {
   padding:10px 12px;
-  border-left:3px solid #d6a06e;
+  border-left:3px solid var(--naranja);
   border-radius:0 9px 9px 0;
   background:#fdf9f5;
 }
 .conocimientos-definiciones dt {
   margin:0 0 4px;
-  font-weight:750;
+  font-weight:700;
   color:var(--kb-ink,#17263e);
   font-size:13px;
 }

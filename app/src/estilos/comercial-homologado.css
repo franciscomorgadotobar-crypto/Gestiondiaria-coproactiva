@@ -15,8 +15,8 @@
 }
 .comercial-ui :is(.comercial-eyebrow,.seleccion-area-etiqueta.comercial-eyebrow,.documentos-kicker.comercial-eyebrow){
   display:block;
-  color:var(--ca-cobre-oscuro,#985123);
-  font:750 11px/1.4 var(--fuente-display,Arial,sans-serif);
+  color:var(--ca-cobre-oscuro,var(--enlace));
+  font:700 11px/1.4 var(--fuente-display,Arial,sans-serif);
   letter-spacing:.12em;
   text-transform:uppercase;
   margin-bottom:7px;
@@ -30,8 +30,8 @@
 }
 .comercial-ui :is(.modulo-cabecera h1.h3,.documentos-gestor-cabecera h1){
   color:var(--texto-titulo,#2b3138);
-  font:750 clamp(23px,2.25vw,29px)/1.2 var(--fuente-display,Arial,sans-serif);
-  letter-spacing:-.028em;
+  font:700 var(--t-titulo)/1.25 var(--fuente-display,Arial,sans-serif);
+  letter-spacing:-.02em;
   margin:0 0 7px;
 }
 .comercial-ui :is(.modulo-cabecera .chico.apagado,.modulo-cabecera .propiedades-descripcion,.documentos-gestor-cabecera p){
@@ -190,7 +190,7 @@
   .comercial-documentos>.documentos-gestor-cabecera{padding:20px var(--comercial-gutter)}
 }
 @media(max-width:700px){
- .comercial-ui :is(.modulo-cabecera h1.h3,.documentos-gestor-cabecera h1){font-size:24px;line-height:1.23}
+ .comercial-ui :is(.modulo-cabecera h1.h3,.documentos-gestor-cabecera h1){font-size:var(--t-titulo);line-height:1.25}
  .comercial-ui :is(.modulo-cabecera .chico.apagado,.modulo-cabecera .propiedades-descripcion,.documentos-gestor-cabecera p){font-size:13px}
  .comercial-ui .comercial-eyebrow{font-size:10px;letter-spacing:.11em}
  .comercial-pipeline .encabezado .fila:not(.navegacion-interna){display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
@@ -239,7 +239,7 @@
 
 /* Prioridad explícita sobre SEO.css, que se carga dinámicamente. */
 @media(max-width:700px){
- .pantalla.modulo-unificado.comercial-ui>.encabezado.modulo-cabecera h1.h3{font-size:24px;line-height:1.23;margin:0 0 7px}
+ .pantalla.modulo-unificado.comercial-ui>.encabezado.modulo-cabecera h1.h3{font-size:var(--t-titulo);line-height:1.25;margin:0 0 7px}
 }
 
 /* El contrato responsive se aplica también a la barra de filtros.

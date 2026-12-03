@@ -34,7 +34,7 @@
   border-radius: var(--radio-control);
   background: var(--tarjeta);
   color: var(--texto-titulo);
-  font: 500 14px var(--fuente-cuerpo);
+  font: 600 14px var(--fuente-cuerpo);
 }
 
 .contabilidad-nav {
@@ -96,7 +96,7 @@
   display: block;
   margin-top: 10px;
   color: var(--texto-titulo);
-  font: 650 clamp(26px, 3vw, 34px)/1.05 var(--fuente-display);
+  font: 600 clamp(26px, 3vw, 34px)/1.05 var(--fuente-display);
   overflow-wrap: anywhere;
 }
 
@@ -578,7 +578,7 @@
 .contabilidad-reporte-resumen strong {
   margin-top: 5px;
   color: var(--texto-titulo);
-  font: 650 18px/1.15 var(--fuente-display);
+  font: 600 18px/1.15 var(--fuente-display);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -960,7 +960,7 @@
 
 .contabilidad-mayor-resumen strong {
   margin-top: 5px;
-  font: 650 18px/1.15 var(--fuente-display);
+  font: 600 18px/1.15 var(--fuente-display);
 }
 
 .contabilidad-entidades-grid {
@@ -1677,5 +1677,5 @@
 }
 
 
-.contabilidad-proveedor-aviso{display:block;color:#a05f21;font-size:11px;line-height:1.4;margin-top:5px}
+.contabilidad-proveedor-aviso{display:block;color:var(--enlace);font-size:11px;line-height:1.4;margin-top:5px}
 .contabilidad-proveedor-referencia{margin:5px 0 0;font-size:12px}

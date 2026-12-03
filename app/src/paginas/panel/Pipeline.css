@@ -74,7 +74,7 @@
 .pipeline-tarjeta:hover { border-color: var(--naranja); }
 .pipeline-titulo-prospecto {
   display: block; border: 0; padding: 0; margin: 0; background: transparent;
-  font: 650 15px/1.35 var(--fuente-display); color: var(--texto-titulo);
+  font: 600 15px/1.35 var(--fuente-display); color: var(--texto-titulo);
   text-align: left; cursor: pointer; overflow-wrap: anywhere;
 }
 .pipeline-titulo-prospecto:focus-visible, .pipeline-correo-accion:focus-visible {
@@ -147,11 +147,11 @@
 .pipeline-correo-historial-item>summary{cursor:pointer;padding:9px 10px;display:grid;grid-template-columns:minmax(85px,120px) minmax(0,1fr) auto;gap:9px;align-items:center;font-size:12px}
 .pipeline-correo-asunto{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0;font-weight:600}
 .pipeline-correo-fecha{color:var(--texto-secundario,#666)}
-.pipeline-correo-estado{font-size:11px;color:#a65020}
+.pipeline-correo-estado{font-size:11px;color:var(--enlace)}
 .pipeline-correo-estado.ok{color:#138154}
 .pipeline-correo-historial-detalle{padding:10px 12px;border-top:1px solid var(--borde-suave,#ddd)}
 .pipeline-correo-historial-detalle pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:12px;line-height:1.55;max-height:220px;overflow-y:auto}
-.pipeline-firma{display:grid;gap:3px;border-left:3px solid var(--naranja,#ed7130);background:var(--papel,#fafafa);padding:10px 13px;font-size:12px}
+.pipeline-firma{display:grid;gap:3px;border-left:3px solid var(--naranja);background:var(--papel,#fafafa);padding:10px 13px;font-size:12px}
 .pipeline-firma strong{font-size:11px;margin-bottom:3px}
 @media(max-width:550px){.pipeline-correo-historial-item>summary{grid-template-columns:1fr auto}.pipeline-correo-fecha{grid-column:1/-1}}
 
@@ -164,17 +164,17 @@
   color:var(--texto-titulo);background:var(--papel,#fff);cursor:pointer;
 }
 .pipeline-indicador:hover,.pipeline-indicador:focus-visible,.pipeline-indicador.seleccionado{
-  outline:2px solid var(--naranja,#ed7130);outline-offset:1px;
+  outline:2px solid var(--naranja);outline-offset:1px;
 }
-.pipeline-indicadores .pipeline-indicador .n{margin:0;font-size:25px;font-weight:750}
+.pipeline-indicadores .pipeline-indicador .n{margin:0;font-size:25px;font-weight:700}
 .pipeline-indicadores .pipeline-indicador .r{font-size:12px;margin:0}
-.pipeline-indicador-accion{font-size:11px;color:var(--enlace,#d67b36);font-weight:700;margin-top:3px}
+.pipeline-indicador-accion{font-size:11px;color:var(--enlace);font-weight:700;margin-top:3px}
 .pipeline-etapas-encabezado{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0 8px}
 .pipeline-etapas-encabezado>strong{font-size:14px;color:var(--texto-titulo)}
 .pipeline-etapas-encabezado button{white-space:normal;text-align:right}
 .pipeline-tabs{display:flex;overflow-x:auto;scrollbar-width:thin}
 .pipeline-tabs>button{flex:none}
-.pipeline-columna.pipeline-soltar{outline:3px dashed var(--naranja,#ed7130);outline-offset:-4px;background:rgba(237,113,48,.085)}
+.pipeline-columna.pipeline-soltar{outline:3px dashed var(--naranja);outline-offset:-4px;background:rgba(237,113,48,.085)}
 .pipeline-tarjeta[draggable=true]{cursor:grab}
 .pipeline-tarjeta[draggable=true]:active{cursor:grabbing}
 .pipeline-tarjeta.pipeline-arrastrando{opacity:.48}
@@ -200,7 +200,7 @@
 
 /* Señales técnicas de apertura del correo en la ficha del prospecto */
 .pipeline-correo-apertura{font-size:11px;color:var(--texto-apagado,#727272);white-space:nowrap}
-.pipeline-correo-apertura.detectada{color:#16804c;font-weight:750}
+.pipeline-correo-apertura.detectada{color:#16804c;font-weight:700}
 .pipeline-correo-apertura-detalle{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:10px 12px;border-radius:9px;background:var(--papel,#f7f8f5);margin:8px 0;font-size:12px}
 .pipeline-correo-apertura-detalle>strong{color:#16804c}
 .pipeline-correo-apertura-detalle>small{flex:0 0 100%;font-size:11px;color:var(--texto-apagado,#777);line-height:1.4}

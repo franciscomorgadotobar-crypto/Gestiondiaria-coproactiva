@@ -32,25 +32,25 @@
 .conocimiento-mascota * { box-sizing: border-box; }
 .conocimiento-mascota__icono {
   width:48px;height:48px;display:grid;place-items:center;border-radius:50%;
-  border:2px solid #fff;background:#f7e6d6;box-shadow:0 0 0 1px #ead4be;
-  font:750 24px var(--fuente-display,Montserrat,sans-serif);color:#985123;
+  border:2px solid #fff;background:var(--naranja-suave);box-shadow:0 0 0 1px var(--naranja-borde);
+  font:700 24px var(--fuente-display,Montserrat,sans-serif);color:var(--enlace);
 }
 .conocimiento-mascota__cuerpo { min-width:0; }
 .conocimiento-mascota__cabecera{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:5px}
-.conocimiento-mascota__cabecera strong{font:750 13px/1.3 var(--fuente-display,Montserrat,sans-serif);color:#985123}
+.conocimiento-mascota__cabecera strong{font:700 13px/1.3 var(--fuente-display,Montserrat,sans-serif);color:var(--enlace)}
 .conocimiento-mascota__cabecera button{width:27px;min-width:27px;height:27px;border:0;border-radius:7px;background:transparent;color:#626972;font-size:23px;cursor:pointer}
 .conocimiento-mascota__cabecera button:hover{background:#f6ece4}
 .conocimiento-mascota__texto{
   margin:0 0 7px;
   max-height:6.2em;overflow:hidden;
-  font-size:14px;line-height:1.38;font-weight:650;
+  font-size:14px;line-height:1.38;font-weight:600;
   display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;
 }
 .conocimiento-mascota__articulo{color:#737b83;font-size:11px}
 .conocimiento-mascota__acciones{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:11px}
-.conocimiento-mascota__acciones button{border:0;padding:5px 0;background:transparent;color:#955123;font:700 12px/1.3 var(--fuente-cuerpo);cursor:pointer}
+.conocimiento-mascota__acciones button{border:0;padding:5px 0;background:transparent;color:var(--enlace);font:700 12px/1.3 var(--fuente-cuerpo);cursor:pointer}
 .conocimiento-mascota__acciones button:hover{text-decoration:underline}
-.conocimiento-mascota__acciones button:focus-visible,.conocimiento-mascota__cabecera button:focus-visible{outline:2px solid #bc672c;outline-offset:3px}
+.conocimiento-mascota__acciones button:focus-visible,.conocimiento-mascota__cabecera button:focus-visible{outline:2px solid var(--naranja-fuerte);outline-offset:3px}
 .conocimiento-mascota__siguiente{white-space:nowrap}
 @media(max-width:640px) {
   .conocimiento-mascota{

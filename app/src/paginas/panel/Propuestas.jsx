@@ -54,17 +54,18 @@ function computeAll(d) {
 }
 
 const panelStyles = {
-  label: { display: 'block', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 9.5, letterSpacing: '.16em', textTransform: 'uppercase', color: '#8b939b', marginBottom: 6 },
-  input: { width: '100%', boxSizing: 'border-box', padding: '9px 10px', border: '1px solid #ddd7cf', borderRadius: 2, background: '#fff', font: '400 14.5px var(--font-body)', color: '#2b3138', outline: 'none' },
+  // Mismas etiquetas, campos y botones que el resto de la app (tokens de marca).
+  label: { display: 'block', fontFamily: 'var(--fuente-display)', fontWeight: 600, fontSize: 'var(--t-minimo)', color: 'var(--texto-apagado)', marginBottom: 6 },
+  input: { width: '100%', boxSizing: 'border-box', minHeight: 44, padding: '9px 12px', border: '1px solid var(--borde)', borderRadius: 'var(--radio-control)', background: '#fff', font: '400 var(--t-cuerpo) var(--fuente-cuerpo)', color: 'var(--texto-titulo)' },
   group: { marginBottom: 22 },
-  groupTitle: { margin: '0 0 12px', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', color: '#2b3138', paddingBottom: 8, borderBottom: '1px solid #e9e6e2' },
+  groupTitle: { margin: '0 0 12px', fontFamily: 'var(--fuente-display)', fontWeight: 600, fontSize: 'var(--t-seccion)', color: 'var(--texto-titulo)', paddingBottom: 8, borderBottom: '1px solid var(--borde-suave)' },
   field: { marginBottom: 12 },
   row: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 },
-  btn: { flex: 1, padding: '11px 12px', border: '1px solid #2b3138', background: '#2b3138', color: '#fff', font: '600 11px var(--font-display)', letterSpacing: '.14em', textTransform: 'uppercase', cursor: 'pointer', borderRadius: 2 },
-  btnGhost: { flex: 1, padding: '11px 12px', border: '1px solid #ddd7cf', background: 'transparent', color: '#4a5a68', font: '600 11px var(--font-display)', letterSpacing: '.14em', textTransform: 'uppercase', cursor: 'pointer', borderRadius: 2 },
-  toggleRow: { display: 'flex', alignItems: 'center', gap: 9, fontSize: 14, color: '#3a4149', marginBottom: 8, cursor: 'pointer' },
-  warn: { margin: '0 0 12px', padding: '8px 10px', background: '#fdf3e6', border: '1px solid #f0dcbd', fontSize: 12.5, lineHeight: 1.45, color: '#8a5f22' },
-  computed: { display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13.5, color: '#3a4149', padding: '6px 0', borderBottom: '1px dotted #ddd7cf' }
+  btn: { flex: 1, minHeight: 44, padding: '10px 12px', border: '1px solid var(--accion)', background: 'var(--accion)', color: 'var(--accion-texto)', font: '600 var(--t-boton) var(--fuente-display)', cursor: 'pointer', borderRadius: 'var(--radio-control)' },
+  btnGhost: { flex: 1, minHeight: 44, padding: '10px 12px', border: '1px solid var(--accion-borde)', background: '#fff', color: 'var(--accion)', font: '600 var(--t-boton) var(--fuente-display)', cursor: 'pointer', borderRadius: 'var(--radio-control)' },
+  toggleRow: { display: 'flex', alignItems: 'center', gap: 9, fontSize: 'var(--t-cuerpo)', color: 'var(--texto-cuerpo)', marginBottom: 8, cursor: 'pointer' },
+  warn: { margin: '0 0 12px', padding: '8px 10px', background: 'var(--alerta-fondo)', border: '1px solid var(--alerta-borde)', borderRadius: 'var(--radio-control)', fontSize: 'var(--t-minimo)', lineHeight: 1.45, color: 'var(--alerta-texto)' },
+  computed: { display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 'var(--t-chico)', color: 'var(--texto-cuerpo)', padding: '6px 0', borderBottom: '1px dotted var(--borde)' }
 };
 
 const Field = ({ label, children }) => (

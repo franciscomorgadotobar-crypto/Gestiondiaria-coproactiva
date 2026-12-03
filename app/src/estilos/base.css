@@ -40,19 +40,19 @@ input[type='checkbox'] { accent-color: var(--naranja); }
 
 .h1 {
   margin: 0;
-  font: 300 38px/1.15 var(--fuente-display);
+  font: 700 var(--t-titulo)/1.2 var(--fuente-display);
   letter-spacing: -0.02em;
   color: var(--texto-titulo);
 }
 .h2 {
   margin: 0;
-  font: 600 21px/1.3 var(--fuente-display);
+  font: 700 var(--t-subtitulo)/1.3 var(--fuente-display);
   letter-spacing: -0.01em;
   color: var(--texto-titulo);
 }
 .h3 {
   margin: 0;
-  font: 600 17px/1.35 var(--fuente-display);
+  font: 600 var(--t-seccion)/1.35 var(--fuente-display);
   color: var(--texto-titulo);
 }
 /* Título de sección dentro de una pantalla ("Comunidades autorizadas",
@@ -71,21 +71,24 @@ input[type='checkbox'] { accent-color: var(--naranja); }
 .dato-chico { font: 600 15px/1.3 var(--fuente-display); }
 
 .etiqueta-grupo {
-  font: 700 10px/1.2 var(--fuente-display);
-  letter-spacing: 0.2em;
+  font: 700 12px/1.3 var(--fuente-display);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--texto-titulo);
 }
 .etiqueta-campo {
   display: block;
-  font: 700 9.5px/1.2 var(--fuente-display);
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--texto-tenue);
+  font: 600 var(--t-minimo)/1.3 var(--fuente-display);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--texto-apagado);
   margin-bottom: 6px;
 }
-.micro { font-size: 12.5px; line-height: 1.45; color: var(--texto-tenue); }
-.chico { font-size: 13.5px; line-height: 1.45; }
+.micro { font-size: var(--t-minimo); line-height: 1.45; color: var(--texto-tenue); }
+.chico { font-size: var(--t-chico); line-height: 1.45; }
+
+/* Títulos de documento: siempre la tipografía de marca para titulares. */
+h1, h2, h3 { font-family: var(--fuente-display); }
 .apagado { color: var(--texto-apagado); }
 .tenue { color: var(--texto-tenue); }
 
@@ -97,24 +100,25 @@ input[type='checkbox'] { accent-color: var(--naranja); }
   justify-content: center;
   gap: 8px;
   padding: 11px 12px;
-  border: 1px solid var(--tinta);
+  border: 1px solid var(--accion);
   border-radius: var(--radio-control);
-  background: var(--tinta);
-  color: var(--texto-inverso);
-  font: 600 11px/1 var(--fuente-display);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  background: var(--accion);
+  color: var(--accion-texto);
+  /* Frase normal y legible: la marca no usa botones en mayúsculas espaciadas. */
+  font: 600 var(--t-boton)/1.2 var(--fuente-display);
+  letter-spacing: 0;
+  text-transform: none;
   cursor: pointer;
 }
-.boton:hover:not(:disabled) { background: #1f242a; }
+.boton:hover:not(:disabled) { background: var(--accion-hover); border-color: var(--accion-hover); }
 .boton:disabled { opacity: 0.4; cursor: default; }
 
 .boton-secundario {
-  border-color: var(--borde);
-  background: transparent;
-  color: var(--pizarra);
+  border-color: var(--accion-borde);
+  background: var(--tarjeta);
+  color: var(--accion);
 }
-.boton-secundario:hover:not(:disabled) { background: var(--hover); border-color: var(--naranja); }
+.boton-secundario:hover:not(:disabled) { background: var(--accion-suave); border-color: var(--accion); }
 
 .boton-texto {
   border-color: transparent;
@@ -807,8 +811,8 @@ input[type='checkbox'] { accent-color: var(--naranja); }
 }
 
 .acceso-principal {
-  background: var(--tinta);
-  border-color: var(--tinta);
+  background: var(--accion);
+  border-color: var(--accion);
   color: var(--texto-inverso);
   margin-bottom: 8px;
 }
@@ -1097,8 +1101,8 @@ input[type='checkbox'] { accent-color: var(--naranja); }
 }
 .filtros-rango button.activo,
 .pestanas button.activo {
-  background: var(--tinta);
-  border-color: var(--tinta);
+  background: var(--accion);
+  border-color: var(--accion);
   color: var(--texto-inverso);
 }
 /* Cantidad dentro de la pestaña (prospectos por etapa, elementos por sección). */
@@ -1610,7 +1614,7 @@ input[type='checkbox'] { accent-color: var(--naranja); }
   font-size: 9px; color: var(--texto-tenue);
 }
 .proveedores-estados button.activo {
-  background: var(--tinta); border-color: var(--tinta); color: var(--texto-inverso);
+  background: var(--accion); border-color: var(--accion); color: var(--accion-texto);
 }
 .proveedores-estados button.activo span { background: rgba(255,255,255,.14); color: var(--texto-inverso); }
 
@@ -2316,7 +2320,7 @@ input[type='checkbox'] { accent-color: var(--naranja); }
   }
 
   .inicio-pantalla > .encabezado .h3 {
-    font-size: 20px;
+    font-size: var(--t-titulo);
     line-height: 1.15;
   }
 
@@ -2486,7 +2490,7 @@ input[type='checkbox'] { accent-color: var(--naranja); }
 
   .marca-lateral-nombre,
   .marca-lateral span.marca-lateral-nombre {
-    font: 650 16px/1 var(--fuente-display);
+    font: 600 16px/1 var(--fuente-display);
     letter-spacing: .015em;
     color: var(--texto-titulo);
   }
@@ -2582,7 +2586,7 @@ input[type='checkbox'] { accent-color: var(--naranja); }
     border-radius: 2px;
     background: transparent;
     color: var(--enlace);
-    font: 650 9.5px/1.2 var(--fuente-display);
+    font: 600 9.5px/1.2 var(--fuente-display);
     letter-spacing: .1em;
     text-align: left;
     text-transform: uppercase;
@@ -2642,13 +2646,13 @@ input[type='checkbox'] { accent-color: var(--naranja); }
     min-height: 24px;
     padding: 0 !important;
     color: var(--enlace);
-    font: 650 9.5px/1 var(--fuente-display);
-    letter-spacing: .1em;
-    text-transform: uppercase;
+    font: 600 var(--t-minimo)/1.2 var(--fuente-display);
+    letter-spacing: 0;
+    text-transform: none;
   }
 
   .encabezado .h3 {
-    font-size: 21px;
+    font-size: var(--t-titulo);
     line-height: 1.2;
     letter-spacing: -.015em;
   }
@@ -2667,9 +2671,9 @@ input[type='checkbox'] { accent-color: var(--naranja); }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 2px;
-    font-size: 10px;
-    letter-spacing: .105em;
+    border-radius: var(--radio-control);
+    font-size: var(--t-boton);
+    letter-spacing: 0;
     transition: border-color .14s ease, background .14s ease, color .14s ease, transform .14s ease;
   }
 
@@ -2684,7 +2688,7 @@ input[type='checkbox'] { accent-color: var(--naranja); }
   .campo input,
   .campo select,
   .campo textarea {
-    border-radius: 2px;
+    border-radius: var(--radio-control);
   }
 
   .campo input,
@@ -2694,9 +2698,9 @@ input[type='checkbox'] { accent-color: var(--naranja); }
 
   .etiqueta-campo {
     margin-bottom: 6px;
-    color: var(--texto-tenue);
-    font-size: 9px;
-    letter-spacing: .12em;
+    color: var(--texto-apagado);
+    font-size: var(--t-minimo);
+    letter-spacing: 0;
   }
 
   /* Tarjetas y paneles: misma superficie en todas las áreas. */
@@ -3352,7 +3356,7 @@ input[type='checkbox'] { accent-color: var(--naranja); }
 }
 .proveedores-recepcion-kpis span {
   color: var(--texto-apagado);
-  font: 650 8.5px/1.2 var(--fuente-display);
+  font: 600 8.5px/1.2 var(--fuente-display);
   letter-spacing: .08em;
   text-transform: uppercase;
 }
@@ -3401,7 +3405,7 @@ input[type='checkbox'] { accent-color: var(--naranja); }
 }
 .proveedores-correo-lista-titulo strong {
   color: var(--texto-titulo);
-  font: 650 12px/1 var(--fuente-display);
+  font: 600 12px/1 var(--fuente-display);
 }
 .proveedores-correo-scroll {
   max-height: 560px;
@@ -3429,7 +3433,7 @@ input[type='checkbox'] { accent-color: var(--naranja); }
 .proveedores-correo-item:last-child { border-bottom: 0; }
 .proveedores-correo-item strong {
   color: var(--texto-titulo);
-  font: 650 12px/1.25 var(--fuente-display);
+  font: 600 12px/1.25 var(--fuente-display);
 }
 .proveedores-correo-item span {
   color: var(--texto-apagado);
@@ -3606,7 +3610,7 @@ input[type='checkbox'] { accent-color: var(--naranja); }
 .criterio-opcion[aria-pressed="true"]:first-child { background: #edf7ee; color: #236a3a; border-color: #439a63; outline-color: #439a63; }
 .criterio-opcion[aria-pressed="true"]:nth-child(2) { background: #fff0ed; color: #9a3a2c; border-color: #cf6655; outline-color: #cf6655; }
 .criterio-opcion[aria-pressed="true"]:nth-child(3) { background: #fff7df; color: #805916; border-color: #c99b31; outline-color: #c99b31; }
-.criterio-opcion:focus-visible { outline: 2px solid #d5863b; outline-offset: 2px; }
+.criterio-opcion:focus-visible { outline: 2px solid var(--naranja); outline-offset: 2px; }
 .criterio-comentario { margin-top: 12px; }
 .criterio-inspeccion .fotos-punto { margin-top: 10px; }
 @media (max-width: 700px) {
@@ -3650,12 +3654,12 @@ input[type='checkbox'] { accent-color: var(--naranja); }
   }
   .inicio-pantalla .accesos-inicio .acceso:hover,
   .inicio-pantalla .accesos-inicio .acceso:focus-visible {
-    border-color:var(--naranja,#ed7130);
-    outline:2px solid var(--naranja,#ed7130);
+    border-color:var(--naranja);
+    outline:2px solid var(--naranja);
     outline-offset:1px;
   }
   .inicio-pantalla .accesos-inicio .acceso-principal {
-    border-color:var(--naranja,#ed7130);
+    border-color:var(--naranja);
   }
   .inicio-pantalla .inicio-cuerpo.con-mapa {
     grid-template-areas:
@@ -3694,13 +3698,13 @@ input[type='checkbox'] { accent-color: var(--naranja); }
 .barra-lateral .grupo-navegacion-boton{width:100%;text-align:left}
 .barra-lateral .home-principal-lateral{display:flex;align-items:center;gap:9px;margin:5px 12px 9px;
  border:1px solid var(--borde);border-radius:10px;color:var(--texto-titulo);
- background:var(--tarjeta);font-weight:750;text-decoration:none;min-height:43px}
+ background:var(--tarjeta);font-weight:700;text-decoration:none;min-height:43px}
 .barra-lateral .home-principal-lateral:hover,
-.barra-lateral .home-principal-lateral:focus-visible{border-color:var(--naranja);background:#fff1e5}
+.barra-lateral .home-principal-lateral:focus-visible{border-color:var(--naranja);background:var(--naranja-suave)}
 .barra-lateral .grupo-navegacion-lateral{min-width:0}
 .barra-lateral .grupo-navegacion-boton:focus-visible{outline:2px solid var(--naranja);outline-offset:-2px}
 .barra-lateral .grupo-navegacion-enlaces{padding-bottom:4px}
 .barra-lateral .grupo-navegacion-enlaces .enlace-lateral-hijo{font-size:12px;min-height:39px;line-height:1.4}
 @media(max-width:899px){
- .barra-area-movil .barra-area-volver{font-weight:750}
+ .barra-area-movil .barra-area-volver{font-weight:700}
 }

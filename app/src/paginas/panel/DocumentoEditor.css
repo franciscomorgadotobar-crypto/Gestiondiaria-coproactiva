@@ -2,7 +2,7 @@
 .doc-editor-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
 .doc-editor-toolbar h1{margin:6px 0 2px;font-size:24px}
 .doc-editor-toolbar p{margin:0;color:#696969;font-size:13px}
-.doc-editor-atras{font-weight:650;color:#b96225;text-decoration:none;font-size:13px}
+.doc-editor-atras{font-weight:600;color:var(--enlace);text-decoration:none;font-size:13px}
 .doc-editor-acciones{display:flex;gap:9px;flex-wrap:wrap}
 .doc-editor-layout{display:grid;grid-template-columns:minmax(275px,350px) minmax(0,1fr);align-items:start;gap:18px}
 .doc-editor-form{border:1px solid #ded7cf;background:white;border-radius:13px;display:grid;gap:12px;padding:17px;min-width:0;box-sizing:border-box}
@@ -10,25 +10,25 @@
 .doc-editor-form input,.doc-editor-form select,.doc-editor-form textarea{width:100%;box-sizing:border-box;min-width:0;padding:10px;border:1px solid #dcd7d1;background:#fff;border-radius:8px;font:400 14px/1.5 inherit;color:#282d35}
 .doc-editor-form textarea{font-family:inherit;resize:vertical}
 .doc-editor-contexto{display:flex;flex-wrap:wrap;gap:6px;background:#fff6eb;border-radius:8px;padding:9px;font-size:12px}
-.doc-editor-contexto small{color:#c26929}
+.doc-editor-contexto small{color:var(--enlace)}
 .doc-editor-versiones{display:grid;gap:6px;padding-top:14px;border-top:1px solid #ebe3d9}
 .doc-editor-versiones h2{margin:0 0 5px;font-size:15px}
 .doc-editor-versiones button{padding:9px 10px;text-align:left;background:#faf8f5;border:1px solid #e2ded7;border-radius:7px;cursor:pointer;color:#383b41}
-.doc-editor-versiones button.activo{border-color:#ed7130;color:#c65d20}
+.doc-editor-versiones button.activo{border-color:var(--naranja);color:var(--enlace)}
 .doc-editor-versiones p{font-size:12px;color:#696969}
 .doc-editor-vista{min-width:0;overflow:auto;background:#eae7e3;padding:14px;border-radius:13px}
 .doc-editor-hoja{background:#fff;color:#2b3138;max-width:790px;min-height:980px;box-shadow:0 4px 18px #0002;margin:0 auto;padding:38px 45px 25px;box-sizing:border-box;font-family:Arial,sans-serif}
 .doc-editor-hoja-cabecera{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid #dbd6d0;padding-bottom:16px}
 .doc-editor-logo{display:block;width:auto;height:35px;max-width:190px;object-fit:contain}
-.doc-editor-logo b{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;background:#ed7130;color:white;border-radius:50%;font-size:12px;letter-spacing:0;margin-right:5px}
+.doc-editor-logo b{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;background:var(--naranja);color:white;border-radius:50%;font-size:12px;letter-spacing:0;margin-right:5px}
 .doc-editor-documento-tipo{font-size:10px;text-transform:uppercase;letter-spacing:.12em;font-weight:700;color:#696969}
 .doc-editor-hoja-body{padding:34px 0}
-.doc-editor-epigrafe{color:#c9792a;font-size:10px;letter-spacing:.14em;font-weight:750}
+.doc-editor-epigrafe{color:var(--enlace);font-size:10px;letter-spacing:.14em;font-weight:700}
 .doc-editor-hoja-body h2{font-size:27px;line-height:1.25;margin:10px 0 20px;overflow-wrap:anywhere}
 .doc-editor-meta{border-top:2px solid #2b3138;border-bottom:1px solid #dad6d1;display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;padding:11px 0;color:#626871;font-size:11px}
 .doc-editor-hoja-seccion{margin:26px 0;break-inside:avoid-page}
 .doc-editor-seccion-titulo{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
-.doc-editor-seccion-titulo span{font-size:17px;font-weight:800;color:#ed7130}
+.doc-editor-seccion-titulo span{font-size:17px;font-weight:700;color:var(--naranja-fuerte)}
 .doc-editor-seccion-titulo h3{margin:0;font-size:14px;text-transform:uppercase;color:#2b3138;letter-spacing:.045em}
 .doc-editor-texto{white-space:pre-wrap;font-size:12.5px;line-height:1.65;overflow-wrap:anywhere}
 .doc-editor-firma{display:grid;gap:5px;border-top:1px solid #aaa;margin-top:36px;padding-top:13px;font-size:12px}
@@ -41,25 +41,25 @@
 /* Refinamiento visual del editor: lectura cómoda y controles legibles */
 .doc-editor{gap:20px}
 .doc-editor-toolbar{padding:10px 0 15px;border-bottom:1px solid var(--borde,#e6ded6)}
-.doc-editor-toolbar h1{font-size:clamp(21px,2.5vw,28px);font-weight:760;letter-spacing:-.025em;line-height:1.2;overflow-wrap:anywhere}
-.doc-editor-atras{display:inline-flex;align-items:center;gap:6px;padding:5px 0;color:#bd6029}
+.doc-editor-toolbar h1{font-size:clamp(21px,2.5vw,28px);font-weight:700;letter-spacing:-.025em;line-height:1.2;overflow-wrap:anywhere}
+.doc-editor-atras{display:inline-flex;align-items:center;gap:6px;padding:5px 0;color:var(--enlace)}
 .doc-editor-acciones>.boton{border-radius:9px;min-height:41px;font-size:12px;box-sizing:border-box}
 .doc-editor-form{gap:16px;padding:21px;border-color:#ebe4dc;box-shadow:0 5px 24px rgba(43,49,56,.035)}
 .doc-editor-form-titulo{border-bottom:1px solid #eae3dc;padding-bottom:16px;display:grid;gap:5px}
 .doc-editor-form-titulo h2{margin:0;font-size:17px;letter-spacing:-.02em;color:var(--texto,#2b3138)}
 .doc-editor-form-titulo p{margin:0;font-size:12px;font-weight:400;color:#696969;line-height:1.5}
-.doc-editor-form-paso{font-size:10px;letter-spacing:.12em;color:#bd6029;font-weight:780}
+.doc-editor-form-paso{font-size:10px;letter-spacing:.12em;color:var(--enlace);font-weight:700}
 .doc-editor-form label{font-size:12px;line-height:1.4}
 .doc-editor-form input,.doc-editor-form select,.doc-editor-form textarea{font-family:inherit!important;font-size:14px;line-height:1.55;border:1px solid #ddd7d1;min-height:42px}
 .doc-editor-form textarea{min-height:118px}
-.doc-editor-form input:focus-visible,.doc-editor-form select:focus-visible,.doc-editor-form textarea:focus-visible{outline:2px solid #ed713055;outline-offset:1px;border-color:#ed7130}
+.doc-editor-form input:focus-visible,.doc-editor-form select:focus-visible,.doc-editor-form textarea:focus-visible{outline:2px solid var(--naranja-fuerte);outline-offset:1px;border-color:var(--naranja)}
 .doc-editor-versiones button{line-height:1.4}
 .doc-editor-vista{border:1px solid #e3ddd7;background:#eae6e0;padding:19px 15px 32px;display:grid;gap:15px;align-content:start}
 .doc-editor-vista-cabecera{max-width:790px;width:100%;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:#42474f}
 .doc-editor-vista-cabecera>span{font-size:11px;color:#676767}
 .doc-editor-hoja{width:100%;min-height:1045px;box-shadow:0 8px 35px rgba(31,34,38,.12);padding:44px 48px 30px}
 .doc-editor-hoja-body{padding:37px 0 26px}
-.doc-editor-hoja-body h2{font-weight:750;letter-spacing:-.025em;line-height:1.24}
+.doc-editor-hoja-body h2{font-weight:700;letter-spacing:-.025em;line-height:1.24}
 .doc-editor-meta{background:#fbf9f6;padding:14px 12px;border-top:2px solid #2b3138;border-bottom:1px solid #e3dad3}
 .doc-editor-hoja-seccion{margin:27px 0}
 .doc-editor-seccion-titulo h3{letter-spacing:.035em;line-height:1.5}
@@ -80,7 +80,7 @@
  .doc-editor-acciones>.boton:last-child{grid-column:1/-1;grid-row:1;min-height:46px;font-size:13px}
  .doc-editor-vistas-movil{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#eeeae6;border:1px solid #e6dfd7;padding:4px;border-radius:11px;position:sticky;top:0;z-index:5}
  .doc-editor-vistas-movil button{border:0;background:transparent;padding:11px 8px;border-radius:8px;font-size:13px;color:#575d64;font-weight:700;cursor:pointer}
- .doc-editor-vistas-movil button.activo{background:#fff;color:#c25e26;box-shadow:0 2px 8px #00000010}
+ .doc-editor-vistas-movil button.activo{background:#fff;color:var(--enlace);box-shadow:0 2px 8px #00000010}
  .doc-editor-layout{display:block;min-width:0}
  .doc-editor-layout.mostrando-form .doc-editor-vista{display:none}
  .doc-editor-layout.mostrando-vista .doc-editor-form{display:none}
@@ -129,7 +129,7 @@
 .doc-editor-toolbar h1{overflow-wrap:break-word}
 .doc-editor-acciones>.boton{min-height:44px}
 .doc-editor-acciones>.boton:focus-visible,
-.doc-editor-vistas-movil button:focus-visible{outline:2px solid #ed7130;outline-offset:2px}
+.doc-editor-vistas-movil button:focus-visible{outline:2px solid var(--naranja);outline-offset:2px}
 @media(max-width:700px){
  .doc-editor{
   --editor-inset:16px;
@@ -172,10 +172,10 @@
 
 /* Modelos escritos, con tratamiento editorial de texto y matrices. */
 .doc-editor-modelo{
- display:grid;gap:8px;padding:14px;border:1px solid #e8cbae;
+ display:grid;gap:8px;padding:14px;border:1px solid var(--naranja-borde);
  border-radius:11px;background:#fff7ef;color:#4c4c4c;line-height:1.5;font-size:13px;
 }
-.doc-editor-modelo strong{color:#934e22;font-size:13px}
+.doc-editor-modelo strong{color:var(--enlace);font-size:13px}
 .doc-editor-modelo small{color:#715d4a;font-size:12px}
 .doc-editor-modelo>.boton{width:fit-content;min-height:40px;max-width:100%;white-space:normal}
 .doc-editor-texto .doc-bloques{display:grid;gap:12px;line-height:1.55}
@@ -184,7 +184,7 @@
 .doc-editor-texto .doc-bloques-lista li{overflow-wrap:anywhere}
 .doc-editor-texto .doc-bloques-tabla-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .doc-editor-texto .doc-bloques-tabla{border-collapse:collapse;width:100%;min-width:340px;text-align:left;font-size:11px;line-height:1.5}
-.doc-editor-texto .doc-bloques-tabla th{background:#f4f1ec;font-weight:750;color:#30353b;border-bottom:1px solid #d5ccc3}
+.doc-editor-texto .doc-bloques-tabla th{background:#f4f1ec;font-weight:700;color:#30353b;border-bottom:1px solid #d5ccc3}
 .doc-editor-texto .doc-bloques-tabla :is(th,td){padding:9px 8px;vertical-align:top;border-bottom:1px solid #e5dfd8;overflow-wrap:anywhere}
 .doc-editor-texto .doc-bloques-tabla tr:nth-child(even) td{background:#fbfaf8}
 @media(max-width:700px){
@@ -201,7 +201,7 @@
 }
 
 /* Estado de avance en vistas previas y PDFs del documento. */
-.doc-bloques-estado{font-size:11px;font-weight:700;white-space:normal;color:#9e622f}
+.doc-bloques-estado{font-size:11px;font-weight:700;white-space:normal;color:var(--enlace)}
 .doc-editor-texto .doc-bloques-tabla th:last-child,.doc-editor-texto .doc-bloques-tabla td:last-child{min-width:69px}
 @media print{.doc-bloques-estado{color:#444!important}}
 
@@ -214,9 +214,9 @@
 .doc-editor-drive-carpeta>strong,.doc-editor-drive-comunidad>strong{font-size:15px}
 .doc-editor-drive-carpeta>p,.doc-editor-drive-comunidad>p{font-size:13px;line-height:1.5;color:#626971;margin:0}
 .doc-editor-drive-actual{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px}
-.doc-editor-drive-actual button{min-height:44px;border:0;background:transparent;color:#a45428;text-decoration:underline;font-weight:650;font-size:12px;cursor:pointer}
+.doc-editor-drive-actual button{min-height:44px;border:0;background:transparent;color:var(--enlace);text-decoration:underline;font-weight:600;font-size:12px;cursor:pointer}
 .doc-editor-drive-acciones{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:10px;min-width:0}
-.doc-editor-drive-acciones label{display:grid;gap:6px;min-width:0;font-size:12px;font-weight:650}
+.doc-editor-drive-acciones label{display:grid;gap:6px;min-width:0;font-size:12px;font-weight:600}
 .doc-editor-drive-acciones :is(input,select){box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:44px;border:1px solid #d8d3ce;border-radius:9px;padding:9px 11px;background:#fff;font:inherit;font-size:14px}
 .doc-editor-drive-acciones>.boton{grid-column:1/-1;min-height:44px}
 @media(max-width:700px){

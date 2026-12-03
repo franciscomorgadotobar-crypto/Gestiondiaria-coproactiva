@@ -109,7 +109,7 @@
 .compromisos-general-enlace:last-child{border-bottom:0}
 .compromisos-general-enlace:hover{background:var(--hover)}
 .compromisos-general-enlace-titulo{min-width:0;display:grid;gap:5px}
-.compromisos-general-enlace-titulo strong{font-size:14px;font-weight:650;line-height:1.4;overflow-wrap:anywhere}
+.compromisos-general-enlace-titulo strong{font-size:14px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
 .compromisos-general-enlace-titulo small{font-size:12px;color:var(--texto-apagado)}
 .compromisos-general-estado{
  display:inline-flex;
@@ -169,7 +169,7 @@
  border:1px solid var(--borde);border-radius:12px
 }
 .compromisos-general-kpis strong{font-size:28px;line-height:1.2;color:var(--texto-titulo)}
-.compromisos-general-kpis span{font-size:14px;font-weight:650;color:var(--texto-apagado)}
+.compromisos-general-kpis span{font-size:14px;font-weight:600;color:var(--texto-apagado)}
 .compromisos-general-enlace-titulo strong{font-size:15px}
 .compromisos-general-estado,.compromisos-general-fecha,.compromisos-general-avance small{font-size:13px}
 @media(max-width:640px){

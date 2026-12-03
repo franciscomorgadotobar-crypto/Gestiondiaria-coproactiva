@@ -2,7 +2,7 @@
 
 /* Compromisos secuenciales: una tarjeta y sus detalles anidados plegables. */
 .compromisos-crear-desplegable{padding:0;min-width:0}
-.compromisos-crear-desplegable>summary{padding:16px 18px;font-weight:750;cursor:pointer;color:var(--enlace)}
+.compromisos-crear-desplegable>summary{padding:16px 18px;font-weight:700;cursor:pointer;color:var(--enlace)}
 .compromisos-crear-desplegable>.compromisos-form{padding:0 18px 18px}
 .compromisos-item{display:block;padding:0;overflow:hidden}
 .compromisos-item>.compromisos-fila{list-style:none;padding:16px 18px;cursor:pointer;display:flex;align-items:center;gap:10px}
@@ -21,12 +21,12 @@
 .compromisos-subfila,.compromisos-subagregar{padding:12px 14px;display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
 .compromisos-subagregar>input{min-width:120px;flex:1;min-height:42px;border-radius:9px;border:1px solid var(--borde)}
 .compromisos-avance-item{margin:10px;border:1px solid var(--borde-suave);border-radius:10px}
-.compromisos-avance-item>summary{padding:12px;cursor:pointer;font-weight:650}
+.compromisos-avance-item>summary{padding:12px;cursor:pointer;font-weight:600}
 .compromisos-avance-item>p,.compromisos-avance-item>a,.compromisos-avance-item>span{display:block;margin:10px 12px}
 .compromisos-transicion{padding:12px 14px;border-bottom:1px solid var(--borde-suave);font-size:12px}
 .compromisos-transicion p{margin:5px 0}
 .compromisos-cambiar-etapa{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end;padding:15px;border-radius:12px;background:var(--papel)}
-.compromisos-cambiar-etapa label{display:grid;gap:7px;font-size:12px;font-weight:650}
+.compromisos-cambiar-etapa label{display:grid;gap:7px;font-size:12px;font-weight:600}
 .compromisos-cambiar-etapa :is(input,select){min-width:0;width:100%;min-height:43px;border:1px solid var(--borde);border-radius:9px;background:white;padding:8px}
 .compromisos-cambiar-etapa button{min-height:43px}
 .compromisos-item>summary:focus-visible,.compromisos-detalle summary:focus-visible{outline:3px solid var(--naranja);outline-offset:-3px}
@@ -44,7 +44,7 @@
 .compromisos-resumen-global{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .compromisos-resumen-global>div{background:var(--tarjeta);border:1px solid var(--borde);border-radius:12px;min-width:0;padding:15px 18px;display:grid;gap:5px}
 .compromisos-resumen-global strong{font-size:27px;line-height:1.2;color:var(--texto-titulo)}
-.compromisos-resumen-global span{font-size:14px;color:var(--texto-apagado);font-weight:650}
+.compromisos-resumen-global span{font-size:14px;color:var(--texto-apagado);font-weight:600}
 .compromisos-item>.compromisos-fila{min-height:75px;padding:17px 20px}
 .compromisos-titulo strong{font-size:17px;line-height:1.4}
 .compromisos-titulo small{font-size:14px;line-height:1.45}
@@ -59,13 +59,13 @@
 .compromisos-subtarea-card{border:1px solid var(--borde);border-radius:12px;background:var(--tarjeta);padding:14px 16px;display:grid;gap:11px;min-width:0}
 .compromisos-subtarea-card.esta-completa{background:var(--ok-fondo)}
 .compromisos-subtarea-principal{display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0}
-.compromisos-subtarea-check{display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;font-size:15px;font-weight:650;color:var(--texto-titulo);overflow-wrap:anywhere}
+.compromisos-subtarea-check{display:flex;align-items:center;gap:12px;flex:1;min-width:0;cursor:pointer;font-size:15px;font-weight:600;color:var(--texto-titulo);overflow-wrap:anywhere}
 .compromisos-subtarea-check input{width:23px;height:23px;flex:none;accent-color:var(--naranja);cursor:pointer}
 .compromisos-subtarea-porcentaje{font-size:15px;color:var(--texto-titulo)}
 .compromisos-subtarea-evidencias{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;padding-left:35px}
 .compromisos-subtarea-documento{display:inline-flex;align-items:center;gap:5px;max-width:100%;overflow-wrap:anywhere}
 .compromisos-subtarea-documento>button:first-child{background:none;border:0;padding:8px 0;color:var(--enlace);text-decoration:underline;cursor:pointer;font-size:13px;text-align:left}
-.compromisos-subtarea-adjuntar{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:9px 12px;border:1px solid var(--borde);border-radius:9px;cursor:pointer;color:var(--enlace);font-size:13px;font-weight:650;max-width:100%}
+.compromisos-subtarea-adjuntar{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:9px 12px;border:1px solid var(--borde);border-radius:9px;cursor:pointer;color:var(--enlace);font-size:13px;font-weight:600;max-width:100%}
 .compromisos-subtarea-adjuntar input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .compromisos-subtarea-adjuntar:focus-within{outline:2px solid var(--naranja);outline-offset:2px}
 .compromisos-subtarea-eliminar{min-height:44px;padding:8px 10px;background:transparent;border:0;color:var(--critico-texto);font-size:13px;cursor:pointer}
@@ -92,7 +92,7 @@
  .compromisos-cambiar-etapa :is(input,select){font-size:16px}
 }
 
-.compromisos-subtarea-progreso{display:flex;align-items:center;gap:12px;padding-left:35px;color:var(--texto-apagado);font-size:13px;font-weight:650}
+.compromisos-subtarea-progreso{display:flex;align-items:center;gap:12px;padding-left:35px;color:var(--texto-apagado);font-size:13px;font-weight:600}
 .compromisos-subtarea-progreso select{min-width:105px;min-height:44px;padding:8px 11px;border:1px solid var(--borde);border-radius:9px;background:var(--tarjeta);color:var(--texto-titulo);font:inherit}
 @media(max-width:700px){.compromisos-subtarea-progreso{padding-left:0;justify-content:space-between}.compromisos-subtarea-progreso select{font-size:16px}}
 
@@ -184,7 +184,7 @@
 .compromisos-item[open]>.compromisos-categoria-titulo{border-bottom:1px solid var(--borde)}
 .compromisos-categoria-titulo .compromisos-titulo{min-width:0;flex:1;display:grid;gap:3px}
 .compromisos-categoria-titulo .compromisos-titulo strong{font-size:14px;line-height:1.3;letter-spacing:0;text-transform:none}
-.compromisos-categoria-titulo .compromisos-titulo small{font-size:12px;line-height:1.25;font-weight:500;text-transform:none;letter-spacing:0}
+.compromisos-categoria-titulo .compromisos-titulo small{font-size:12px;line-height:1.25;font-weight:600;text-transform:none;letter-spacing:0}
 .compromisos-categoria-titulo .portal-estado{font-size:11px;white-space:nowrap}
 .compromisos-categoria-titulo .compromisos-icono-eliminar{flex:none}
 .compromisos-categoria-titulo .compromisos-flecha{flex:none}
@@ -207,7 +207,7 @@
  display:inline-flex;align-items:center;justify-content:center;
  min-height:34px;min-width:34px;border-radius:6px;border:1px solid transparent;
  background:transparent;color:var(--critico-texto);
- font-size:22px;font-weight:500;line-height:1;cursor:pointer;
+ font-size:22px;font-weight:600;line-height:1;cursor:pointer;
 }
 .compromisos-icono-eliminar:hover{background:var(--critico-fondo);border-color:var(--critico-borde)}
 .compromisos-icono-eliminar:focus-visible{outline:2px solid var(--naranja);outline-offset:2px}
@@ -249,7 +249,7 @@
 /* Gestiones y avances · evolución del checklist sin duplicar el motor */
 .gestiones-wrap{gap:11px}
 .gestiones-pestañas{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
-.gestiones-pestañas>button{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 11px;border:1px solid var(--borde);background:var(--tarjeta);border-radius:10px;cursor:pointer;color:var(--texto-titulo);font:650 12px/1.3 var(--fuente-cuerpo)}
+.gestiones-pestañas>button{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 11px;border:1px solid var(--borde);background:var(--tarjeta);border-radius:10px;cursor:pointer;color:var(--texto-titulo);font:600 12px/1.3 var(--fuente-cuerpo)}
 .gestiones-pestañas>button strong{font-variant-numeric:tabular-nums}
 .gestiones-pestañas>button.activo{border-color:var(--naranja);color:var(--enlace);box-shadow:inset 0 -2px 0 var(--naranja)}
 .gestiones-indicadores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
@@ -259,7 +259,7 @@
 .gestiones-acciones-rapidas>.boton{min-height:39px;padding:6px 10px;font-size:12px;border-radius:8px;white-space:normal}
 .gestiones-control{display:grid;grid-template-columns:minmax(135px,1fr) minmax(130px,1fr) auto minmax(130px,1fr) auto;gap:7px;align-items:end;padding:9px;background:var(--papel);border-radius:10px}
 .gestiones-control label,.gestiones-cierre label{display:grid;gap:4px;min-width:0;font-size:11px;font-weight:700;color:var(--texto-titulo)}
-.gestiones-control input,.gestiones-control select,.gestiones-cierre :is(input,textarea){box-sizing:border-box;width:100%;min-width:0;min-height:39px;border-radius:8px;border:1px solid var(--borde);padding:7px 9px;background:var(--tarjeta);color:var(--texto-titulo);font:inherit;font-weight:500}
+.gestiones-control input,.gestiones-control select,.gestiones-cierre :is(input,textarea){box-sizing:border-box;width:100%;min-width:0;min-height:39px;border-radius:8px;border:1px solid var(--borde);padding:7px 9px;background:var(--tarjeta);color:var(--texto-titulo);font:inherit;font-weight:600}
 .gestiones-control button{min-height:39px;font-size:11px;white-space:normal;padding:6px 8px}
 .gestiones-cierre{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border:1px solid var(--borde);border-radius:11px;padding:12px;background:var(--papel)}
 .gestiones-cierre label:first-child{grid-column:1/-1}
@@ -276,7 +276,7 @@
 .gestiones-registro-titulo h3{margin:0;font-size:15px}
 .gestiones-registro-tipos{display:flex;flex-wrap:wrap;gap:6px}
 .gestiones-registro-tipos button{min-height:39px;padding:7px 10px;font-size:12px}
-.gestiones-registro-form .compromisos-check{font-weight:500;font-size:12px}
+.gestiones-registro-form .compromisos-check{font-weight:600;font-size:12px}
 .gestiones-registro-form input[type="file"]{max-width:100%}
 .gestiones-mas-opciones>summary{cursor:pointer;color:var(--enlace)}
 .gestiones-mas-opciones .gestiones-acciones-rapidas{padding:8px}

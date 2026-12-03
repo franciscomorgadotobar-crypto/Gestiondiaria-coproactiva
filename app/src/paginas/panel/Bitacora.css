@@ -125,7 +125,7 @@
 
 .bitacora-nivel.atencion {
   background: #fff1df;
-  color: #a85400;
+  color: var(--enlace);
 }
 
 .bitacora-nivel.urgente {
@@ -136,7 +136,7 @@
 .bitacora-card h3 {
   margin: 10px 0 3px;
   color: var(--texto-titulo);
-  font: 650 16px/1.3 var(--fuente-display);
+  font: 600 16px/1.3 var(--fuente-display);
 }
 
 .bitacora-card-comunidad {
@@ -221,7 +221,7 @@
 .bitacora-nivel-opcion.atencion.activa {
   border-color: var(--naranja);
   background: #fff8ef;
-  color: #a85400;
+  color: var(--enlace);
 }
 
 .bitacora-nivel-opcion.urgente.activa {

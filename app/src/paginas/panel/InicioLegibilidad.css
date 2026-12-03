@@ -1,8 +1,8 @@
 /* Legibilidad de la vista de Levantamientos, sin ampliar el layout. */
 .inicio-pantalla .tablero .n{font-size:clamp(26px,2.5vw,34px);line-height:1.1}
-.inicio-pantalla .tablero .r{font-size:13px!important;font-weight:750;line-height:1.45;letter-spacing:0!important}
-.inicio-pantalla .accesos-inicio .acceso{font-size:14px;line-height:1.4;min-height:52px;font-weight:650}
-.inicio-pantalla .etiqueta-grupo{font-size:13px;line-height:1.4;font-weight:750}
+.inicio-pantalla .tablero .r{font-size:13px!important;font-weight:700;line-height:1.45;letter-spacing:0!important}
+.inicio-pantalla .accesos-inicio .acceso{font-size:14px;line-height:1.4;min-height:52px;font-weight:600}
+.inicio-pantalla .etiqueta-grupo{font-size:13px;line-height:1.4;font-weight:700}
 .inicio-pantalla .cabecera-trabajador{font-size:14px;line-height:1.4;letter-spacing:0.02em}
 .inicio-pantalla .cabecera-trabajador .micro{font-size:12px;letter-spacing:0}
 .inicio-pantalla .tarjeta .dato-chico{font-size:16px;font-weight:700;line-height:1.4}
@@ -64,7 +64,7 @@
  }
  .inicio-pantalla .tablero .r{
    margin:0;font-size:10px!important;line-height:1.2;
-   font-weight:650;letter-spacing:0!important;
+   font-weight:600;letter-spacing:0!important;
    text-transform:none;color:var(--texto-apagado);
  }
  .inicio-pantalla .inicio-accion-principal{
@@ -130,15 +130,15 @@
    .acceso-principal, mientras la rejilla le imponía fondo blanco. */
 .inicio-pantalla .accesos-inicio .acceso.acceso-principal{
   background:#fff1e5;
-  border-color:var(--naranja,#ed7130);
+  border-color:var(--naranja);
   color:#512d1e;
-  font-weight:750;
+  font-weight:700;
 }
 .inicio-pantalla .accesos-inicio .acceso.acceso-principal > span{color:inherit}
 .inicio-pantalla .accesos-inicio .acceso.acceso-principal:hover,
 .inicio-pantalla .accesos-inicio .acceso.acceso-principal:focus-visible{
-  background:#ffe3cd;
-  color:#402315;
+  background:var(--naranja-suave);
+  color:var(--enlace);
 }
 .inicio-pantalla .inicio-seleccionar-comunidad-movil{display:none}
 @media(max-width:899px){
@@ -150,12 +150,12 @@
   gap:12px;
   min-height:45px;
   padding:10px 13px;
-  border:1px solid var(--naranja,#ed7130);
+  border:1px solid var(--naranja);
   border-radius:9px;
-  background:#fff1e5;
-  color:#512d1e;
+  background:var(--naranja-suave);
+  color:var(--enlace);
   font-size:13px;
-  font-weight:750;
+  font-weight:700;
   text-decoration:none;
  }
  .inicio-pantalla .inicio-accion-principal .inicio-seleccionar-comunidad-movil span{
@@ -164,7 +164,7 @@
  }
  .inicio-pantalla .inicio-accion-principal .inicio-seleccionar-comunidad-movil:hover,
  .inicio-pantalla .inicio-accion-principal .inicio-seleccionar-comunidad-movil:focus-visible{
-  background:#ffe3cd;
-  color:#402315;
+  background:var(--naranja-suave);
+  color:var(--enlace);
  }
 }

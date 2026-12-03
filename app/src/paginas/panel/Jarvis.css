@@ -9,7 +9,7 @@
   text-align: left; cursor: pointer; background: var(--tarjeta);
   border: 1px solid var(--borde); border-left-width: 4px; color: var(--texto-cuerpo);
 }
-.jarvis-indicador strong { font: 650 26px/1.1 var(--fuente-display); color: var(--texto-titulo); }
+.jarvis-indicador strong { font: 600 26px/1.1 var(--fuente-display); color: var(--texto-titulo); }
 .jarvis-indicador span { font-size: 13px; line-height: 1.35; color: var(--texto-apagado); overflow-wrap: anywhere; }
 .jarvis-indicador:hover { background: var(--hover); }
 .jarvis-indicador-vencido { border-left-color: var(--critico-texto); }
@@ -25,7 +25,7 @@
 .jarvis-lectura a { color: var(--enlace); }
 
 .jarvis-filtros { display: flex; gap: 12px; flex-wrap: wrap; }
-.jarvis-filtros .campo { flex: 1 1 200px; display: grid; gap: 6px; margin: 0; font-size: 12px; font-weight: 650; }
+.jarvis-filtros .campo { flex: 1 1 200px; display: grid; gap: 6px; margin: 0; font-size: 12px; font-weight: 600; }
 .jarvis :is(.campo select, .campo input) {
   width: 100%; min-height: var(--tactil); padding: 10px;
   border: 1px solid var(--borde); border-radius: var(--radio-control); background: var(--tarjeta);
@@ -35,7 +35,7 @@
 .jarvis-grupos > p { margin: 0; }
 .jarvis-grupo-titulo { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 15px; }
 .jarvis-grupo-titulo span {
-  font: 650 12px/1 var(--fuente-cuerpo); padding: 4px 8px; border-radius: var(--radio-pastilla);
+  font: 600 12px/1 var(--fuente-cuerpo); padding: 4px 8px; border-radius: var(--radio-pastilla);
   background: var(--niebla); color: var(--texto-apagado);
 }
 .jarvis-lista { display: grid; gap: 10px; min-width: 0; }
@@ -46,7 +46,7 @@
 }
 .jarvis-entrada:hover { background: var(--hover); }
 .jarvis-entrada-superior { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.jarvis-entrada-ambito { font-size: 12px; font-weight: 650; color: var(--texto-apagado); }
+.jarvis-entrada-ambito { font-size: 12px; font-weight: 600; color: var(--texto-apagado); }
 .jarvis-entrada-texto { display: grid; gap: 4px; min-width: 0; }
 .jarvis-entrada-texto strong { font-size: 15px; line-height: 1.35; color: var(--texto-titulo); overflow-wrap: anywhere; }
 .jarvis-entrada-texto span { font-size: 13px; line-height: 1.45; color: var(--texto-apagado); overflow-wrap: anywhere; }
@@ -64,14 +64,14 @@
 .jarvis-ciclo-texto strong { font-size: 14.5px; color: var(--texto-titulo); overflow-wrap: anywhere; }
 .jarvis-ciclo-texto > span:not(.chip) { font-size: 12.5px; line-height: 1.4; color: var(--texto-apagado); overflow-wrap: anywhere; }
 .jarvis-ciclo-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 0; }
-.jarvis-ciclo-campos .campo { display: grid; gap: 5px; margin: 0; font-size: 12px; font-weight: 650; min-width: 0; }
+.jarvis-ciclo-campos .campo { display: grid; gap: 5px; margin: 0; font-size: 12px; font-weight: 600; min-width: 0; }
 .jarvis-ciclo-aplica { min-height: var(--tactil); white-space: nowrap; }
 
 .jarvis-nuevo {
   display: grid; grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto;
   gap: 12px; align-items: end; padding: 16px 18px;
 }
-.jarvis-nuevo .campo { display: grid; gap: 5px; margin: 0; font-size: 12px; font-weight: 650; min-width: 0; }
+.jarvis-nuevo .campo { display: grid; gap: 5px; margin: 0; font-size: 12px; font-weight: 600; min-width: 0; }
 .jarvis-nuevo .boton { min-height: var(--tactil); }
 .jarvis-asumido { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; min-width: 0; }
 .jarvis-asumido-acciones { display: flex; gap: 8px; flex: none; }
@@ -101,9 +101,9 @@
 .jarvis-lectura-historica{margin-top:13px}
 .jarvis-lectura-historica summary{cursor:pointer;list-style:disclosure-closed;outline-offset:3px}
 .jarvis-lectura-historica[open] summary{list-style:disclosure-open}
-.jarvis-lectura-historica summary:hover{color:#a34e22}
+.jarvis-lectura-historica summary:hover{color:var(--enlace)}
 .jarvis-lectura-aviso{
   padding:10px 12px;background:#fff3e6;border:1px solid #f0ddc7;
-  color:#86582c;border-radius:8px;font-size:12px;
+  color:var(--enlace);border-radius:8px;font-size:12px;
 }
 @media(max-width:700px){.jarvis-actualizar{width:100%;white-space:normal}}

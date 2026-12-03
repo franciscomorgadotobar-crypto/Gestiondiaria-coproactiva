@@ -4,15 +4,15 @@
 .propuesta-docwrap{min-width:0;height:calc(100dvh - 80px);overflow:auto;padding:14px 0 24px;box-sizing:border-box}
 .propuesta-docwrap doc-page{display:block;max-width:100%;overflow-x:auto}
 .propuesta-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12px;margin:0 0 16px}
-.propuesta-toolbar a{color:#c46020;font-weight:700}
+.propuesta-toolbar a{color:var(--enlace);font-weight:700}
 .propuesta-toolbar span{color:#696969}
-.propuesta-aviso{margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#fff2e8;border:1px solid #edb78d;color:#7c431c;font-size:13px}
+.propuesta-aviso{margin:0 0 12px;padding:10px 12px;border-radius:8px;background:#fff2e8;border:1px solid var(--naranja-borde);color:var(--enlace);font-size:13px}
 .propuesta-mobile-tabs{display:none}
 @media(max-width:980px){
  .propuesta-app{grid-template-columns:1fr;display:block}
  .propuesta-mobile-tabs{display:flex;position:sticky;top:0;z-index:9;background:white;border-bottom:1px solid #ddd7cf}
- .propuesta-mobile-tabs button{flex:1;padding:13px;border:0;background:transparent;font-weight:750;color:#696969}
- .propuesta-mobile-tabs button.activo{color:#ed7130;box-shadow:inset 0 -3px #ed7130}
+ .propuesta-mobile-tabs button{flex:1;padding:13px;border:0;background:transparent;font-weight:700;color:#696969}
+ .propuesta-mobile-tabs button.activo{color:var(--naranja-fuerte);box-shadow:inset 0 -3px var(--naranja)}
  .propuesta-panel{max-height:none;overflow:visible;border-right:0;padding:16px}
  .propuesta-docwrap{height:auto;overflow:hidden;padding:10px 0}
  .propuesta-app:not(.show-doc) .propuesta-docwrap{display:none}
@@ -44,7 +44,7 @@
 .propuesta-panel{padding:23px;border-color:#ebe4df;scrollbar-color:#d0c3b7 transparent}
 .propuesta-panel input,.propuesta-panel select,.propuesta-panel textarea{max-width:100%;box-sizing:border-box}
 .propuesta-panel button{max-width:100%;border-radius:8px;min-height:38px;white-space:normal}
-.propuesta-panel button:focus-visible,.propuesta-panel input:focus-visible,.propuesta-panel select:focus-visible{outline:2px solid #ed7130;outline-offset:2px}
+.propuesta-panel button:focus-visible,.propuesta-panel input:focus-visible,.propuesta-panel select:focus-visible{outline:2px solid var(--naranja);outline-offset:2px}
 .propuesta-toolbar{padding-bottom:13px;border-bottom:1px solid #ebe3db;margin-bottom:17px}
 .propuesta-toolbar a{display:inline-flex;align-items:center;min-height:32px;font-size:12px}
 .propuesta-docwrap{background:#ece8e2;scrollbar-color:#cfc5ba transparent;overscroll-behavior:contain}
@@ -53,7 +53,7 @@
  .propuesta-app{border-radius:12px}
  .propuesta-mobile-tabs{border-bottom:1px solid #eadfd5;padding:5px 7px;gap:7px}
  .propuesta-mobile-tabs button{min-height:43px;border-radius:8px;font-size:12px;box-shadow:none!important}
- .propuesta-mobile-tabs button.activo{background:#fff1e7;color:#bd5e25;border:1px solid #f1d0b7}
+ .propuesta-mobile-tabs button.activo{background:#fff1e7;color:var(--enlace);border:1px solid var(--naranja-borde)}
  .propuesta-panel{padding:17px 16px 25px}
  .propuesta-docwrap{padding:9px 5px 20px;overflow-x:auto;-webkit-overflow-scrolling:touch}
  .propuesta-docwrap doc-page{display:block;margin:0 auto;max-width:none;overflow:visible}
@@ -74,14 +74,14 @@
   margin:-3px 0 11px;color:#697482;font-size:12px;flex-wrap:wrap;
 }
 .propuesta-prospecto-acciones button{
-  border:1px solid #dfc8b9;background:#fff7f0;color:#9c4c1c;
+  border:1px solid #dfc8b9;background:#fff7f0;color:var(--enlace);
   font:700 11px/1.3 var(--font-display);padding:8px 11px;cursor:pointer;
 }
 .propuesta-prospecto-asociado{
   margin:7px 0 0;padding:9px 11px;border:1px solid #e7d7c7;border-radius:9px;
   background:#fff9f4;color:#314257;font-size:12px;line-height:1.5;
 }
-.propuesta-prospecto-asociado a{color:#a44c18;font-weight:700}
+.propuesta-prospecto-asociado a{color:var(--enlace);font-weight:700}
 
 /* Modalidades y asociación del prospecto: lectura compacta en móvil y escritorio. */
 .propuesta-modalidades{display:grid;grid-template-columns:1fr 1fr;gap:9px}
@@ -90,9 +90,9 @@
  font:600 12px/1.35 var(--font-display);color:#465160;cursor:pointer;
 }
 .propuesta-panel .propuesta-modalidades button.activo{
- color:#9d4a1e;background:#fff4eb;border-color:#ed7130;
+ color:var(--enlace);background:#fff4eb;border-color:var(--naranja);
 }
-.propuesta-panel .propuesta-modalidades button:focus-visible{outline:2px solid #ed7130;outline-offset:2px}
+.propuesta-panel .propuesta-modalidades button:focus-visible{outline:2px solid var(--naranja);outline-offset:2px}
 .propuesta-prospecto-acciones{justify-content:flex-end;margin-top:-8px}
 .propuesta-prospecto-asociado{
  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
@@ -114,8 +114,8 @@
 
 /* La actualización de plantillas se vincula a cada propuesta existente. */
 .propuesta-plantilla-acciones{display:grid;gap:8px;margin-top:14px;border-top:1px solid #eee3da;padding-top:12px}
-.propuesta-plantilla-acciones a{color:#a7531f;font-weight:750;font-size:13px;line-height:1.5}
-.propuesta-plantilla-acciones button{width:100%;font-size:11px!important;line-height:1.3;letter-spacing:.05em!important}
+.propuesta-plantilla-acciones a{color:var(--enlace);font-weight:700;font-size:13px;line-height:1.5}
+.propuesta-plantilla-acciones button{width:100%;font-size:var(--t-chico)!important;line-height:1.3;letter-spacing:0!important}
 .propuesta-plantilla-acciones small{display:block;color:#637081;font-size:11px;line-height:1.5}
 
 

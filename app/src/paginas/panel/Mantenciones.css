@@ -209,7 +209,7 @@
   right: 12px;
   top: 12px;
   color: var(--texto-tenue);
-  font: 650 8px/1 var(--fuente-display);
+  font: 600 8px/1 var(--fuente-display);
   letter-spacing: .08em;
   text-transform: uppercase;
 }

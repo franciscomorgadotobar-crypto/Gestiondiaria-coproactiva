@@ -13,6 +13,15 @@ Este documento contiene restricciones comprobables, no una autorización para re
 
 Si hay dos reglas contradictorias, se modifica la fuente original en lugar de añadir excepciones.
 
+## Paleta, tipografía y botones de marca
+Fuente: manual KV de Coproactiva (Drive, carpeta de marca). Definidos solo en app/src/estilos/tokens.css.
+- Colores: naranja `--naranja`, azul pizarra `--azul-pizarra`, verde `--verde-marca`, beige `--beige-marca`, bases `--base-clara` y `--base-oscura`. Derivados permitidos: `--naranja-fuerte` (foco), `--naranja-suave` (fondo destacado), `--naranja-borde`, `--beige-suave`, `--enlace`.
+- Prohibido agregar otros naranjos, cobres, cafés, azules, verdes o morados en módulos: usar los tokens.
+- Botón principal: `--accion` (azul pizarra) con letra blanca; frase normal (sin mayúsculas espaciadas), 15 px, grosor 600. El naranja no se usa como fondo con letra blanca (contraste 2,9).
+- Títulos en Montserrat con `--t-titulo` (24 px celular, 28 px escritorio), `--t-subtitulo` 20 px y `--t-seccion` 17 px. Texto en Source Sans de 15 px; mínimo `--t-minimo` 13 px.
+- Grosores permitidos: 300 (cifras grandes), 400, 600 y 700.
+- Prueba: app/pruebas/marca-colores-botones.test.js.
+
 ## Reglas obligatorias de construcción
 1. Móvil 320, 360, 390 y 412 px: **margen lateral real de 16 px** como objetivo, **mínimo real de 12 px**. Ningún título, tarjeta, campo ni acción debe tocar el borde del dispositivo.
 2. Tablet y escritorio 768 y 1280 px: alineación de cabeceras y contenidos; columnas fluidas minmax(0,1fr).

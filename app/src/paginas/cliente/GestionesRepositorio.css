@@ -4,7 +4,7 @@
 .gestiones-repositorio-form,.gestiones-repositorio-editor{display:grid;gap:12px}
 .gestiones-repositorio-editor{padding:12px;border:1px solid var(--borde);border-radius:12px;background:var(--papel)}
 .gestiones-repositorio-editor h3{margin:0;font-size:15px}
-.gestiones-repositorio label{display:grid;gap:5px;min-width:0;font-size:12px;font-weight:650;color:var(--texto-titulo)}
+.gestiones-repositorio label{display:grid;gap:5px;min-width:0;font-size:12px;font-weight:600;color:var(--texto-titulo)}
 .gestiones-repositorio label input,.gestiones-repositorio label select,.gestiones-repositorio label textarea{width:100%;min-height:42px;max-width:100%;font:inherit;font-weight:400;background:var(--tarjeta);border:1px solid var(--borde);border-radius:8px;padding:9px;color:var(--texto-titulo)}
 .gestiones-repositorio label textarea{min-height:86px}
 .gestiones-repositorio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}

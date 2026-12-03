@@ -7,13 +7,13 @@
 .seo-exec-kpi { display:flex; flex-direction:column; gap:6px; text-align:left; min-width:0; min-height:135px; background:#fff; border:1px solid var(--borde); border-radius:9px; padding:17px; font:inherit; color:var(--texto-cuerpo); }
 button.seo-exec-kpi.accion { cursor:pointer; transition:background .15s,border-color .15s; }
 button.seo-exec-kpi.accion:hover { background:var(--hover); border-color:var(--naranja); }
-.seo-exec-kpi-etiqueta { font-size:.83rem; font-weight:650; color:var(--texto-apagado); }
+.seo-exec-kpi-etiqueta { font-size:.83rem; font-weight:600; color:var(--texto-apagado); }
 .seo-exec-kpi-numero { font-family:var(--fuente-display); font-size:clamp(1.6rem,3vw,2.25rem); line-height:1.18; font-variant-numeric:tabular-nums; color:var(--texto-titulo); }
 .seo-exec-kpi small { font-size:.73rem; color:var(--texto-apagado); line-height:1.32; }
-.seo-exec-cambio { font-size:.75rem; color:var(--texto-apagado); font-weight:650; }
+.seo-exec-cambio { font-size:.75rem; color:var(--texto-apagado); font-weight:600; }
 .seo-exec-cambio.sube { color:var(--ok-texto); }
 .seo-exec-cambio.baja { color:var(--critico-texto); }
-.seo-exec-link { color:#955123; font-size:.75rem; font-weight:700; margin-top:auto; }
+.seo-exec-link { color:var(--enlace); font-size:.75rem; font-weight:700; margin-top:auto; }
 .seo-exec-principal { display:grid; grid-template-columns:minmax(0,2.2fr) minmax(215px,1fr); gap:14px; }
 .seo-exec-grid-pares { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 .seo-exec-superficie { display:flex; flex-direction:column; min-width:0; padding:18px; border:1px solid var(--borde); background:#fff; border-radius:9px; }
@@ -23,7 +23,7 @@ button.seo-exec-kpi.accion:hover { background:var(--hover); border-color:var(--n
 .seo-exec-fuente { background:var(--info-fondo); color:var(--info-texto); border-radius:5px; padding:5px 8px; font-size:.7rem; flex:none; }
 .seo-exec-selector { display:flex; flex-wrap:wrap; gap:6px; margin:16px 0 8px; }
 .seo-exec-selector button { background:#fff; font:inherit; font-size:.76rem; border:1px solid var(--borde); border-radius:5px; padding:7px 10px; color:var(--texto-apagado); cursor:pointer; }
-.seo-exec-selector button.activo { background:var(--alerta-fondo); color:#844a21; border-color:#cf9d69; font-weight:750; }
+.seo-exec-selector button.activo { background:var(--alerta-fondo); color:var(--enlace); border-color:var(--naranja); font-weight:700; }
 .seo-exec-chart-kpi { display:flex; align-items:baseline; flex-wrap:wrap; gap:10px; margin-top:6px; }
 .seo-exec-chart-kpi strong { font-family:var(--fuente-display); font-size:1.65rem; color:var(--texto-titulo); }
 .seo-exec-chart-kpi span { color:var(--texto-apagado); font-size:.77rem; }
@@ -48,7 +48,7 @@ button.seo-exec-kpi.accion:hover { background:var(--hover); border-color:var(--n
 .seo-exec-renglon>span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; }
 .seo-exec-renglon>strong { flex:none; font-variant-numeric:tabular-nums; }
 .seo-exec-renglon small { color:var(--texto-apagado); font-size:.74rem; font-weight:400; }
-.seo-exec-enlace { align-self:flex-start; margin-top:auto; padding:13px 0 2px; border:0; background:none; color:#955123; font:inherit; font-weight:750; font-size:.8rem; text-align:left; cursor:pointer; }
+.seo-exec-enlace { align-self:flex-start; margin-top:auto; padding:13px 0 2px; border:0; background:none; color:var(--enlace); font:inherit; font-weight:700; font-size:.8rem; text-align:left; cursor:pointer; }
 .seo-exec-enlace:hover { text-decoration:underline; }
 .seo-exec-acciones { display:flex; flex-direction:column; gap:0; }
 .seo-exec-acciones>button { display:flex; flex-direction:column; gap:5px; align-items:flex-start; padding:10px 0; border:0; border-bottom:1px solid var(--borde-suave); background:transparent; font:inherit; cursor:pointer; text-align:left; color:var(--texto-cuerpo); }
@@ -83,17 +83,17 @@ button.seo-exec-kpi.accion:hover { background:var(--hover); border-color:var(--n
 @media(max-width:345px) { .seo-exec-grid-kpis { grid-template-columns:1fr; } }
 
 /* El Home distingue acción nueva de mejora ya publicada o en preparación. */
-.seo-exec-ventana{font-size:.78rem!important;color:#835d36!important;margin-top:7px!important}
+.seo-exec-ventana{font-size:.78rem!important;color:var(--enlace)!important;margin-top:7px!important}
 .seo-exec-mejora-curso{border:1px solid #c7dfc1;background:#f3f8ef;border-radius:11px;padding:17px;display:flex;flex-direction:column;gap:10px}
 .seo-exec-mejora-encabezado{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.seo-exec-mejora-icono{width:31px;height:31px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#397c40;color:#fff;font-weight:750;font-size:1rem}
+.seo-exec-mejora-icono{width:31px;height:31px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#397c40;color:#fff;font-weight:700;font-size:1rem}
 .seo-exec-mejora-badge{font-weight:700;color:#386f3d;font-size:.77rem}
 .seo-exec-mejora-curso>strong{font-size:.99rem;color:var(--texto-titulo)}
 .seo-exec-mejora-curso p{margin:0;font-size:.82rem;line-height:1.5;color:#374a38}
 .seo-exec-mejora-curso small{font-size:.76rem;color:#596d54;line-height:1.5}
 .seo-exec-mejora-curso>.seo-exec-enlace{align-self:flex-start}
 .seo-exec-otras-titulo{font-size:.87rem;margin:14px 0 0;color:var(--texto-titulo)}
-.seo-exec-historial-aviso{border:1px solid #e9d4b4;background:#fff8ef;color:#7c5430;border-radius:8px;padding:13px;font-size:.83rem;line-height:1.5}
+.seo-exec-historial-aviso{border:1px solid #e9d4b4;background:#fff8ef;color:var(--enlace);border-radius:8px;padding:13px;font-size:.83rem;line-height:1.5}
 
 /* Registro resumido: el detalle de la mejora vive exclusivamente en Seguimiento. */
 .seo-exec-mejora-curso{
@@ -126,9 +126,9 @@ button.seo-exec-kpi.accion:hover { background:var(--hover); border-color:var(--n
 .seo-exec-maps-encabezado h3 { font-size:1.04rem; }
 .seo-exec-maps .seo-exec-enlace { margin:0; padding:4px 0; flex:none; align-self:center; }
 .seo-exec-maps-fechas, .seo-exec-maps-nota { margin:0; color:var(--texto-apagado); font-size:.76rem; line-height:1.5; }
-.seo-exec-maps-fechas { color:#835d36; }
+.seo-exec-maps-fechas { color:var(--enlace); }
 .seo-exec-maps-pendiente { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 14px; font-size:.82rem; color:var(--texto-apagado); }
-.seo-exec-maps-pendiente .seo-exec-enlace { color:#955123; }
+.seo-exec-maps-pendiente .seo-exec-enlace { color:var(--enlace); }
 .seo-exec-maps-kpis { gap:10px; }
 .seo-exec-maps-kpis .seo-exec-kpi { min-height:126px; }
 .seo-exec-resumen-final { display:grid; grid-template-columns:1fr; }
@@ -151,18 +151,18 @@ button.seo-exec-kpi.accion:hover { background:var(--hover); border-color:var(--n
 .seo-exec-grid-kpis{gap:12px}
 .seo-pantalla.modulo-unificado .seo-exec-kpi{min-height:169px;padding:16px;gap:9px;border-radius:16px;overflow:hidden;background:#fff}
 .seo-exec-kpi-superior{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
-.seo-exec-kpi-fuente{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;width:max-content;padding:6px 9px;border-radius:999px;background:#edf4fc;color:#22558b;font-size:.69rem;font-weight:650;white-space:nowrap;line-height:1.15}
+.seo-exec-kpi-fuente{display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;width:max-content;padding:6px 9px;border-radius:999px;background:#edf4fc;color:#22558b;font-size:.69rem;font-weight:600;white-space:nowrap;line-height:1.15}
 .seo-exec-kpi-fuente-analytics{background:#f2f5fb;color:#245889}
 .seo-exec-kpi-fuente-business{background:#eef5fb;color:#245383}
-.seo-exec-kpi-marca{display:inline-block;flex:none;font-size:1rem;font-weight:800;line-height:1}
+.seo-exec-kpi-marca{display:inline-block;flex:none;font-size:1rem;font-weight:700;line-height:1}
 .seo-exec-kpi-marca.marca-search{background:conic-gradient(#4285f4 0 28%,#34a853 28% 47%,#fbbc05 47% 67%,#ea4335 67% 80%,#4285f4 80%);color:transparent;background-clip:text;-webkit-background-clip:text}
 .seo-exec-kpi-marca.marca-analytics{color:#e88b08;letter-spacing:-4px;padding-right:4px}
 .seo-exec-kpi-marca.marca-business{color:#3489e0;font-size:.9rem}
-.seo-exec-kpi-icono{flex:none;width:31px;height:31px;display:grid;place-items:center;border-radius:50%;background:#fcf5ee;color:#a35220;font-size:1.05rem}
+.seo-exec-kpi-icono{flex:none;width:31px;height:31px;display:grid;place-items:center;border-radius:50%;background:#fcf5ee;color:var(--enlace);font-size:1.05rem}
 .seo-exec-kpi-etiqueta{color:var(--texto-titulo);font-size:.9rem;font-weight:700;line-height:1.35}
 .seo-exec-kpi-numero{font-size:clamp(1.75rem,3.2vw,2.5rem);color:var(--texto-titulo)}
 .seo-exec-cambio{display:flex;flex-direction:column;gap:3px;font-size:.77rem;font-weight:400;line-height:1.35}
-.seo-exec-cambio strong{font-size:.91rem;font-weight:750}
+.seo-exec-cambio strong{font-size:.91rem;font-weight:700}
 .seo-exec-cambio span{color:var(--texto-apagado)}
 .seo-exec-kpi small{font-size:.75rem;line-height:1.45}
 .seo-exec-kpi .seo-exec-link{margin-top:auto;padding-top:4px;font-size:.72rem}

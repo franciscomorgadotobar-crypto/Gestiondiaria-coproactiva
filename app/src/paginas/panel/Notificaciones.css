@@ -37,7 +37,7 @@
 }
 .notificacion-item > strong {
   color: var(--texto-titulo);
-  font: 650 14px/1.3 var(--fuente-display);
+  font: 600 14px/1.3 var(--fuente-display);
 }
 .notificacion-item > p {
   margin: 0;
