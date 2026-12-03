@@ -107,7 +107,7 @@ export default function PlantillasCorreo(){
         <option value="principal">A - breve</option>
         {form.variantes.map((v,i)=><option key={i} value={String(i)}>{v.nombre}</option>)}
       </select></label>}
-      <label>Mensaje<textarea rows={12} required value={cuerpoEditor}
+      <label htmlFor="plantilla-correo-mensaje">Mensaje<textarea id="plantilla-correo-mensaje" aria-label="Mensaje" rows={12} required value={cuerpoEditor}
         onChange={e=>setForm(x=>varianteEditor==='principal'?{...x,cuerpo:e.target.value}:{
           ...x,variantes:x.variantes.map((v,i)=>i===Number(varianteEditor)?{...v,cuerpo:e.target.value}:v)
         })}/></label>
