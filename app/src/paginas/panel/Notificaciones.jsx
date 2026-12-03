@@ -88,7 +88,7 @@ export default function Notificaciones() {
             ‹ Home
           </button>
         </div>
-        <h1 className="h3">Notificaciones</h1>
+        <span className="modulo-etiqueta-area">Administración y ajustes</span><h1 className="h3">Notificaciones</h1>
         <p className="chico apagado" style={{ margin: '3px 0 0' }}>
           {tituloEstado}
         </p>

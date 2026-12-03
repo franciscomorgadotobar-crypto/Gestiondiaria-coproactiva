@@ -208,7 +208,7 @@ export default function Mantenciones() {
             ‹ Inicio
           </button>
         </div>
-        <h1 className="h3">Mantenciones</h1>
+        <span className="modulo-etiqueta-area">Operaciones de comunidades</span><h1 className="h3">Mantenciones</h1>
         <p className="chico apagado mantenciones-intro">
           Control global de fechas límite, visitas programadas, proveedores y ejecuciones de todas las comunidades.
         </p>

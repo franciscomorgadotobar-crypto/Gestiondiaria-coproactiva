@@ -67,7 +67,7 @@ export default function PlantillasCorreo(){
  const categoriasVisibles=CATEGORIAS.filter(cat=>visibles.some(p=>(p.categoria||'Personalizadas')===cat));
  return <div className="pantalla modulo-unificado plantillas-correo">
   <header className="encabezado modulo-cabecera"><div>
-    <h1 className="h3">Plantillas de correo</h1>
+    <span className="modulo-etiqueta-area">Gestión documental</span><h1 className="h3">Plantillas de correo</h1>
     <p className="chico apagado">Plantillas compartidas por CRM y Proveedores, con envío desde cada ficha o módulo.</p>
   </div></header>
   <div className="cuerpo modulo-contenido plantillas-correo-cuerpo">

@@ -860,3 +860,7 @@
 .agenda-acciones-lista {display:grid;gap:var(--esp-2);padding:var(--esp-3);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);background:var(--tarjeta);margin-top:var(--esp-2)}
 .agenda-acciones-lista .boton {width:100%;white-space:normal}
 
+
+/* Etiqueta de área: mismo patrón para cabeceras, sin alterar sus títulos ni rutas. */
+.modulo-etiqueta-area {display:block;color:var(--enlace);font:700 12px/1.4 var(--fuente-display);text-transform:uppercase;letter-spacing:.08em;margin-bottom:var(--esp-2)}
+.modulo-unificado .modulo-cabecera :is(.chico.apagado,.propiedades-descripcion),.wa-page.modulo-unificado .wa-header p {font-size:var(--t-chico)}

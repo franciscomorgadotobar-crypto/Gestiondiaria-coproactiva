@@ -50,7 +50,7 @@
 .bitacora-kpis .urgente::before { background: var(--critico-texto); }
 .bitacora-kpis .atencion::before { background: var(--naranja); }
 .bitacora-kpis .registro::before { background: var(--texto-tenue); }
-.bitacora-kpis .finalizada::before { background: #4e7a55; }
+.bitacora-kpis .finalizada::before { background: var(--ok-texto); }
 
 .bitacora-kpis strong {
   color: var(--texto-titulo);

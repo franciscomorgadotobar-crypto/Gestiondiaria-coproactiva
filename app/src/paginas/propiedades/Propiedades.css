@@ -222,3 +222,6 @@
     grid-template-columns: minmax(0, 1fr) 220px;
   }
 }
+
+.propiedades-pantalla .propiedades-lista {gap:var(--separacion-tarjetas,var(--esp-3))}
+@media(max-width:899px){.propiedades-pantalla :is(button.chip,button.pestana,.pestanas button) {min-height:var(--tactil)}}

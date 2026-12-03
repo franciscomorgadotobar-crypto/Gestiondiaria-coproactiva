@@ -610,7 +610,7 @@ export default function Proveedores() {
     <div className="pantalla proveedores-pantalla modulo-unificado">
       <header className="encabezado modulo-cabecera">
         <div className="proveedores-intro">
-          <h1 className="h3">Agenda</h1>
+          <span className="modulo-etiqueta-area">Operaciones de comunidades</span><h1 className="h3">Agenda</h1>
           <p className="chico apagado proveedores-descripcion">
             Directorio de empresas y contactos. Marca como proveedor solamente a quienes deban aparecer en los asientos contables.
           </p>

@@ -293,7 +293,7 @@ function ListadoComunidades() {
         </div>
         <div className="fila">
           <div className="crece">
-            <h1 className="h3">Comunidades</h1>
+            <span className="modulo-etiqueta-area">Operaciones de comunidades</span><h1 className="h3">Comunidades</h1>
             <p className="chico apagado" style={{ margin: '4px 0 0' }}>
               Histórico, activos, levantamientos y mantenciones de cada edificio.
             </p>
@@ -1098,7 +1098,7 @@ function DetalleComunidad({ id }) {
         </div>
         <div className="fila comunidad-cabecera-acciones">
           <div className="crece">
-            <h1 className="h3">{comunidad.nombre}</h1>
+            <span className="modulo-etiqueta-area">Operaciones de comunidades</span><h1 className="h3">{comunidad.nombre}</h1>
             <p className="chico apagado" style={{ margin: '4px 0 0' }}>
               {[comunidad.direccion, comunidad.comuna].filter(Boolean).join(' · ') || 'Sin ubicación registrada'}
             </p>

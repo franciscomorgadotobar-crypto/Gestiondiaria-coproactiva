@@ -143,7 +143,7 @@ export default function Conocimientos() {
   return (
     <main className="pantalla modulo-unificado conocimientos-pantalla">
       <header className="conocimientos-cabecera">
-        <h1>Base de conocimientos</h1>
+        <span className="modulo-etiqueta-area">Base de conocimientos</span><h1>Base de conocimientos</h1>
         <p>Aprende sobre administración de comunidades y la Ley N° 21.442, artículo por artículo.</p>
         <div className="conocimientos-cabecera-acciones">
           <div className="conocimientos-insignia">

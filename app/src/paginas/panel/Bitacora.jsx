@@ -108,7 +108,7 @@ function Listado() {
         </div>
         <div className="bitacora-cabecera">
           <div>
-            <h1 className="h3">Bitácora</h1>
+            <span className="modulo-etiqueta-area">Operaciones de comunidades</span><h1 className="h3">Bitácora</h1>
             <p className="chico apagado">Registro de novedades en la comunidad.</p>
           </div>
           <Link to="/bitacora/nueva" className="boton boton-movil">+ Nuevo registro</Link>
@@ -371,7 +371,7 @@ function NuevaEntrada() {
             ‹ Bitácora
           </button>
         </div>
-        <h1 className="h3">Nueva entrada de Bitácora</h1>
+        <span className="modulo-etiqueta-area">Operaciones de comunidades</span><h1 className="h3">Nueva entrada de Bitácora</h1>
         <p className="chico apagado">Registra una novedad, observación o situación de la comunidad.</p>
       </header>
 
@@ -561,7 +561,7 @@ function Detalle({ id }) {
             ‹ Bitácora
           </button>
         </div>
-        <h1 className="h3">Detalle de registro</h1>
+        <span className="modulo-etiqueta-area">Operaciones de comunidades</span><h1 className="h3">Detalle de registro</h1>
       </header>
 
       <div className="cuerpo bitacora-detalle">
