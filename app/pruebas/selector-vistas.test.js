@@ -92,19 +92,19 @@ test('Home aprobado: cinco tarjetas por área, ajustes superiores y destinos des
   assert.doesNotMatch(home,/Cambiar vista|Por módulos|Por áreas|mostrarOpcionesVista/);
 });
 
-test('Cada área contiene opciones directas sin submenús intermedios',()=>{
+test('Cada área conserva opciones y Operaciones las agrupa por sección',()=>{
   const perfil={id:'qa',rol:'superadmin',activo:true};
   const areas=areasDisponibles(perfil);
   const operaciones=areas.find(g=>g.id==='operacion');
   assert.deepEqual(operaciones.enlaces.map(e=>e.etiqueta),[
-    'Panel de operaciones','Comunidades','Vista Cliente','Bitácora','Mantenciones',
-    'Nuevo levantamiento','Plantillas de levantamiento','Mapa de visitas','Agenda','Recepción y atención'
+    'Operaciones','Comunidades','Vista Cliente','Bitácora','Mapa',
+    'Nuevo levantamiento','Plantillas de levantamiento','Mantenciones','Agenda','Recepción y atención'
   ]);
   const comercial=areas.find(g=>g.id==='comercial');
   assert.deepEqual(comercial.enlaces.map(e=>e.etiqueta),[
-    'Leads y prospectos','Arriendos y ventas','SEO y analítica','Plantillas de correo'
+    'Comercial','Arriendos y ventas','SEO y analítica','Plantillas de correo'
   ]);
-  assert.ok(areas.every(g=>!('secciones' in g)));
+  assert.deepEqual([...new Set(operaciones.enlaces.map(e=>e.seccion).filter(Boolean))],['Comunidades','Terreno','Contactos']);
   assert.equal(operaciones.enlaces.filter(e=>e.ruta==='/whatsapp').length,1);
   assert.equal(operaciones.enlaces.filter(e=>e.ruta==='/vista-cliente').length,1);
   assert.ok(!comercial.enlaces.some(e=>e.ruta==='/propuestas'));
@@ -119,17 +119,27 @@ test('Cada área contiene opciones directas sin submenús intermedios',()=>{
   assert.ok(!jefatura.enlaces.some(e=>e.ruta==='/whatsapp'));
   const terreno=areasDisponibles({rol:'terreno',activo:true}).find(g=>g.id==='operacion');
   assert.deepEqual(terreno.enlaces.map(e=>e.etiqueta),[
-    'Panel de operaciones','Comunidades','Bitácora','Mantenciones','Mapa de visitas'
+    'Operaciones','Comunidades','Bitácora','Mapa','Mantenciones'
   ]);
 });
 
-test('Home y lateral muestran solo opciones directas del catálogo común',()=>{
+test('Home y lateral usan el catálogo común con subgrupos en Operaciones',()=>{
   const home=leer('src/paginas/SeleccionArea.jsx');
   const lateral=leer('src/componentes/PanelEscritorio.jsx');
   assert.match(home,/area.enlaces.map\(enlace=>/);
-  assert.match(lateral,/item.enlaces.map\(enlace=>/);
+  assert.match(lateral,/agruparEnlaces\(item.enlaces\)/);
   assert.doesNotMatch(home,/area.secciones|alternarSubmenu|submenuAbierto/);
-  assert.doesNotMatch(lateral,/item.secciones|alternarSubgrupo|subgruposAbiertos/);
+  assert.match(lateral,/className="navegacion-subgrupo"/);
   assert.match(home,/enlacesAdministracion\(perfil\)/);
   assert.match(lateral,/enlacesAdministracion\(perfil\)/);
+});
+
+import {barraInterna,agruparEnlaces} from '../src/lib/selectorModulos.js';
+test('Barra fija por perfil, sin conceder acceso comercial a terreno',()=>{
+ for(const rol of ['superadmin','admin','jefatura'])assert.deepEqual(barraInterna({rol,activo:true}).map(x=>x.etiqueta),['Inicio','Comercial','Comunidades','Avisos']);
+ assert.deepEqual(barraInterna({rol:'terreno',activo:true}).map(x=>x.etiqueta),['Inicio','Levantamientos','Comunidades','Avisos']);
+ assert.deepEqual(barraInterna({rol:'cliente',activo:true}),[]);
+ assert.deepEqual(barraInterna({rol:'admin',activo:false}),[]);
+ const op=areasDisponibles({rol:'admin',activo:true}).find(x=>x.id==='operacion');
+ assert.deepEqual(agruparEnlaces(op.enlaces).map(x=>x.nombre),['','Comunidades','Terreno','Contactos']);
 });

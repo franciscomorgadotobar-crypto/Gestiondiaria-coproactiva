@@ -22,10 +22,10 @@ test('Comunidades usa una fila accesible por registro y conserva búsqueda',()=>
  assert.match(cssLista,/\.comunidades-kpis\{display:none\}/);
 });
 test('Barra móvil de Operaciones se limita a tres accesos fijos',()=>{
- assert.match(menu,/enOperacion \? \['inicio', 'comunidades', 'levantamientos'\] : \[\]/);
+ assert.match(menu,/barraInterna\(perfil\)/);
  assert.doesNotMatch(menu,/preferidos\.filter/);
- assert.match(menu,/\x27notificaciones\x27, etiqueta: \x27Notificaciones\x27, ruta: \x27\/notificaciones\x27/);
- assert.match(menu,/const mostrarMasMovil = esCliente \? menuMasOperacion\.length > 0 : mostrarBarraMovil && !enOperacion && !enConfiguracion/);
+ assert.match(menu,/item.id==='notificaciones'\?\{badge:alertasTotales\}/);
+ assert.match(menu,/const mostrarMasMovil = esCliente \? menuMasOperacion\.length > 0 : mostrarBarraMovil/);
 });
 test('Home móvil separa trabajo y herramientas secundarias',()=>{
  assert.match(home,/inicio-accion-principal/);
@@ -42,5 +42,5 @@ test('Chromium prueba 320 y 390 px sin duplicados ni desbordamiento',()=>{
  assert.match(browser,/for\(const ancho of \[320,390\]\)/);
  assert.match(browser,/comunidad-fila/);
  assert.match(browser,/Comunidades lista/);
- assert.match(browser,/Inicio','Comunidades','Levantamientos/);
+ assert.match(browser,/Inicio','Comercial','Comunidades','Avisos','Más/);
 });

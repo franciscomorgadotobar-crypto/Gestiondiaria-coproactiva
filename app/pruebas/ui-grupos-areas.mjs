@@ -121,8 +121,8 @@ try {
     assert.equal(await opciones.locator(':scope > button').count(),10);
     assert.equal(await opciones.locator('.seleccion-home__subgrupo').count(),0);
     assert.deepEqual(await opciones.locator(':scope > button > span:first-child').allTextContents(),[
-      'Panel de operaciones','Comunidades','Vista Cliente','Bitácora','Mantenciones',
-      'Nuevo levantamiento','Plantillas de levantamiento','Mapa de visitas','Agenda','Recepción y atención'
+      'Operaciones','Comunidades','Vista Cliente','Bitácora','Mapa',
+      'Nuevo levantamiento','Plantillas de levantamiento','Mantenciones','Agenda','Recepción y atención'
     ]);
     assert.equal(await opciones.getByRole('button',{name:'Recepción y atención'}).count(),1);
     assert.equal(await opciones.getByRole('button',{name:'Vista Cliente'}).count(),1);
@@ -203,7 +203,7 @@ try {
   {
     const {ctx,page}=await crear();
     await page.getByRole('button',{name:'Mostrar opciones de Comercial'}).click();
-    await page.getByRole('button',{name:'Leads y prospectos'}).click();
+    await page.getByRole('button',{name:'Comercial'}).click();
     await page.waitForURL(u=>u.pathname==='/pipeline',{timeout:20000});
     await page.getByRole('button',{name:'Más',exact:true}).last().click();
     await page.getByRole('dialog',{name:'Más opciones'})
@@ -219,20 +219,20 @@ try {
   {
     const {ctx,page}=await crear({ancho:390,alto:844});
     await page.getByRole('button',{name:'Mostrar opciones de Operaciones de comunidades'}).click();
-    await page.getByRole('button',{name:'Panel de operaciones'}).click();
+    await page.getByRole('button',{name:'Operaciones'}).click();
     await page.waitForURL(u=>u.pathname==='/inicio',{timeout:20000});
     const barra=page.locator('.barra-inferior-movil');
     assert.deepEqual(await barra.locator('button').allTextContents(),
-      ['Inicio','Comunidades','Levantamientos']);
-    assert.equal(await barra.getByRole('button',{name:'Más'}).count(),0);
+      ['Inicio','Comercial','Comunidades','Avisos','Más']);
+    assert.equal(await barra.getByRole('button',{name:'Más'}).count(),1);
     assert.equal(await page.getByRole('dialog',{name:'Más opciones'}).count(),0);
-    assert.equal(await barra.evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),3);
+    assert.equal(await barra.evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length),5);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
     await barra.getByRole('button',{name:'Comunidades'}).click();
     await page.waitForURL(u=>u.pathname==='/comunidades',{timeout:15000});
     await barra.getByRole('button',{name:'Inicio'}).click();
-    await page.waitForURL(u=>u.pathname==='/inicio',{timeout:15000});
-    console.log('Operaciones · tres accesos sin Notificaciones ni Más: OK');
+    await page.waitForURL(u=>u.pathname==='/',{timeout:15000});
+    console.log('Operaciones · barra fija de cinco accesos: OK');
     await ctx.close();
   }
 
@@ -241,7 +241,7 @@ try {
   {
     const {ctx,page}=await crear({ancho:390,alto:844,pendientesQA:true});
     await page.getByRole('button',{name:'Mostrar opciones de Operaciones de comunidades'}).click();
-    await page.getByRole('button',{name:'Panel de operaciones'}).click();
+    await page.getByRole('button',{name:'Operaciones'}).click();
     await page.waitForURL(u=>u.pathname==='/inicio',{timeout:20000});
     const grupos=page.locator('.inicio-trabajo .grupo-trabajador');
     await page.waitForFunction(()=>document.querySelectorAll('.inicio-trabajo .grupo-trabajador').length===2);
@@ -266,7 +266,7 @@ try {
   for(const ancho of [320,390]){
     const {ctx,page}=await crear({ancho,alto:844,comunidadesQA:true});
     await page.getByRole('button',{name:'Mostrar opciones de Operaciones de comunidades'}).click();
-    await page.getByRole('button',{name:'Panel de operaciones'}).click();
+    await page.getByRole('button',{name:'Operaciones'}).click();
     await page.waitForURL(u=>u.pathname==='/inicio',{timeout:20000});
     const visible=await page.evaluate(()=>{
       const root=document.querySelector('.inicio-cuerpo');
@@ -323,11 +323,12 @@ try {
     await page.waitForURL(u=>u.pathname==='/configuracion',{timeout:20000});
     await page.getByRole('heading',{name:'Configuración'}).waitFor();
     const barra=page.locator('.barra-inferior-movil');
-    assert.equal(await barra.getByRole('button',{name:'Más'}).count(),0);
-    await barra.getByRole('button',{name:'Mi cuenta'}).click();
+    assert.equal(await barra.getByRole('button',{name:'Más'}).count(),1);
+    await barra.getByRole('button',{name:'Más'}).click();
+    await page.getByRole('dialog',{name:'Más opciones'}).getByRole('button',{name:'Mi cuenta'}).click();
     await page.waitForURL(u=>u.pathname==='/mi-cuenta',{timeout:15000});
-    assert.equal(await barra.getByRole('button',{name:'Más'}).count(),0);
-    console.log('Configuración · Mi cuenta accesible sin Más: OK');
+    assert.equal(await barra.getByRole('button',{name:'Más'}).count(),1);
+    console.log('Configuración · Mi cuenta accesible desde Más: OK');
     await ctx.close();
   }
 
@@ -338,7 +339,7 @@ try {
     assert.deepEqual(titulos,['Comercial','Operaciones de comunidades','Gestión documental','Base de conocimientos']);
     assert.equal(await page.getByRole('button',{name:'Mostrar opciones de Gestión contable / Finanzas'}).count(),0);
     await page.getByRole('button',{name:'Mostrar opciones de Comercial'}).click();
-    await page.getByRole('button',{name:'Leads y prospectos'}).click();
+    await page.getByRole('button',{name:'Comercial'}).click();
     await page.waitForURL(u=>u.pathname==='/pipeline',{timeout:20000});
     console.log('Jefatura · cuatro áreas autorizadas: OK');
     await ctx.close();
@@ -348,7 +349,7 @@ try {
   {
     const {ctx,page}=await crear({ancho:1280,alto:850});
     await page.getByRole('button',{name:'Mostrar opciones de Comercial'}).click();
-    await page.getByRole('button',{name:'Leads y prospectos'}).click();
+    await page.getByRole('button',{name:'Comercial'}).click();
     await page.waitForURL(u=>u.pathname==='/pipeline',{timeout:20000});
     const lateral=page.getByRole('navigation',{name:'Navegación'});
     await lateral.waitFor({state:'visible'});
@@ -357,8 +358,7 @@ try {
     const documental=lateral.getByRole('button',{name:'Desplegar Gestión documental'});
     assert.equal(await comercial.getAttribute('aria-expanded'),'true');
     await operaciones.click();
-    assert.equal(await lateral.getByRole('button',{name:'Desplegar Gestión y seguimiento'}).count(),0);
-    assert.equal(await lateral.getByRole('button',{name:'Desplegar Terreno y recursos'}).count(),0);
+    assert.deepEqual(await lateral.locator('#menu-area-operacion .navegacion-subgrupo > summary').allTextContents(),['Comunidades','Terreno','Contactos']);
     assert.equal(await lateral.getByRole('link',{name:'Bitácora'}).count(),1);
     assert.equal(await lateral.getByRole('link',{name:'Nuevo levantamiento'}).count(),1);
     assert.equal(await lateral.getByRole('link',{name:'Vista Cliente'}).count(),1);
@@ -389,7 +389,7 @@ try {
     assert.equal(await page.locator('.seleccion-home__tarjeta').count(),5);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2));
     await page.getByRole('button',{name:'Mostrar opciones de Operaciones de comunidades'}).click();
-    await page.getByRole('button',{name:'Panel de operaciones'}).click();
+    await page.getByRole('button',{name:'Operaciones'}).click();
     await page.waitForURL(u=>u.pathname==='/inicio',{timeout:20000});
     console.log('Escritorio · acceso al módulo Operaciones: OK');
     await ctx.close();

@@ -73,9 +73,10 @@ try {
     const area=await page.evaluate(({userId})=>localStorage.getItem('coproactiva_area:'+userId),{userId});
     assert.equal(area,null,'la preferencia de área antigua no modifica la apertura');
     await page.getByRole('button',{name:'Mostrar opciones de Comercial'}).click();
-    await page.getByRole('button',{name:'Leads y prospectos'}).click();
+    await page.getByRole('button',{name:'Comercial'}).click();
     await page.waitForURL(url=>url.pathname==='/pipeline',{timeout:20000});
-    await page.locator('.barra-inferior-movil').getByRole('button',{name:'SEO'}).click();
+    await page.locator('.barra-inferior-movil').getByRole('button',{name:'Más'}).click();
+    await page.getByRole('dialog',{name:'Más opciones'}).getByRole('button',{name:'SEO y analítica'}).click();
     await page.waitForURL(url=>url.pathname==='/seo',{timeout:20000});
     await page.getByRole('heading',{name:'SEO y Analítica'}).waitFor({timeout:20000});
     // Al recargar, sigue en el mismo módulo y conserva sus filtros.
@@ -121,7 +122,7 @@ try {
     assert.equal(await page.getByRole('button',{name:/Administración y ajustes/}).count(),1);
     assert.equal(await page.getByRole('button',{name:/SEO y Analítica/}).count(),0);
     await page.getByRole('button',{name:'Mostrar opciones de Comercial'}).click();
-    await page.getByRole('button',{name:'Leads y prospectos'}).click();
+    await page.getByRole('button',{name:'Comercial'}).click();
     await page.waitForURL(url=>url.pathname==='/pipeline',{timeout:20000});
     console.log('Jefatura → Home filtrado y Pipeline: OK');
     await ctx.close();
@@ -131,7 +132,7 @@ try {
   {
     const {ctx,page}=await crearPagina('terreno');
     await page.goto(base+'/',{waitUntil:'domcontentloaded'});
-    await page.getByRole('heading',{name:/Hola/}).waitFor({timeout:20000});
+    await page.getByRole('heading',{name:'Operaciones',exact:true}).waitFor({timeout:20000});
     assert.equal(await page.getByRole('button',{name:/Comercial/}).count(),0);
     assert.equal(await page.getByRole('button',{name:/Finanzas/}).count(),0);
     assert.equal(await page.locator('.seleccion-home').count(),0);

@@ -35,5 +35,5 @@ test('El cliente mantiene sus secciones y Más con etiqueta correcta', () => {
   assert.match(panel, /cliente-resumen', 'cliente-compromisos', 'cliente-documentos', 'cliente-conocimientos'/);
   assert.match(panel, /masSeleccionado/);
   assert.match(panel, /esCliente \? 'Secciones de la comunidad'/);
-  assert.match(panel, /perfil\?\.rol !== 'cliente'/);
+  assert.match(panel, /const opcionesBarra = esCliente \? accesos/);
 });
