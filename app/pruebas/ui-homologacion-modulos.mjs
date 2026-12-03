@@ -26,6 +26,7 @@ const session = {
 // Ocho destinos visuales desde el Home único por secciones.
 const areas=[
  {grupo:'Comercial',ruta:'/pipeline',heading:/Pipeline comercial/,slug:'crm'},
+ {grupo:'Comercial',ruta:'/plantillas-correo',heading:/^Plantillas de correo$/,slug:'plantillas-correo'},
  {grupo:'Operaciones',ruta:'/inicio',heading:/Hola/,slug:'operacion'},
  {grupo:'Comercial',ruta:'/propiedades',heading:/Propiedades/,slug:'propiedades'},
  {grupo:'Operaciones',ruta:'/proveedores',heading:/^Agenda$/,slug:'proveedores'},
@@ -140,6 +141,24 @@ try {
         const layout=await page.locator('.wa-page').evaluate(root=>{const h=root.querySelector('h1').getBoundingClientRect();const body=root.querySelector('.wa-body').getBoundingClientRect();const tabs=root.querySelector('.wa-tabs').getBoundingClientRect();const status=root.querySelector('.wa-status').getBoundingClientRect();return {h:h.left,tabs:tabs.left,body:body.left,status:status.left};});
         assert.ok(Math.abs(layout.h-layout.tabs)<=1,'WhatsApp: título y bandeja desalineados '+JSON.stringify(layout));
         if(width<=390)assert.ok(Math.abs(layout.h-layout.status)<=1,'WhatsApp: estado desalineado');
+      }
+      if(area.slug==='plantillas-correo') {
+        const ayuda=page.locator('.plantillas-correo-ayuda').first();
+        const criterios=ayuda.locator('.plantillas-correo-criterios');
+        assert.equal(await criterios.isVisible(),false,'Ayuda debe iniciar plegada');
+        await ayuda.locator('summary').click();
+        assert.equal(await criterios.isVisible(),true,'Ayuda conserva las convenciones');
+        assert.ok((await criterios.innerText()).includes('Variables frecuentes'));
+        await ayuda.locator('summary').click();
+        await page.getByRole('button',{name:/Nueva plantilla/}).click();
+        const insertar=page.locator('.plantillas-correo-ayuda-editor');
+        assert.equal(await insertar.locator('.plantillas-correo-variables').isVisible(),false);
+        await insertar.locator('summary').click();
+        const variable=insertar.locator('button').first();
+        const valor=await variable.innerText();
+        await variable.click();
+        assert.equal(await page.getByLabel('Mensaje',{exact:true}).inputValue(),valor);
+        await page.getByRole('button',{name:'Cancelar',exact:true}).click();
       }
       await page.screenshot({
         path:'artifacts/ui/homologado-'+area.slug+'-'+width+'.png',
