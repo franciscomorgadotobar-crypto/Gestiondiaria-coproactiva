@@ -9,6 +9,7 @@ import CopiasCorreo from '../../componentes/CopiasCorreo';
 import AdjuntosCorreo from '../../componentes/AdjuntosCorreo';
 import Confirmar from '../../componentes/Confirmar';
 import ProveedoresNavegacion from '../../componentes/ProveedoresNavegacion';
+import Icono from '../../componentes/Icono';
 import { consultarBaseCompletaProveedores, generarCsvProveedores, nombreArchivoProveedores } from '../../lib/exportarProveedores';
 import {esProveedorMarcado} from '../../lib/agendaProveedoresContables';
 import './WhatsApp.css';
@@ -676,7 +677,7 @@ export default function Proveedores() {
 
         <div className="proveedores-busqueda-fila ui-toolbar">
           <label className="buscador-proveedores crece">
-            <span aria-hidden="true">⌕</span>
+            <Icono nombre="buscar" size={20}/>
             <input value={busqueda} onChange={e => setBusqueda(e.target.value)}
                    placeholder="Buscar empresa, contacto, servicio, rubro, comuna, teléfono o correo…" />
           </label>
@@ -824,10 +825,10 @@ export default function Proveedores() {
                   </td>
                   <td onClick={e => e.stopPropagation()}>
                     <div className="acciones-contacto-mini">
-                      <button disabled={!p.telefono} onClick={() => abrirContacto(p, 'llamada')} title="Llamar">☎</button>
-                      <button disabled={!p.telefono} onClick={() => abrirContacto(p, 'whatsapp')} title="WhatsApp">WA</button>
-                      <button disabled={!emailProveedor(p)} onClick={() => abrirContacto(p, 'correo')} title="Correo">✉</button>
-                      <button onClick={() => navegar('/proveedores/' + p.id)} title="Ver ficha">›</button>
+                      <button disabled={!p.telefono} onClick={() => abrirContacto(p, 'llamada')} title="Llamar" aria-label="Llamar"><Icono nombre="telefono" size={18}/></button>
+                      <button disabled={!p.telefono} onClick={() => abrirContacto(p, 'whatsapp')} title="WhatsApp" aria-label="WhatsApp"><Icono nombre="whatsapp" size={18}/></button>
+                      <button disabled={!emailProveedor(p)} onClick={() => abrirContacto(p, 'correo')} title="Correo" aria-label="Correo"><Icono nombre="correo" size={18}/></button>
+                      <button onClick={() => navegar('/proveedores/' + p.id)} title="Ver ficha" aria-label="Ver ficha">›</button>
                     </div>
                   </td>
                 </tr>
@@ -906,9 +907,9 @@ function TarjetaProveedor({ p, seleccionado, onSeleccionar, onAbrir, onContacto,
         </label>
       </div>
       <div className="proveedor-contactos">
-        <button disabled={!p.telefono} onClick={() => onContacto('llamada')}>☎ Llamar</button>
+        <button disabled={!p.telefono} onClick={() => onContacto('llamada')}><Icono nombre="telefono" size={18}/> Llamar</button>
         <button disabled={!p.telefono} onClick={() => onContacto('whatsapp')}>WhatsApp</button>
-        <button disabled={!emailProveedor(p)} onClick={() => onContacto('correo')}>✉ Correo</button>
+        <button disabled={!emailProveedor(p)} onClick={() => onContacto('correo')}><Icono nombre="correo" size={18}/> Correo</button>
       </div>
     </article>
   );
@@ -931,9 +932,9 @@ function FichaProveedor({ p, correos, cargandoCorreos, onAbrirArchivo, puedeElim
           <button type="button" className="boton boton-secundario" onClick={onEditar}>Editar</button>
         </div>
         <div className="acciones-proveedor-ficha">
-          <button disabled={!p.telefono} onClick={() => onContacto('llamada')}>☎ Llamar</button>
+          <button disabled={!p.telefono} onClick={() => onContacto('llamada')}><Icono nombre="telefono" size={18}/> Llamar</button>
           <button disabled={!p.telefono} onClick={() => onContacto('whatsapp')}>WhatsApp</button>
-          <button disabled={!emailProveedor(p)} onClick={() => onContacto('correo')}>✉ Correo</button>
+          <button disabled={!emailProveedor(p)} onClick={() => onContacto('correo')}><Icono nombre="correo" size={18}/> Correo</button>
           {p.sitio_web && <a href={p.sitio_web.match(/^https?:/i) ? p.sitio_web : 'https://' + p.sitio_web} target="_blank" rel="noreferrer">Sitio web</a>}
         </div>
       </header>
@@ -1534,7 +1535,7 @@ function FormularioBlacklist({ proveedor, onCancelar, onGuardar }) {
   return (
     <div className="proveedor-modal proveedor-blacklist-modal">
       <button className="modal-cerrar" onClick={onCancelar} aria-label="Cerrar">×</button>
-      <span className="lista-negra-icono">⊘</span>
+      <span className="lista-negra-icono" aria-hidden="true"><Icono nombre="bloqueado" size={21}/></span>
       <h2 className="h3">Agregar a lista negra</h2>
       <p className="chico apagado">
         {proveedor.empresa} no aparecerá en las búsquedas normales. El motivo quedará registrado en su ficha.

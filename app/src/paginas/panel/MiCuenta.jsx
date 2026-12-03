@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useSesion } from '../../lib/sesion';
 import { useVolverGlobal } from '../../lib/navegacion';
 import { inicioSegunArea } from '../../lib/area';
+import Icono from '../../componentes/Icono';
 import './MiCuenta.css';
 
 const DEFAULT_NAV = ['inicio', 'comunidades', 'levantamientos', 'notificaciones'];
@@ -199,7 +200,7 @@ export default function MiCuenta() {
               </div>
             ))}
             <div>
-              <span className="mi-cuenta-preview-icono">☰</span>
+              <span className="mi-cuenta-preview-icono" aria-hidden="true"><Icono nombre="menu" size={19}/></span>
               <small>Más</small>
             </div>
           </div>

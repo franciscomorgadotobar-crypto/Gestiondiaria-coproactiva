@@ -803,7 +803,7 @@ export default function Pipeline() {
                         <span className={'pipeline-correo-estado '+(c.estado==='enviado'?'ok':'')}>{c.estado==='enviado'?'Enviado':c.estado==='recibido'?'Recibido':c.estado==='fallido'?'Fallido':'Pendiente'}</span>
                         {c.estado==='enviado'&&c.seguimiento_activo&&
                           <span className={'pipeline-correo-apertura'+(c.primera_apertura?' detectada':'')}>
-                            {c.primera_apertura?'◉ Apertura detectada':'○ Sin apertura detectada'}
+                            <span className={'indicador-estado'+(c.primera_apertura?' activo':'')} aria-hidden="true"/> {c.primera_apertura?'Apertura detectada':'Sin apertura detectada'}
                           </span>}
                       </summary>
                       <div className="pipeline-correo-historial-detalle">

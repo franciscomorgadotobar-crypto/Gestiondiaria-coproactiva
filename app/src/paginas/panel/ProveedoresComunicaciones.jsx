@@ -200,7 +200,7 @@ export default function ProveedoresComunicaciones() {
                               </span>
                               {d.estado==='enviado'&&d.seguimiento_activo&&
                                 <div className="correo-motor-estado">
-                                  <strong>{d.primera_apertura?'◉ Apertura detectada':'○ Sin apertura detectada'}</strong>
+                                  <strong><span className={'indicador-estado'+(d.primera_apertura?' activo':'')} aria-hidden="true"/> {d.primera_apertura?'Apertura detectada':'Sin apertura detectada'}</strong>
                                   {d.primera_apertura&&
                                     <span>Primera: {fechaHora(d.primera_apertura)} · Última: {fechaHora(d.ultima_apertura||d.primera_apertura)} · Señales: {d.aperturas_total||1}</span>}
                                 </div>}
