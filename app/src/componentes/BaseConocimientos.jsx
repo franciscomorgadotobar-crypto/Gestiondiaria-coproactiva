@@ -10,7 +10,7 @@ export default function BaseConocimientos({onConocer}){
   const {sesion,perfil,cargando}=useSesion();
   const usuarioId=sesion?.user?.id;
   const activo = Boolean(usuarioId && !cargando && perfil?.activo);
-  const {pathname}=useLocation();
+  const {pathname,search}=useLocation();
   const navegar=useNavigate();
   const permitida=pathname === '/' || pathname === '/conocimientos' || pathname === '/portal/conocimientos' || pathname === '/vista-cliente/conocimientos';
   const [habilitado,setHabilitado]=useState(()=>leerAutomaticas(usuarioId));
@@ -41,7 +41,7 @@ export default function BaseConocimientos({onConocer}){
       <h2>¿Sabías que…?</h2>
       <div aria-live="polite"><p>{capsula.texto}</p><small>{capsula.referencia} · Ley 21.442</small></div>
       <div className="conocimiento-en-pagina__acciones">
-        <button type="button" className="boton boton-secundario" onClick={()=>{if(onConocer)onConocer(capsula);else navegar((perfil?.rol === 'cliente' ? '/portal/conocimientos' : '/conocimientos')+'?capsula='+encodeURIComponent(capsula.id));}}>Conoce más</button>
+        <button type="button" className="boton boton-secundario" onClick={()=>{if(onConocer){onConocer(capsula);return;}if(pathname === '/vista-cliente/conocimientos'){const p=new URLSearchParams(search);const comunidad=p.get('comunidad'),cliente=p.get('cliente');if(comunidad&&cliente){navegar('/vista-cliente/conocimientos?comunidad='+encodeURIComponent(comunidad)+'&cliente='+encodeURIComponent(cliente)+'&capsula='+encodeURIComponent(capsula.id));return;}}navegar((perfil?.rol === 'cliente' ? '/portal/conocimientos' : '/conocimientos')+'?capsula='+encodeURIComponent(capsula.id));}}>Conoce más</button>
         <button type="button" className="boton boton-texto" onClick={siguiente}>Siguiente dato educativo</button>
       </div>
     </div>
