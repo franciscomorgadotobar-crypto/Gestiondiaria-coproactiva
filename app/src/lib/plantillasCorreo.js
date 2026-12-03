@@ -74,3 +74,30 @@ export function rellenarVariablesCorreo(texto,valores={}){
    return valor||full;
  });
 }
+
+export const CATEGORIAS_CORREO=['Captación','Reuniones','Propuesta y dudas comerciales','Cierre y puesta en marcha','Gestión y avances','Proveedores','Personal','Personalizadas'];
+export const normalizarBusquedaCorreo=valor=>String(valor||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es-CL').trim();
+export const categoriaCorreo=p=>p.categoria?.trim()||'Personalizadas';
+export function esSeguimientoCorreo(p){
+ return /seguimiento|recordatorio|sin respuesta/.test(normalizarBusquedaCorreo(p.nombre+' '+(p.asunto||'')));
+}
+export function categoriasCorreo(plantillas=[]){
+ const disponibles=new Set(plantillas.map(categoriaCorreo));
+ return [...CATEGORIAS_CORREO.filter(cat=>disponibles.has(cat)),...[...disponibles].filter(cat=>!CATEGORIAS_CORREO.includes(cat)).sort((a,b)=>a.localeCompare(b,'es'))];
+}
+export function buscarPlantillasCorreo(plantillas=[],consulta='',categoria='Todas'){
+ const palabras=normalizarBusquedaCorreo(consulta).split(/\s+/).filter(Boolean);
+ const coincidencias=plantillas.filter(p=>{
+  if(categoria==='Seguimiento'){if(!esSeguimientoCorreo(p))return false;}
+  else if(categoria!=='Todas'&&categoriaCorreo(p)!==categoria)return false;
+  const texto=normalizarBusquedaCorreo([p.codigo,p.nombre,p.asunto,p.uso,p.etapa_crm,categoriaCorreo(p),...(Array.isArray(p.variantes)?p.variantes.map(v=>v.nombre):[])].join(' '));
+  return palabras.every(palabra=>texto.includes(palabra));
+ });
+ return coincidencias.sort((a,b)=>{
+  if(palabras.length){
+   const puntuacion=p=>palabras.reduce((n,palabra)=>n+(normalizarBusquedaCorreo(p.nombre).includes(palabra)?1:0),0);
+   if(puntuacion(a)!==puntuacion(b))return puntuacion(b)-puntuacion(a);
+  }
+  return String(a.nombre||'').localeCompare(String(b.nombre||''),'es');
+ });
+}

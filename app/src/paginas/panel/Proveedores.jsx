@@ -3,9 +3,10 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useSesion } from '../../lib/sesion';
 import { useVolverGlobal } from '../../lib/navegacion';
-import { validarBorradorCorreo } from '../../lib/plantillasCorreo';
+import { validarBorradorCorreo, pendientesCorreo, rellenarVariablesCorreo } from '../../lib/plantillasCorreo';
 import { prepararCopias } from '../../lib/copiasCorreo';
 import CopiasCorreo from '../../componentes/CopiasCorreo';
+import SelectorPlantillaCorreo from '../../componentes/SelectorPlantillaCorreo';
 import AdjuntosCorreo from '../../componentes/AdjuntosCorreo';
 import Confirmar from '../../componentes/Confirmar';
 import ProveedoresNavegacion from '../../componentes/ProveedoresNavegacion';
@@ -1327,13 +1328,14 @@ function ComunicacionProveedores({
   const [guardadosDriveCorreo,setGuardadosDriveCorreo]=useState({});
   const [plantillasCorreo,setPlantillasCorreo]=useState([]);
   const [plantillaElegida,setPlantillaElegida]=useState('');
+  const [valoresPlantilla,setValoresPlantilla]=useState({});
   const [firmaPreview,setFirmaPreview]=useState(null);
   const [incluirTelefono, setIncluirTelefono] = useState(Boolean(perfil?.telefono));
   useEffect(()=>{
     let activo=true;
     Promise.all([
       supabase.from('plantillas_correo_crm')
-        .select('id,nombre,asunto,cuerpo').eq('activa',true).eq('categoria','Proveedores').order('nombre'),
+        .select('id,nombre,asunto,cuerpo,categoria,uso,codigo,etapa_crm').eq('activa',true).eq('categoria','Proveedores').order('nombre'),
       supabase.from('firmas_correo').select('*').eq('usuario_id',perfil?.id).maybeSingle()
     ]).then(([plantillas,firma])=>{
       if(!activo)return;
@@ -1344,13 +1346,13 @@ function ComunicacionProveedores({
   },[perfil?.id]);
   function elegirPlantilla(id){
     setPlantillaElegida(id);
+    setValoresPlantilla({});
     const plantilla=plantillasCorreo.find(x=>x.id===id);
     if(!plantilla)return;
     // La personalización de contacto y saludo depende de cada proveedor.
     // El cuerpo ya recibe saludo y firma en el servidor: no duplicarlos.
     setAsunto(plantilla.asunto||'');
-    setMensaje((plantilla.cuerpo||'').replace(/\{\{saludo\}\}\s*/gi,'')
-      .replace(/\{\{nombre\}\}/gi,'').trim());
+    setMensaje((plantilla.cuerpo||'').replace(/^\s*\{\{\s*saludo\s*\}\}\s*\{\{\s*nombre\s*\}\}\s*[:,]?\s*/i,'').trim());
   }
   const seleccion = useMemo(() => new Set(seleccionIds), [seleccionIds]);
 
@@ -1370,6 +1372,7 @@ function ComunicacionProveedores({
 
   const ejemplo = resumen.enviables[0] || candidatos[0] || null;
   const erroresBorrador=validarBorradorCorreo(asunto,mensaje);
+  const pendientesPlantilla=pendientesCorreo(asunto,mensaje).variables;
   const copias=prepararCopias(cc,cco);
   const puedeEnviar = asunto.trim() && mensaje.trim() && resumen.enviables.length > 0 &&
     !enviando && erroresBorrador.length===0 && copias.errores.length===0;
@@ -1443,13 +1446,7 @@ function ComunicacionProveedores({
         <CopiasCorreo cc={cc} cco={cco} onCC={setCc} onCCO={setCco} errores={copias.errores}/>
         {(copias.cc.length>0||copias.cco.length>0)&&resumen.enviables.length>1&&
           <p className="micro apagado" role="status">Atención: se enviará una copia a cada dirección CC/CCO por cada uno de los {resumen.enviables.length} correos independientes.</p>}
-        <label className="campo">
-          <span className="etiqueta-campo">Plantilla (opcional)</span>
-          <select value={plantillaElegida} onChange={e=>elegirPlantilla(e.target.value)}>
-            <option value="">Redactar desde cero</option>
-            {plantillasCorreo.map(p=><option key={p.id} value={p.id}>{p.nombre}</option>)}
-          </select>
-        </label>
+        <SelectorPlantillaCorreo plantillas={plantillasCorreo} value={plantillaElegida} onChange={elegirPlantilla} disabled={enviando}/>
         <p className="micro apagado">
           El mismo motor de CRM utiliza la firma y el seguimiento.{' '}
           <Link to="/plantillas-correo?categoria=Proveedores">Administrar plantillas de Proveedores</Link>.
@@ -1469,6 +1466,13 @@ function ComunicacionProveedores({
                     placeholder="Escribe la comunicación general. El saludo y la firma se agregan automáticamente." />
         </label>
 
+        {pendientesPlantilla.length>0&&<section className="tarjeta selector-plantilla-correo" aria-label="Datos pendientes de la plantilla">
+          <strong>Completar datos de la plantilla</strong>
+          <p className="chico apagado">Completa solo los datos comunes a todos los destinatarios de esta comunicación.</p>
+          {pendientesPlantilla.map(variable=><label key={variable} className="campo"><span className="etiqueta-campo">{variable.replaceAll('_',' ')}</span>
+            <input value={valoresPlantilla[variable]||''} onChange={e=>setValoresPlantilla(v=>({...v,[variable]:e.target.value}))}/></label>)}
+          <button type="button" className="boton boton-secundario" onClick={()=>{setAsunto(t=>rellenarVariablesCorreo(t,valoresPlantilla));setMensaje(t=>rellenarVariablesCorreo(t,valoresPlantilla));setValoresPlantilla({});}}>Aplicar datos al correo</button>
+        </section>}
         <AdjuntosCorreo seleccion={adjuntosCorreo} onChange={setAdjuntosCorreo}
           usuarioId={perfil?.id} guardadosDrive={guardadosDriveCorreo}
           onGuardarChange={setGuardadosDriveCorreo}

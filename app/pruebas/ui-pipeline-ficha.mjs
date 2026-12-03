@@ -39,7 +39,7 @@ try{
     if(path.includes('/functions/v1/correo-archivos')){
       return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,archivos:[]})});
     }
-    if(path.includes('/rest/v1/plantillas_correo_crm'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'qa-plantilla',nombre:'Seguimiento de propuesta',asunto:'Seguimiento {{comunidad}}',cuerpo:'{{nombre}}, enviamos la propuesta el {{fecha_envio}}. Reunión: {{modalidad}}.',variantes:[]}])});
+    if(path.includes('/rest/v1/plantillas_correo_crm'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'qa-plantilla',nombre:'Seguimiento de propuesta',categoria:'Gestión y avances',asunto:'Seguimiento {{comunidad}}',cuerpo:'{{nombre}}, enviamos la propuesta el {{fecha_envio}}. Reunión: {{modalidad}}.',variantes:[]}])});
     if(path.includes('/rest/v1/prospecto_correos'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'qa-envio',estado:'enviado',asunto:'Propuesta comercial',enviado_en:'2026-11-28T14:00:00Z',mensaje:'Propuesta QA'}])});
     if(path.includes('/rest/v1/controles')||
       path.includes('/rest/v1/diagnosticos_resultado')||path.includes('/rest/v1/drive_archivos_comunidad')){
@@ -81,7 +81,11 @@ try{
   await page.getByRole('button',{name:'Enviar correo'}).click();
   await page.getByRole('heading',{name:/Enviar correo a Contacto QA/}).waitFor();
   assert.equal(new URL(page.url()).searchParams.get('accion'),'correo');
-  await page.locator('#pipeline-correo select').first().selectOption('qa-plantilla');
+  await page.getByRole('button',{name:'Ver listado',exact:true}).click();
+  await page.getByRole('button',{name:'Seguimiento',exact:true}).click();
+  assert.equal(await page.locator('.selector-plantilla-correo-opcion').count(),1);
+  await page.getByRole('searchbox',{name:'Plantilla (opcional)',exact:true}).fill('seguimiento propuesta');
+  await page.getByRole('button',{name:'Seguimiento de propuesta',exact:true}).click();
   const mensaje=page.locator('#pipeline-correo textarea').first();
   assert.match(await mensaje.inputValue(),/28 de noviembre de 2026/);
   assert.match(await mensaje.inputValue(),/Contacto, enviamos/);

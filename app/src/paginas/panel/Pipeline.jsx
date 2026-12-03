@@ -10,6 +10,7 @@ import DialogoCampos from '../../componentes/DialogoCampos';
 import { prepararCarpetasDrive, sincronizarCarpetaProspecto } from '../../lib/drive';
 import {completarCorreo,validarBorradorCorreo,pendientesCorreo,fechaEnvioPropuesta,rellenarVariablesCorreo} from '../../lib/plantillasCorreo';
 import Icono from '../../componentes/Icono';
+import SelectorPlantillaCorreo from '../../componentes/SelectorPlantillaCorreo';
 import AdjuntosCorreo from '../../componentes/AdjuntosCorreo';
 import CopiasCorreo from '../../componentes/CopiasCorreo';
 import DocumentosVinculados from '../../componentes/DocumentosVinculados';
@@ -871,15 +872,10 @@ export default function Pipeline() {
             <p className="chico apagado">Para: {correoProspecto.email} · desde contacto@coproactiva.cl</p>
             <CopiasCorreo cc={ccCorreo} cco={ccoCorreo} onCC={setCcCorreo} onCCO={setCcoCorreo}
               errores={prepararCopias(ccCorreo,ccoCorreo).errores}/>
-            <label className="campo">
-              <span className="etiqueta-campo">Plantilla (opcional)</span>
-              <select value={plantillaElegida} disabled={historialCorreosCargando} onChange={e=>cargarPlantillaCorreo(e.target.value)}>
-                <option value="">Redactar desde cero</option>
-                {plantillasCorreo.map(p=><option key={p.id} value={p.id}>{p.nombre}</option>)}
-              </select>
-              {historialCorreosCargando&&<small>Cargando antecedentes del prospecto…</small>}
-              <Link to="/plantillas-correo" className="micro">Administrar plantillas de correo</Link>
-            </label>
+            <SelectorPlantillaCorreo plantillas={plantillasCorreo} value={plantillaElegida}
+              disabled={historialCorreosCargando} onChange={cargarPlantillaCorreo}/>
+            {historialCorreosCargando&&<small>Cargando antecedentes del prospecto…</small>}
+            <Link to="/plantillas-correo" className="micro">Administrar plantillas de correo</Link>
             {plantillaActual&&Array.isArray(plantillaActual.variantes)&&plantillaActual.variantes.length>0&&
               <label className="campo">Variante
                 <select value={varianteElegida} onChange={e=>cargarPlantillaCorreo(plantillaElegida,e.target.value)}>
