@@ -19,7 +19,7 @@ export default function Levantamientos() {
             ‹ Inicio
           </button>
         </div>
-        <h1 className="h3">Levantamientos</h1>
+        <span className="modulo-etiqueta-area">Operaciones de comunidades</span><h1 className="h3">Levantamientos</h1>
         <p className="chico apagado levantamientos-bajada">
           Realiza revisiones con pauta o registra novedades de una comunidad.
         </p>

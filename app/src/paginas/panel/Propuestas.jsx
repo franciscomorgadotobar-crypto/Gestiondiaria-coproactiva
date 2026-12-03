@@ -390,7 +390,8 @@ export default function Propuestas() {
         {aviso&&<p role="status" className="propuesta-aviso">{aviso}</p>}
 
         <div style={p.group}>
-          <h2 style={{margin:"0 0 6px",fontSize:20,color:"#2b3138"}}>Propuesta comercial</h2>
+          <span className="modulo-etiqueta-area">Gestión documental</span>
+          <h2 style={{margin:"0 0 8px",fontSize:"var(--t-titulo)",color:"var(--texto-titulo)"}}>Propuesta comercial</h2>
           <p style={{margin:"0 0 16px",fontSize:13,color:"#696969"}}>Plantilla seleccionada desde el Gestor documental. Los datos del CRM se completan automáticamente.</p>
           {errorPlantilla&&<p role="alert" style={p.warn}>No se pudo cargar la plantilla: {errorPlantilla}</p>}
           <h2 style={p.groupTitle}>Cliente del CRM</h2>

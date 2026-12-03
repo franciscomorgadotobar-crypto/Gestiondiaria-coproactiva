@@ -1469,7 +1469,7 @@ export default function Contabilidad() {
       <header className="encabezado contabilidad-encabezado modulo-cabecera">
         <div className="contabilidad-cabecera-principal">
           <div>
-            <h1 className="h2">Contabilidad</h1>
+            <span className="modulo-etiqueta-area">Gestión contable / Finanzas</span><h1 className="h2">Contabilidad</h1>
             <p className="chico apagado" style={{ margin: '4px 0 0' }}>
               Asientos, libros y estados financieros por entidad.
             </p>

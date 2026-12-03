@@ -35,3 +35,8 @@
 .agenda-marcacion-lista input,.agenda-marcacion-rapida input{accent-color:#1b7533;width:16px;height:16px}
 .agenda-marcacion-rapida{padding:8px 12px;border-top:1px solid var(--borde-suave,#eee)}
 @media(max-width:760px){.agenda-roles{display:grid}.agenda-contacto-editar-fila{grid-template-columns:1fr}.agenda-contactos-editar{padding:10px}}
+
+.wa-page.modulo-unificado {padding-inline:var(--ca-margen-contenido)}
+.wa-page.modulo-unificado .wa-box,.wa-page.modulo-unificado .wa-detail {padding:var(--relleno-tarjeta,var(--esp-4))}
+.wa-page.modulo-unificado :is(input,select,textarea) {border-radius:var(--radio-control)}
+@media(max-width:899px){.wa-page.modulo-unificado {padding-inline:var(--esp-4)}}

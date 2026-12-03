@@ -141,7 +141,7 @@ export default function Plantillas() {
 
         <div className="plantillas-cabecera-principal">
           <div>
-            <h1 className="h3">Plantillas</h1>
+            <span className="modulo-etiqueta-area">Operaciones de comunidades</span><h1 className="h3">Plantillas</h1>
             <p className="chico apagado">
               Define qué se revisa en cada tipo de levantamiento.
             </p>

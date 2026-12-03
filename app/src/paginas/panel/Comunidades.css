@@ -460,3 +460,8 @@
   .comunidades-pantalla .comunidad-fila-fin{align-self:center}
   .comunidades-pantalla .comunidad-fila-estado{max-width:92px;white-space:normal;text-align:center}
 }
+
+.comunidades-pantalla .comunidades-lista,.comunidades-pantalla .comunidades-kpis {gap:var(--separacion-tarjetas,var(--esp-3))}
+.comunidades-pantalla .comunidades-kpis > div {padding:var(--relleno-tarjeta,var(--esp-4))}
+.comunidades-pantalla .comunidades-kpis strong {font:600 28px/1.2 var(--fuente-display)}
+.comunidades-pantalla .comunidades-kpis span {font:600 var(--t-minimo)/1.35 var(--fuente-cuerpo);text-transform:none;letter-spacing:normal}

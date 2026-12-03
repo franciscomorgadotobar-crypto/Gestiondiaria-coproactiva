@@ -50,7 +50,7 @@
 .bitacora-kpis .urgente::before { background: var(--critico-texto); }
 .bitacora-kpis .atencion::before { background: var(--naranja); }
 .bitacora-kpis .registro::before { background: var(--texto-tenue); }
-.bitacora-kpis .finalizada::before { background: #4e7a55; }
+.bitacora-kpis .finalizada::before { background: var(--ok-texto); }
 
 .bitacora-kpis strong {
   color: var(--texto-titulo);
@@ -689,3 +689,8 @@
   outline:2px solid var(--borde-foco);
   outline-offset:2px;
 }
+
+.bitacora-kpis,.bitacora-lista {gap:var(--separacion-tarjetas,var(--esp-3))}
+.bitacora-kpis > div,.bitacora-card {padding:var(--relleno-tarjeta,var(--esp-4));border-radius:var(--radio-tarjeta)}
+.bitacora-kpis strong {font:600 28px/1.2 var(--fuente-display)}
+.bitacora-kpis span {font:600 var(--t-minimo)/1.35 var(--fuente-cuerpo);text-transform:none;letter-spacing:normal}

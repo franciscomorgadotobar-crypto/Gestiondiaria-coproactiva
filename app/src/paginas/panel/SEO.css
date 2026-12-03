@@ -324,7 +324,7 @@
 
 /* SEO comparte el mismo encabezado de borde a borde que todos los módulos. */
 .pantalla.modulo-unificado.seo-pantalla>.encabezado.seo-cabecera.modulo-cabecera{display:flex;flex-direction:column;align-items:flex-start;gap:0;margin:0;padding:24px var(--ca-margen-contenido);background:var(--ca-blanco);border:0;border-bottom:1px solid var(--ca-borde);border-radius:0;box-shadow:0 1px 1px rgba(35,36,38,.02)}
-.seo-pantalla.modulo-unificado .seo-cabecera h1.h3{font-size:clamp(20px,2.2vw,27px);margin:4px 0}
+.seo-pantalla.modulo-unificado .seo-cabecera h1.h3{font-size:var(--t-titulo);margin:4px 0}
 .seo-pantalla .seo-cabecera p{max-width:630px}
 .seo-pantalla .seo-cabecera-acciones{margin-top:15px;gap:9px;flex-wrap:wrap;width:100%}
 .seo-pantalla .seo-cabecera select{border-radius:var(--ca-radio-control);min-height:44px;padding:10px 15px}

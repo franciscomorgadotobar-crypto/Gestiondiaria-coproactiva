@@ -27,3 +27,9 @@
 .plantillas-correo-cuerpo{white-space:pre-wrap;overflow-wrap:anywhere}
 .plantillas-correo-alerta{font-weight:600;color:var(--critico-texto)}
 @media(max-width:640px){.plantillas-correo-filtros label{width:100%}.plantillas-correo-filtros>span{margin-left:0}.plantillas-correo-item summary{gap:12px}}
+
+.plantillas-correo-lista,.plantillas-correo-grupo {gap:var(--separacion-tarjetas,var(--esp-3))}
+.plantillas-correo-editor,.plantillas-correo-previa,.plantillas-correo-criterios,.plantillas-correo-item summary,.plantillas-correo-detalle {padding:var(--relleno-tarjeta,var(--esp-4))}
+.plantillas-correo-item,.plantillas-correo-previa {border-radius:var(--radio-tarjeta)}
+.plantillas-correo-editor :is(input,select,textarea),.plantillas-correo-filtros :is(input,select) {border-radius:var(--radio-control)}
+@media(max-width:899px){.plantillas-correo-filtros :is(input,select) {min-height:var(--tactil)}}

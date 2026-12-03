@@ -101,3 +101,14 @@
 .documentos-plantilla-acciones{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;margin-top:auto}
 .documentos-plantilla-acciones .boton{flex:1;min-width:120px;text-align:center;justify-content:center}
 @media(max-width:520px){.documentos-plantilla-acciones{flex-direction:column}.documentos-plantilla-acciones .boton{width:100%;box-sizing:border-box}}
+
+.documentos-plantillas,.documentos-layout {gap:var(--esp-4)}
+.documentos-principal {gap:var(--esp-8)}
+.documentos-lateral {padding:var(--esp-6);border-radius:var(--radio-tarjeta)}
+.documentos-kicker {font-size:12px}
+.documentos-plantilla p,.documentos-lateral-item small,.documentos-lateral>p {font-size:var(--t-minimo)}
+@media(max-width:899px){
+ .documentos-plantillas,.documentos-layout {gap:var(--esp-3)}
+ .documentos-principal {gap:var(--esp-6)}
+ .documentos-lateral {padding:var(--esp-4)}
+}

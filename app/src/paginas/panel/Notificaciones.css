@@ -69,3 +69,7 @@
 .notificacion-fila{display:flex;align-items:center;gap:4px;min-width:0}
 .notificacion-fila>.notificacion-item{flex:1;min-width:0;overflow-wrap:anywhere}
 .notificacion-marcar{min-width:44px;min-height:44px;flex:0 0 44px;font-size:19px!important}
+
+.notificaciones-lista {gap:var(--separacion-tarjetas,var(--esp-3))}
+.notificacion-item {padding:var(--relleno-tarjeta,var(--esp-4));border-radius:var(--radio-tarjeta)}
+.notificacion-tipo,.notificacion-nueva {font-size:var(--t-minimo);letter-spacing:normal;text-transform:none}
