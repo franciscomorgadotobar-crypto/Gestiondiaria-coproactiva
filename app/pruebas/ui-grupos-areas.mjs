@@ -118,13 +118,13 @@ try {
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
     await page.getByRole('button',{name:'Mostrar opciones de Operaciones de comunidades'}).click();
     const opciones=page.locator('#home-area-operacion');
-    assert.equal(await opciones.locator(':scope > button').count(),9);
+    assert.equal(await opciones.locator(':scope > button').count(),10);
     assert.equal(await opciones.locator('.seleccion-home__subgrupo').count(),0);
     assert.deepEqual(await opciones.locator(':scope > button > span:first-child').allTextContents(),[
       'Panel de operaciones','Comunidades','Vista Cliente','Bitácora','Mantenciones',
-      'Nuevo levantamiento','Plantillas de levantamiento','Mapa de visitas','Red de proveedores'
+      'Nuevo levantamiento','Plantillas de levantamiento','Mapa de visitas','Agenda','Recepción y atención'
     ]);
-    assert.equal(await opciones.getByRole('button',{name:'Recepción y atención'}).count(),0);
+    assert.equal(await opciones.getByRole('button',{name:'Recepción y atención'}).count(),1);
     assert.equal(await opciones.getByRole('button',{name:'Vista Cliente'}).count(),1);
     await page.getByRole('button',{name:'Mostrar opciones de Comercial'}).click();
     const opcionesComercial=page.locator('#home-area-comercial');

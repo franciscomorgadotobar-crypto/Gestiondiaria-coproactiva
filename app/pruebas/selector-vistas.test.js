@@ -98,14 +98,14 @@ test('Cada área contiene opciones directas sin submenús intermedios',()=>{
   const operaciones=areas.find(g=>g.id==='operacion');
   assert.deepEqual(operaciones.enlaces.map(e=>e.etiqueta),[
     'Panel de operaciones','Comunidades','Vista Cliente','Bitácora','Mantenciones',
-    'Nuevo levantamiento','Plantillas de levantamiento','Mapa de visitas','Red de proveedores'
+    'Nuevo levantamiento','Plantillas de levantamiento','Mapa de visitas','Agenda','Recepción y atención'
   ]);
   const comercial=areas.find(g=>g.id==='comercial');
   assert.deepEqual(comercial.enlaces.map(e=>e.etiqueta),[
     'Leads y prospectos','Arriendos y ventas','SEO y analítica','Plantillas de correo'
   ]);
   assert.ok(areas.every(g=>!('secciones' in g)));
-  assert.ok(!operaciones.enlaces.some(e=>e.ruta==='/whatsapp'));
+  assert.equal(operaciones.enlaces.filter(e=>e.ruta==='/whatsapp').length,1);
   assert.equal(operaciones.enlaces.filter(e=>e.ruta==='/vista-cliente').length,1);
   assert.ok(!comercial.enlaces.some(e=>e.ruta==='/propuestas'));
   assert.equal(new Set(operaciones.enlaces.map(e=>e.ruta)).size,operaciones.enlaces.length);
@@ -116,6 +116,7 @@ test('Cada área contiene opciones directas sin submenús intermedios',()=>{
   assert.equal(areasDisponibles({rol:'terreno',activo:true}).find(g=>g.id==='operacion').enlaces.some(e=>e.ruta==='/vista-cliente'),false);
   const jefatura=areasDisponibles({rol:'jefatura',activo:true}).find(g=>g.id==='operacion');
   assert.ok(!jefatura.enlaces.some(e=>e.ruta==='/proveedores'));
+  assert.ok(!jefatura.enlaces.some(e=>e.ruta==='/whatsapp'));
   const terreno=areasDisponibles({rol:'terreno',activo:true}).find(g=>g.id==='operacion');
   assert.deepEqual(terreno.enlaces.map(e=>e.etiqueta),[
     'Panel de operaciones','Comunidades','Bitácora','Mantenciones','Mapa de visitas'
