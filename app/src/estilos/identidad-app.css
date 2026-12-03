@@ -821,3 +821,7 @@
     text-shadow:0 1px 1px rgba(99,42,15,.25);
   }
 }
+
+/* Marcador de estado común: no depende de glifos distintos entre dispositivos. */
+.indicador-estado{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--texto-tenue);vertical-align:middle}
+.indicador-estado.activo{background:var(--verde-marca)}

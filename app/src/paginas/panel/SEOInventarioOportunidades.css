@@ -11,8 +11,8 @@
 .seo-inventario-explica,.seo-inventario-fuente{font-size:.78rem;line-height:1.5;color:var(--texto-apagado);margin:0}
 .seo-inventario-item{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--borde);padding:13px;border-radius:9px;background:#fff;min-width:0;flex-wrap:wrap}
 .seo-inventario-item-cuerpo{display:flex;align-items:flex-start;gap:11px;min-width:0;flex:1 1 240px}
-.seo-inv-ico{width:30px;height:30px;flex:none;border-radius:8px;background:#fff3e5;color:var(--enlace);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:1.08rem}
-.seo-inv-ico.verde{background:#e6f1e7;color:#39733c}
+.seo-inv-ico{width:30px;height:30px;flex:none;border-radius:8px;background:var(--beige-suave);color:var(--azul-pizarra);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:1.08rem}
+.seo-inv-ico.verde{background:var(--beige-suave);color:var(--azul-pizarra)}
 .seo-inventario-item-cuerpo>div{min-width:0}
 .seo-inventario-chips{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
 .seo-inventario-chips small{font-size:.73rem;color:var(--texto-apagado)}
