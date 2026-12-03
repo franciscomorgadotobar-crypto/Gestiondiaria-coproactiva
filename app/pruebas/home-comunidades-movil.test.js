@@ -25,7 +25,7 @@ test('Barra móvil de Operaciones se limita a tres accesos fijos',()=>{
  assert.match(menu,/enOperacion \? \['inicio', 'comunidades', 'levantamientos'\] : \[\]/);
  assert.doesNotMatch(menu,/preferidos\.filter/);
  assert.match(menu,/\x27notificaciones\x27, etiqueta: \x27Notificaciones\x27, ruta: \x27\/notificaciones\x27/);
- assert.match(menu,/const mostrarMasMovil = mostrarBarraMovil && !enOperacion/);
+ assert.match(menu,/const mostrarMasMovil = esCliente \? menuMasOperacion\.length > 0 : mostrarBarraMovil && !enOperacion && !enConfiguracion/);
 });
 test('Home móvil separa trabajo y herramientas secundarias',()=>{
  assert.match(home,/inicio-accion-principal/);
