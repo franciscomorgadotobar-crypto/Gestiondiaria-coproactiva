@@ -21,6 +21,7 @@ export default function Notificaciones() {
   const [generales, setGenerales] = useState(null);
   const [mantenciones, setMantenciones] = useState(null);
   const [error, setError] = useState(null);
+  const [guardando,setGuardando]=useState(false);
 
   async function cargar() {
     if (!perfil?.id) return;
@@ -48,19 +49,26 @@ export default function Notificaciones() {
     if (!perfil?.id) return;
     cargar();
     const intervalo=window.setInterval(cargar,60000);
-    return ()=>window.clearInterval(intervalo);
+    window.addEventListener('coproactiva:notificaciones-cambio',cargar);
+    return ()=>{window.clearInterval(intervalo);window.removeEventListener('coproactiva:notificaciones-cambio',cargar);};
   }, [perfil?.id]);
 
-  async function marcarLeida(tabla, id) {
-    await supabase.from(tabla)
-      .update({ leida: true, leida_en: new Date().toISOString() })
-      .eq('id', id);
-    if (tabla === 'notificaciones') {
-      setGenerales(xs => (xs ?? []).map(x => x.id === id ? { ...x, leida: true } : x));
-    } else {
-      setMantenciones(xs => (xs ?? []).map(x => x.id === id ? { ...x, leida: true } : x));
-    }
-    window.dispatchEvent(new CustomEvent('coproactiva:notificaciones-cambio'));
+  async function marcarLeida(tabla=null, id=null) {
+    if(!perfil?.id||guardando)return;
+    setGuardando(true);setError(null);
+    try {
+      const tablas=tabla?[tabla]:['notificaciones','notificaciones_mantenimiento'];
+      const resultados=await Promise.all(tablas.map(t=>{
+        let consulta=supabase.from(t).update({leida:true,leida_en:new Date().toISOString()})
+          .eq('destinatario_id',perfil.id).eq('leida',false);
+        if(t==='notificaciones')consulta=consulta.not('tipo','in','(jarvis_resumen,jarvis_correo_sin_asociar)');
+        return id?consulta.eq('id',id):consulta;
+      }));
+      if(resultados.some(r=>r.error))setError('No se pudo guardar toda la lectura. Intenta nuevamente.');
+      await cargar();
+      window.dispatchEvent(new CustomEvent('coproactiva:notificaciones-cambio'));
+    } catch {setError('No se pudo guardar la lectura. Intenta nuevamente.');}
+    finally {setGuardando(false);}
   }
 
   const todas = [
@@ -97,6 +105,7 @@ export default function Notificaciones() {
           </div>
         )}
 
+        <div className="notificaciones-acciones"><button type="button" className="boton boton-texto" disabled={!sinLeer||guardando} onClick={()=>marcarLeida()}>✓ Marcar todas como leídas</button></div>
         <div className="notificaciones-lista">
           {todas.map(n => {
             const urgente = n.tipo === 'bitacora_urgente';
@@ -118,6 +127,7 @@ export default function Notificaciones() {
               </>
             );
 
+            function tarjeta(){
             if (esJarvis) {
               return <Link key={n.tabla+n.id} to="/jarvis"
                 className={'tarjeta notificacion-item'+(!n.leida?' no-leida':'')}
@@ -185,6 +195,8 @@ export default function Notificaciones() {
                 {contenido}
               </button>
             );
+            }
+            return <div key={n.tabla+n.id} className="notificacion-fila">{tarjeta()}{!n.leida&&<button type="button" className="boton boton-texto notificacion-marcar" disabled={guardando} onClick={()=>marcarLeida(n.tabla,n.id)} aria-label={'Marcar como leída: '+n.titulo} title="Marcar como leída">✓</button>}</div>;
           })}
         </div>
       </div>
