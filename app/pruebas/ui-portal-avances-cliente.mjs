@@ -71,7 +71,7 @@ try {
        id:usuarioId,nombre:'QA Coproactiva',rol,activo:true,email:user.email,bottom_nav:[]
      });
      if(path.includes('/rest/v1/comunidades')){
-       return resp(url.searchParams.has('id')?comunidad:[comunidad]);
+       return resp(route.request().headers().accept?.includes('application/vnd.pgrst.object+json')?comunidad:[comunidad]);
      }
      if(path.includes('/rest/v1/estado_avance_materias'))return resp([materia]);
      if(path.includes('/rpc/')){
@@ -103,7 +103,12 @@ try {
      await page.getByRole('link',{name:'Abrir portal como cliente'}).click();
      await page.waitForURL(u=>u.pathname==='/vista-cliente/portal');
    }
-   await page.getByRole('heading',{name:'Estado de avances y compromisos - Reserva Santa Clara'}).waitFor({timeout:25000});
+   try{
+     await page.getByRole('heading',{name:'Estado de avances y compromisos - Reserva Santa Clara'}).waitFor({timeout:15000});
+   }catch(e){
+     console.error('Portal QA',rol,ancho,page.url(),JSON.stringify(llamadas),JSON.stringify(errores),await page.locator('body').innerText());
+     throw e;
+   }
    assert.equal(await page.getByText('Estado de avance de la puesta en marcha').count(),0);
    assert.equal(await page.getByRole('button',{name:'Editar materia: Designación del primer administrador'}).count(),0);
    assert.ok(llamadas.some(x=>x.endsWith('_levantamientos')));
