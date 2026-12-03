@@ -138,7 +138,7 @@ export default function VistaCliente() {
         </select>
       </div>
       <div className="vista-cliente-modo" aria-label="Modo lectura">
-        <span aria-hidden="true">◉</span> Portal real · Solo lectura
+        <span className="indicador-estado activo" aria-hidden="true"/> Portal real · Solo lectura
       </div>
     </section>
 

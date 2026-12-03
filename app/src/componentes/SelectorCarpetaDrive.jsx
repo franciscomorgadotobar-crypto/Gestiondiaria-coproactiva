@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import {supabase} from '../lib/supabase';
+import Icono from './Icono';
 import './SelectorCarpetaDrive.css';
 
 const KEY='coproactiva-correo-drive-ultima-carpeta-v1';
@@ -84,7 +85,7 @@ export default function SelectorCarpetaDrive({usuarioId,seleccionActual,document
    {ocupado?<p className="micro apagado">Cargando carpetas...</p>:
     <div className="selector-drive-lista">
      {carpetas.map(c=><button key={c.id} className="selector-drive-item" type="button"
-       onClick={()=>consultar(c.id,[...pila,actual])}><span aria-hidden="true">📁</span>{c.name}<span aria-hidden="true">›</span></button>)}
+       onClick={()=>consultar(c.id,[...pila,actual])}><span aria-hidden="true"><Icono nombre="carpeta" size={18}/></span>{c.name}<span aria-hidden="true">›</span></button>)}
      {!carpetas.length&&<p className="micro apagado">Esta carpeta no contiene subcarpetas.</p>}
     </div>}
    {creando&&<div className="selector-drive-nueva">

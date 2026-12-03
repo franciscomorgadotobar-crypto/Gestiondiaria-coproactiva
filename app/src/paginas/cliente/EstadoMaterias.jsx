@@ -1,6 +1,7 @@
 import {Fragment,useEffect,useState} from 'react';
 import {supabase} from '../../lib/supabase';
 import {descargarDeDrive,sePuedeVer,verEnDrive} from '../../lib/drive';
+import Icono from '../../componentes/Icono';
 import './EstadoMaterias.css';
 
 export const ESTADOS_MATERIAS={
@@ -263,7 +264,7 @@ export default function EstadoMaterias({comunidadId,nombreComunidad='',administr
               <td>{administrador
                 ?<button type="button" className="estado-materias__materia" onClick={()=>abrir(item)}
                     aria-label={'Editar materia: '+item.materia}>
-                  {item.materia}<span className="estado-materias__lapiz" aria-hidden="true">✎</span>
+                  {item.materia}<span className="estado-materias__lapiz" aria-hidden="true"><Icono nombre="editar" size={16}/></span>
                 </button>
                 :<span>{item.materia}</span>}</td>
               <td><EtiquetaAvance valor={item.avance}/></td>
@@ -286,7 +287,7 @@ export default function EstadoMaterias({comunidadId,nombreComunidad='',administr
             <div className="estado-materias__movil-materia">
               {administrador?<button type="button" className="estado-materias__materia"
                 aria-label={'Editar materia: '+item.materia} onClick={()=>abrir(item)}>
-                  {item.materia}<span className="estado-materias__lapiz" aria-hidden="true">✎</span>
+                  {item.materia}<span className="estado-materias__lapiz" aria-hidden="true"><Icono nombre="editar" size={16}/></span>
                 </button>:<strong>{item.materia}</strong>}
             </div>
             <EtiquetaAvance valor={item.avance}/>

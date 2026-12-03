@@ -13,6 +13,7 @@ import { leerAutomaticas, guardarAutomaticas } from '../lib/conocimientos';
 import { usePestanaHistorial } from '../lib/pestanasHistorial';
 import IconoNavegacion, { iconoRutaCoproactiva } from './IconoNavegacion';
 import Campana from './Campana';
+import Icono from './Icono';
 
 const ESTADOS_MENU = ['cerrado', 'mas'];
 
@@ -723,7 +724,7 @@ export default function PanelEscritorio({ children, anchoCompleto = false, vista
                 </span>
               )}
               {vistaCliente
-                ? <span className="vista-cliente-campana" title="Las notificaciones personales se consultan en la sesión del cliente" aria-label="Notificaciones personales disponibles solo en la cuenta cliente">🔔</span>
+                ? <span className="vista-cliente-campana" title="Las notificaciones personales se consultan en la sesión del cliente" aria-label="Notificaciones personales disponibles solo en la cuenta cliente"><Icono nombre="campana" size={20}/></span>
                 : <Campana miId={perfil?.id} />}
               {esCliente && !vistaCliente && (
                 <button type="button" className="barra-area-salir-cliente"

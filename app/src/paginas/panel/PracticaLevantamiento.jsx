@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTutoriales } from '../../lib/tutorialesContexto';
+import Icono from '../../componentes/Icono';
 
 const preguntas = [
   'Iluminación perimetral y de acceso',
@@ -132,10 +133,10 @@ export default function PracticaLevantamiento() {
                 <p className="micro exige-foto">Este punto exige al menos una fotografía</p>
                 <div className="fotos-punto" data-tutorial="practica-evidencia">
                   <button type="button" className="agregar-foto" onClick={() => {}}>
-                    <span>＋</span>Cámara
+                    <Icono nombre="mas" size={20}/>Cámara
                   </button>
                   <button type="button" className="agregar-foto" onClick={() => {}}>
-                    <span>＋</span>Galería
+                    <Icono nombre="mas" size={20}/>Galería
                   </button>
                 </div>
               </article>
