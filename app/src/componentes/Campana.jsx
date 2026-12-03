@@ -213,7 +213,7 @@ export default function Campana({ miId }) {
     </section>,document.body)}
   </div>
   {puedeWhatsApp&&<div className="campana-contenedor campana-wa-contenedor">
-    <button type="button" className="campana campana-wa" title="WhatsApp · conversaciones pendientes" aria-label={pendientesWA===null?'Abrir WhatsApp':pendientesWA+' conversaciones pendientes de WhatsApp'} onClick={()=>{setAbierta(false);navegar('/whatsapp?estado=derivada');}}>
+    <button type="button" className="campana campana-wa" title="WhatsApp · conversaciones pendientes" aria-label={pendientesWA===null?'Abrir WhatsApp':pendientesWA+' conversaciones pendientes de WhatsApp'} onClick={()=>{setAbierta(false);navegar('/whatsapp');}}>
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.8 11.7a8.8 8.8 0 0 1-13 7.8L3 21l1.5-4.7A8.8 8.8 0 1 1 20.8 11.7Z"/><path d="M9 7.5c-.7-.5-1.5.2-1.5 1.3 0 2.7 4 6.7 6.7 6.7 1.1 0 1.9-.8 1.3-1.5l-1.7-1.2-.9.8a8.3 8.3 0 0 1-3-3l.8-.9Z"/></svg>
       {pendientesWA>0&&<span className="globo wa-globo">{pendientesWA>99?'99+':pendientesWA}</span>}
     </button>
