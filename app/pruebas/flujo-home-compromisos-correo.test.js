@@ -90,3 +90,20 @@ test('Plantillas mantienen variables sin inventar datos y exigen quitar instrucc
  assert.doesNotMatch(sender,/const CCO\s*=|\[Copia CRM\]/);
  assert.doesNotMatch(sender,/const saludo=prospecto\.nombre_contacto/);
 });
+
+import {fechaEnvioPropuesta,rellenarVariablesCorreo} from '../src/lib/plantillasCorreo.js';
+test('Fecha de propuesta real y variables manuales sin inventar datos',()=>{
+ const enviados=[
+  {estado:'enviado',asunto:'Propuesta comercial | Comunidad QA',enviado_en:'2026-11-28T14:00:00Z'},
+  {estado:'enviado',asunto:'Seguimiento de propuesta',enviado_en:'2026-12-02T14:00:00Z'},
+  {estado:'recibido',asunto:'Propuesta comercial',enviado_en:'2026-12-03T14:00:00Z'},
+  {estado:'fallido',asunto:'Propuesta comercial',enviado_en:'2026-12-03T14:00:00Z'}
+ ];
+ const fecha=fechaEnvioPropuesta(enviados);
+ assert.equal(fecha,'28 de noviembre de 2026');
+ assert.equal(fechaEnvioPropuesta(enviados.slice(1)),'');
+ assert.equal(completarCorreo('Enviamos el {{fecha_envio}}',{},'QA',{fecha_envio:fecha}),'Enviamos el '+fecha);
+ assert.equal(completarCorreo('{{fecha_envio}} {{fecha}}',{},'QA'),'{{fecha_envio}} {{fecha}}');
+ assert.equal(rellenarVariablesCorreo('Fecha {{ fecha_envio }} y {{hora}}',{fecha_envio:'28 de noviembre'}),'Fecha 28 de noviembre y {{hora}}');
+ assert.equal(completarCorreo('{{telefono}} {{cargo}}',{telefono:'123',cargo_contacto:'Presidente'},'QA'),'123 Presidente');
+});

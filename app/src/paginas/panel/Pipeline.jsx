@@ -8,7 +8,8 @@ import { useVolverGlobal, volverPorJerarquia } from '../../lib/navegacion';
 import Confirmar from '../../componentes/Confirmar';
 import DialogoCampos from '../../componentes/DialogoCampos';
 import { prepararCarpetasDrive, sincronizarCarpetaProspecto } from '../../lib/drive';
-import {completarCorreo,validarBorradorCorreo} from '../../lib/plantillasCorreo';
+import {completarCorreo,validarBorradorCorreo,pendientesCorreo,fechaEnvioPropuesta,rellenarVariablesCorreo} from '../../lib/plantillasCorreo';
+import Icono from '../../componentes/Icono';
 import AdjuntosCorreo from '../../componentes/AdjuntosCorreo';
 import CopiasCorreo from '../../componentes/CopiasCorreo';
 import DocumentosVinculados from '../../componentes/DocumentosVinculados';
@@ -78,11 +79,11 @@ function fechaCL(valor, conHora = false) {
 }
 
 
-function asuntoAutomatico(plantilla, prospecto, nombreRemitente) {
+function asuntoAutomatico(plantilla, prospecto, nombreRemitente, contexto) {
   const cliente=String(prospecto?.nombre_condominio||prospecto?.nombre_contacto||'').trim();
   const asuntoBase=plantilla?.codigo==='04'
     ? 'Presentación Coproactiva y propuesta de reunión'
-    : completarCorreo(plantilla?.asunto||plantilla?.nombre||'Contacto Coproactiva',prospecto,nombreRemitente).trim();
+    : completarCorreo(plantilla?.asunto||plantilla?.nombre||'Contacto Coproactiva',prospecto,nombreRemitente,contexto).trim();
   if (!cliente || asuntoBase.toLocaleLowerCase('es').includes(cliente.toLocaleLowerCase('es'))) return asuntoBase.slice(0,160);
   if (/^Re:/i.test(asuntoBase)) return ('Correo de Coproactiva | '+cliente).slice(0,160);
   return (asuntoBase+' | '+cliente).slice(0,160);
@@ -138,6 +139,8 @@ export default function Pipeline() {
   const [guardadosDriveCorreo,setGuardadosDriveCorreo] = useState({});
   const [firmaCorreo,setFirmaCorreo]=useState(null);
   const [historialCorreos,setHistorialCorreos]=useState([]);
+  const [historialProspectoId,setHistorialProspectoId]=useState(null);
+  const [valoresPendientes,setValoresPendientes]=useState({});
   const [historialCorreosCargando,setHistorialCorreosCargando]=useState(false);
   const [historialCorreosError,setHistorialCorreosError]=useState('');
   const [refrescarHistorial,setRefrescarHistorial]=useState(0);
@@ -397,10 +400,12 @@ export default function Pipeline() {
     const p=plantillasCorreo.find(x=>x.id===id);
     setPlantillaElegida(id);
     setVarianteElegida(variante);
+    setValoresPendientes({});
     if(!p||!correoProspecto)return;
     const cuerpo=variante==='principal'?p.cuerpo:p.variantes?.[Number(variante)]?.cuerpo||p.cuerpo;
-    setAsuntoCorreo(asuntoAutomatico(p,correoProspecto,perfil?.nombre));
-    const texto=completarCorreo(cuerpo,correoProspecto,perfil?.nombre);
+    const contexto={fecha_envio:historialProspectoId===correoProspecto.id?fechaEnvioPropuesta(historialCorreos):''};
+    setAsuntoCorreo(asuntoAutomatico(p,correoProspecto,perfil?.nombre,contexto));
+    const texto=completarCorreo(cuerpo,correoProspecto,perfil?.nombre,contexto);
     setMensajeCorreo(texto);
   }
 
@@ -412,6 +417,8 @@ export default function Pipeline() {
       setHistorialCorreosCargando(false);
       return () => { activo=false; };
     }
+    setHistorialCorreos([]);
+    setHistorialProspectoId(null);
     setHistorialCorreosCargando(true);
     setHistorialCorreosError('');
     const cargarHistorial=async()=>{
@@ -424,6 +431,7 @@ export default function Pipeline() {
         setHistorialCorreosError('No fue posible cargar el historial de correos.');
       }else{
         setHistorialCorreos(data||[]);
+        setHistorialProspectoId(prospectoSeleccionadoId);
         setHistorialCorreosError('');
       }
       setHistorialCorreosCargando(false);
@@ -446,6 +454,7 @@ export default function Pipeline() {
     return ()=>{activa=false;};
   },[perfil?.id,correoProspecto?.id]);
 
+  const pendientesPlantilla=pendientesCorreo(asuntoCorreo,mensajeCorreo);
   const plantillaActual=plantillasCorreo.find(p=>p.id===plantillaElegida);
   const necesitaAdjunto=Boolean(plantillaActual?.adjunto_sugerido?.trim());
   async function copiarBorradorCorreo(){
@@ -744,49 +753,19 @@ export default function Pipeline() {
             </div>
             {!accionSeleccionada && (
               <>
-                <div className="pipeline-ficha-informacion">
-                  <div><span className="etiqueta-campo">Contacto</span><strong>{prospectoSeleccionado.nombre_contacto||'Sin registrar'}</strong></div>
-                  <div><span className="etiqueta-campo">Correo</span><span>{prospectoSeleccionado.email||'Sin registrar'}</span></div>
-                  <div><span className="etiqueta-campo">Teléfono</span><span>{prospectoSeleccionado.telefono||'Sin registrar'}</span></div>
-                  <div><span className="etiqueta-campo">Responsable</span><span>{equipo.find(e=>e.id===prospectoSeleccionado.responsable_id)?.nombre||'Sin asignar'}</span></div>
-
-                </div>
-                {prospectoSeleccionado.observaciones&&<div className="pipeline-ficha-notas">
-                  <strong>Observaciones</strong><p>{prospectoSeleccionado.observaciones}</p>
-                </div>}
-                <GestionesProspecto key={prospectoSeleccionado.id} prospecto={prospectoSeleccionado} disabled={guardando}
-                  onActualizar={data=>setProspectos(xs=>xs.map(p=>p.id===data.id?data:p))}/>
-                <div className="pipeline-ficha-gestionar">
+                <div className="pipeline-ficha-gestionar pipeline-contactar">
                   <h3 className="h4">Gestionar prospecto</h3>
-                  <p className="chico apagado">Elige la acción que necesitas realizar.</p>
-                  <div className="pipeline-ficha-acciones">
-                    <button type="button" className="boton boton-secundario"
-                      onClick={()=>abrirEdicion(prospectoSeleccionado)}>Editar datos</button>
-                    <button type="button" className="boton boton-secundario"
+                  <div className="pipeline-ficha-acciones pipeline-contactar-acciones">
+                    <button type="button" className="boton pipeline-enviar-principal"
                       disabled={!prospectoSeleccionado.email}
                       onClick={()=>comenzarCorreo(prospectoSeleccionado)}>Enviar correo</button>
-                    <Link className="boton boton-secundario"
-                      to={'/documentos?prospecto='+prospectoSeleccionado.id}>Crear documento</Link>
-                    {perfil?.rol==='superadmin'&&<button type="button" className="boton boton-secundario pipeline-eliminar"
-                      disabled={guardando} onClick={()=>setEliminarPendiente(prospectoSeleccionado)}>
-                      Eliminar prospecto
-                    </button>}
                     {enlaceTelefono(prospectoSeleccionado.telefono,true)&&
                       <a className="boton boton-secundario" href={enlaceTelefono(prospectoSeleccionado.telefono,true)}
-                         target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+                        target="_blank" rel="noopener noreferrer"><Icono nombre="whatsapp" size={18}/> WhatsApp</a>}
                     {enlaceTelefono(prospectoSeleccionado.telefono)&&
-                      <a className="boton boton-secundario" href={enlaceTelefono(prospectoSeleccionado.telefono)}>Llamar</a>}
-                    {diagnosticos.has(prospectoSeleccionado.id)
-                      ?<TarjetaDiagnostico diagnostico={diagnosticos.get(prospectoSeleccionado.id)} equipo={equipo}/>
-                      :!['ganado','perdido'].includes(prospectoSeleccionado.etapa) &&
-                        <Link className="boton boton-secundario" to={'/nuevo?prospecto='+prospectoSeleccionado.id}>Iniciar diagnóstico</Link>}
+                      <a className="boton boton-secundario" href={enlaceTelefono(prospectoSeleccionado.telefono)}><Icono nombre="telefono" size={18}/> Llamar</a>}
                   </div>
                 </div>
-                <DocumentosVinculados tipo="prospecto" id={prospectoSeleccionado.id}/>
-                 <div style={{marginTop:12}}>
-                   <button type="button" className="boton boton-secundario" disabled={driveSincronizando||guardando} onClick={()=>sincronizarDriveProspecto(prospectoSeleccionado.id)}>{driveSincronizando?'Sincronizando Drive…':'Sincronizar carpeta comercial'}</button>
-                   {driveResultado?.id===prospectoSeleccionado.id&&<p className="micro apagado" role="status">{driveResultado.carpeta?'Drive / Documentos comerciales / Pipeline comercial / '+driveResultado.etiqueta+' / '+driveResultado.carpeta.name:'La carpeta se creará al guardar una propuesta.'}</p>}
-                 </div>
                 <details className="pipeline-historial-correos" defaultOpen={Boolean(correoDestacado)}>
                   <summary>
                     <strong>Historial de correos</strong>
@@ -835,6 +814,8 @@ export default function Pipeline() {
                     {historialCorreos.length===100&&<p className="micro apagado">Se muestran los 100 registros más recientes.</p>}
                   </div>
                 </details>
+                <GestionesProspecto key={prospectoSeleccionado.id} prospecto={prospectoSeleccionado} disabled={guardando}
+                  onActualizar={data=>setProspectos(xs=>xs.map(p=>p.id===data.id?data:p))}/>
                 <div className="pipeline-ficha-etapa">
                   <label className="campo"><span className="etiqueta-campo">Etapa comercial</span>
                     <select value={prospectoSeleccionado.etapa} disabled={guardando}
@@ -844,6 +825,34 @@ export default function Pipeline() {
                   </label>
                   {prospectoSeleccionado.motivo_perdida&&<p className="micro apagado">
                     Motivo de pérdida: {prospectoSeleccionado.motivo_perdida}</p>}
+                </div>
+                <div className="pipeline-ficha-informacion">
+                  <div><span className="etiqueta-campo">Contacto</span><strong>{prospectoSeleccionado.nombre_contacto||'Sin registrar'}</strong></div>
+                  <div><span className="etiqueta-campo">Correo</span><span>{prospectoSeleccionado.email||'Sin registrar'}</span></div>
+                  <div><span className="etiqueta-campo">Teléfono</span><span>{prospectoSeleccionado.telefono||'Sin registrar'}</span></div>
+                  <div><span className="etiqueta-campo">Responsable</span><span>{equipo.find(e=>e.id===prospectoSeleccionado.responsable_id)?.nombre||'Sin asignar'}</span></div>
+
+                </div>
+                {prospectoSeleccionado.observaciones&&<details className="pipeline-ficha-notas">
+                  <summary><strong>Observaciones</strong></summary><p>{prospectoSeleccionado.observaciones}</p>
+                </details>}
+                <DocumentosVinculados tipo="prospecto" id={prospectoSeleccionado.id}/>
+                 <div style={{marginTop:12}}>
+                   <button type="button" className="boton boton-secundario" disabled={driveSincronizando||guardando} onClick={()=>sincronizarDriveProspecto(prospectoSeleccionado.id)}>{driveSincronizando?'Sincronizando Drive…':'Sincronizar carpeta comercial'}</button>
+                   {driveResultado?.id===prospectoSeleccionado.id&&<p className="micro apagado" role="status">{driveResultado.carpeta?'Drive / Documentos comerciales / Pipeline comercial / '+driveResultado.etiqueta+' / '+driveResultado.carpeta.name:'La carpeta se creará al guardar una propuesta.'}</p>}
+                 </div>
+                <div className="pipeline-ficha-gestionar">
+                  <h3 className="h4">Otras acciones</h3>
+                  <div className="pipeline-ficha-acciones">
+                    <button type="button" className="boton boton-secundario" onClick={()=>abrirEdicion(prospectoSeleccionado)}>Editar datos</button>
+                    <Link className="boton boton-secundario" to={'/documentos?prospecto='+prospectoSeleccionado.id}>Crear documento</Link>
+                    {diagnosticos.has(prospectoSeleccionado.id)
+                      ?<TarjetaDiagnostico diagnostico={diagnosticos.get(prospectoSeleccionado.id)} equipo={equipo}/>
+                      :!['ganado','perdido'].includes(prospectoSeleccionado.etapa) &&
+                        <Link className="boton boton-secundario" to={'/nuevo?prospecto='+prospectoSeleccionado.id}>Iniciar diagnóstico</Link>}
+                  </div>
+                  {perfil?.rol==='superadmin'&&<button type="button" className="boton boton-secundario pipeline-eliminar"
+                      disabled={guardando} onClick={()=>setEliminarPendiente(prospectoSeleccionado)}>Eliminar prospecto</button>}
                 </div>
               </>
             )}
@@ -864,10 +873,11 @@ export default function Pipeline() {
               errores={prepararCopias(ccCorreo,ccoCorreo).errores}/>
             <label className="campo">
               <span className="etiqueta-campo">Plantilla (opcional)</span>
-              <select value={plantillaElegida} onChange={e=>cargarPlantillaCorreo(e.target.value)}>
+              <select value={plantillaElegida} disabled={historialCorreosCargando} onChange={e=>cargarPlantillaCorreo(e.target.value)}>
                 <option value="">Redactar desde cero</option>
                 {plantillasCorreo.map(p=><option key={p.id} value={p.id}>{p.nombre}</option>)}
               </select>
+              {historialCorreosCargando&&<small>Cargando antecedentes del prospecto…</small>}
               <Link to="/plantillas-correo" className="micro">Administrar plantillas de correo</Link>
             </label>
             {plantillaActual&&Array.isArray(plantillaActual.variantes)&&plantillaActual.variantes.length>0&&
@@ -888,6 +898,21 @@ export default function Pipeline() {
                         onChange={e => setMensajeCorreo(e.target.value)} />
             </label>
 
+            {pendientesPlantilla.variables.length>0&&<section className="pipeline-variables-pendientes" aria-label="Datos pendientes de la plantilla">
+              <h3 className="h4">Completar datos de la plantilla</h3>
+              <p className="chico apagado">Los datos que no están registrados requieren confirmación. Puedes completarlos aquí o editar el mensaje.</p>
+              {pendientesPlantilla.variables.map(variable=><label key={variable} className="campo">
+                <span className="etiqueta-campo">{({fecha_envio:'Fecha de envío de la propuesta',fecha:'Fecha',hora:'Hora',modalidad:'Modalidad',disponibilidad:'Disponibilidad'})[variable]||variable.replaceAll('_',' ')}</span>
+                <input value={valoresPendientes[variable]||''} onChange={e=>setValoresPendientes(v=>({...v,[variable]:e.target.value}))}
+                  placeholder={variable==='fecha_envio'?'Ej.: 2 de diciembre de 2026':'Completar dato'}/>
+              </label>)}
+              <button type="button" className="boton boton-secundario" onClick={()=>{
+                setAsuntoCorreo(t=>rellenarVariablesCorreo(t,valoresPendientes));
+                setMensajeCorreo(t=>rellenarVariablesCorreo(t,valoresPendientes));
+                setValoresPendientes({});
+              }}>Aplicar datos al correo</button>
+            </section>}
+            {pendientesPlantilla.instrucciones.length>0&&<p className="chico pipeline-correo-error" role="alert">Revisa las instrucciones entre corchetes y reemplázalas o elimínalas antes de enviar.</p>}
             <div className="pipeline-firma" aria-label="Firma del remitente">
               <strong>Firma de correo</strong>
               {firmaCorreo?.activa===false

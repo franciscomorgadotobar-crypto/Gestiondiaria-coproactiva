@@ -252,3 +252,16 @@
   .pipeline-lista-tabla td:last-child::before{display:none}
   .pipeline-lista-tabla td:last-child button{min-width:126px}
 }
+
+/* Ficha operativa: comunicación y agenda primero, administración al final. */
+.pipeline-ficha .pipeline-contactar {border-top:0;padding-top:0;gap:var(--esp-2)}
+.pipeline-ficha .pipeline-contactar-acciones {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:var(--esp-2)}
+.pipeline-ficha .pipeline-contactar-acciones > :is(a,button) {min-height:var(--tactil);width:100%;min-width:0;gap:6px}
+.pipeline-ficha .pipeline-contactar-acciones .pipeline-enviar-principal {grid-column:1/-1}
+.pipeline-ficha .pipeline-ficha-informacion {gap:var(--esp-2);border-top:1px solid var(--borde-suave);padding-top:var(--esp-3)}
+.pipeline-ficha .pipeline-ficha-informacion > div {gap:3px}
+.pipeline-ficha-notas summary {cursor:pointer;min-height:var(--tactil);display:flex;align-items:center}
+.pipeline-ficha .documentos-relacionados .pipeline-ficha-acciones > button:only-child {grid-column:1/-1;width:100%}
+.pipeline-variables-pendientes {display:grid;gap:var(--esp-2);padding:var(--relleno-tarjeta,var(--esp-4));border:1px solid var(--borde);background:var(--papel);border-radius:var(--radio-tarjeta);min-width:0}
+.pipeline-variables-pendientes h3,.pipeline-variables-pendientes p {margin:0}
+.pipeline-variables-pendientes .boton {min-height:var(--tactil)}
