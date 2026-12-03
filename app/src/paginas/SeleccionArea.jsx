@@ -5,6 +5,7 @@ import {guardarArea} from '../lib/area';
 import {registrarIndiceSelector} from '../lib/historialSelector';
 import {areasDisponibles,enlacesAdministracion} from '../lib/selectorModulos';
 import Campana from '../componentes/Campana';
+import BaseConocimientos from '../componentes/BaseConocimientos';
 import './SeleccionArea.css';
 
 const PRESENTACION={
@@ -107,6 +108,7 @@ export default function SeleccionArea(){
           </div>;
         })}
       </nav>
+      <BaseConocimientos />
       <footer className="seleccion-home__pie">
         <button className="seleccion-home__salir" type="button" onClick={salir}>Cerrar sesión</button>
       </footer>

@@ -29,7 +29,6 @@ import { prepararHistorialSelector, consumirRegresoPendiente, reiniciarHistorial
 
 const Mapa = lazy(() => import('./paginas/panel/Mapa'));
 // Biblioteca legal solo se descarga al ingresar: no recarga el acceso inicial.
-const BaseConocimientos = lazy(() => import('./componentes/BaseConocimientos'));
 const Conocimientos = lazy(() => import('./paginas/panel/Conocimientos'));
 // El portal de cliente arrastra el mismo Leaflet que el mapa interno -de
 // cargarlo aparte, quien va a terreno con el teléfono también lo bajaría,
@@ -323,7 +322,6 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-    {sesion && <Suspense fallback={null}><BaseConocimientos /></Suspense>}
     </>
   );
 }
