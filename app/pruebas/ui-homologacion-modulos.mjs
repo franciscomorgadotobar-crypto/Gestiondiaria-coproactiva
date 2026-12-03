@@ -28,7 +28,7 @@ const areas=[
  {grupo:'Comercial',ruta:'/pipeline',heading:/Pipeline comercial/,slug:'crm'},
  {grupo:'Operaciones',ruta:'/inicio',heading:/Hola/,slug:'operacion'},
  {grupo:'Comercial',ruta:'/propiedades',heading:/Propiedades/,slug:'propiedades'},
- {grupo:'Operaciones',ruta:'/proveedores',heading:/Proveedores/,slug:'proveedores'},
+ {grupo:'Operaciones',ruta:'/proveedores',heading:/^Agenda$/,slug:'proveedores'},
  {grupo:'Operaciones',ruta:'/whatsapp',heading:/WhatsApp/,slug:'whatsapp'},
  {grupo:'Finanzas',ruta:'/contabilidad',heading:/Contabilidad/,slug:'contabilidad'},
  {grupo:'Comercial',ruta:'/seo',heading:/SEO y Analítica/,slug:'seo'},
