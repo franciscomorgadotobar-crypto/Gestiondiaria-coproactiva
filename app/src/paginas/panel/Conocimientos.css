@@ -120,7 +120,7 @@
   min-width: 0;
   background: #fffefd;
   border: 1px solid var(--kb-borde);
-  border-radius: 17px;
+  border-radius: 16px;
   overflow: hidden;
   box-shadow: 0 2px 10px rgba(62, 42, 24, .035);
   scroll-margin-top: 24px;
@@ -258,7 +258,7 @@
     padding: 17px 15px 19px;
     background: #fffefd;
   }
-  .conocimientos-cabecera h1 { font-size: 23px; margin-bottom: 9px; }
+  .conocimientos-cabecera h1 { font-size: var(--t-titulo); margin-bottom: var(--esp-2); }
   .conocimientos-cabecera p { font-size: 14px; line-height: 1.48; margin-bottom: 12px; }
   .conocimientos-insignia { padding: 10px 13px; font-size: 12px; }
   .conocimientos-cabecera-acciones{gap:8px}
@@ -268,7 +268,7 @@
     flex-basis:44px;width:44px;height:44px;
   }
 
-  .conocimientos-cuerpo { padding: 13px 12px 26px; }
+  .conocimientos-cuerpo { padding: var(--esp-3) var(--esp-4) var(--esp-6); }
   .conocimientos-filtros-escritorio { display: none; }
   .conocimientos-tarjetas { gap: 11px; }
   .conocimientos-tarjeta { border-radius: 16px; scroll-margin-top: 14px; }
@@ -369,3 +369,8 @@
   .conocimientos-definiciones > div { padding:9px 10px; }
   .conocimientos-fundamento { margin-left:0; }
 }
+
+.conocimientos-cabecera h1 {font-size:var(--t-titulo)}
+.conocimientos-tarjeta-resumen {padding:var(--esp-6)}
+.conocimientos-tarjetas {gap:var(--esp-4)}
+@media(max-width:899px){.conocimientos-cabecera {padding-inline:var(--esp-4)}.conocimientos-tarjeta-resumen {padding:var(--esp-4)}.conocimientos-tarjetas {gap:var(--esp-3)}}

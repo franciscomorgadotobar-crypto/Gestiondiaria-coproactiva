@@ -293,3 +293,9 @@
     padding: 0 9px;
   }
 }
+
+.plantillas-grid {gap:var(--separacion-tarjetas,var(--esp-3))}
+.plantilla-card {border-radius:var(--radio-tarjeta)}
+.plantilla-card-meta,.plantilla-card-contenido,.plantilla-card-footer {padding:var(--relleno-tarjeta,var(--esp-4))}
+.plantilla-card-origen {font:600 var(--t-minimo)/1.35 var(--fuente-cuerpo);letter-spacing:normal;text-transform:none}
+@media(max-width:899px){.plantilla-card-acciones .boton,.plantilla-card-eliminar {min-height:var(--tactil)}}

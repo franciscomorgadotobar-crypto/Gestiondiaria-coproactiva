@@ -113,6 +113,15 @@
   --t-chico: 14px;
   --t-minimo: 13px;
 
+  /* Escala de espaciado del contrato de diseño. */
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-6: 24px;
+  --esp-8: 32px;
+  --esp-12: 48px;
+
   /* Radios base. Dentro de los módulos, identidad-app.css fija 8 en botones y
    * campos y 16 en tarjetas; redondo solo en etiquetas. */
   --radio-control: 7px;

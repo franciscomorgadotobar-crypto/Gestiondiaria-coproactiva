@@ -21,7 +21,7 @@
   --ca-radio-control: 8px;
   --ca-transition: 160ms ease;
   --ca-margen-contenido: clamp(18px,2.5vw,34px);
-  --ca-margen-contenido-movil: 16px;
+  --ca-margen-contenido-movil: var(--esp-4);
 }
 
 /* La interfaz de trabajo comparte identidad sin rediseñar el Home existente. */
@@ -63,7 +63,7 @@
   color:var(--tinta);
 }
 .modulo-unificado .modulo-cabecera :is(.seleccion-area-etiqueta,.etiqueta-grupo) {
-  font-size:11px;
+  font-size:12px;
   line-height:1.4;
   color:var(--ca-cobre-oscuro);
   letter-spacing:.12em;
@@ -116,7 +116,7 @@
   box-shadow:var(--ca-sombra-hover);
 }
 .modulo-unificado :is(.seo-exec-kpi,.seo-exec-superficie) { min-width:0; }
-.modulo-unificado .ui-panel { padding:18px; }
+.modulo-unificado .ui-panel { padding:var(--esp-6); }
 
 /* Acción primaria (pizarra), secundaria (blanco) y enlace (cobre). */
 .modulo-unificado .boton:not(.boton-texto),
@@ -825,3 +825,38 @@
 /* Marcador de estado común: no depende de glifos distintos entre dispositivos. */
 .indicador-estado{display:inline-block;flex:none;width:8px;height:8px;border-radius:50%;background:var(--texto-tenue);vertical-align:middle}
 .indicador-estado.activo{background:var(--verde-marca)}
+
+/* Geometría común de tarjetas e indicadores, fuera de la navegación. */
+.modulo-unificado {
+  --relleno-tarjeta:var(--esp-6);
+  --separacion-tarjetas:var(--esp-4);
+  --separacion-secciones:var(--esp-8);
+}
+@media(max-width:899px) {
+  .modulo-unificado {
+    --relleno-tarjeta:var(--esp-4);
+    --separacion-tarjetas:var(--esp-3);
+    --separacion-secciones:var(--esp-6);
+  }
+  .modulo-unificado .ui-panel {padding:var(--relleno-tarjeta)}
+}
+.modulo-unificado :is(.pipeline-indicador,.mantenciones-kpis button,.bitacora-kpis > div,.comunidades-kpis > div) {
+  background:var(--tarjeta);
+  border-radius:var(--radio-tarjeta);
+  min-width:0;
+}
+.modulo-unificado :is(.pipeline-indicador .n,.mantenciones-kpis strong,.bitacora-kpis strong,.comunidades-kpis strong) {
+  font:600 28px/1.2 var(--fuente-display);
+  font-variant-numeric:tabular-nums;
+}
+.modulo-unificado :is(.pipeline-indicador .r,.mantenciones-kpis span,.bitacora-kpis span,.comunidades-kpis span) {
+  font:600 var(--t-minimo)/1.35 var(--fuente-cuerpo);
+  text-transform:none;
+  letter-spacing:normal;
+}
+.agenda-acciones-adicionales {position:relative;min-width:0}
+.agenda-acciones-adicionales > summary {list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.agenda-acciones-adicionales > summary::-webkit-details-marker {display:none}
+.agenda-acciones-lista {display:grid;gap:var(--esp-2);padding:var(--esp-3);border:1px solid var(--borde);border-radius:var(--radio-tarjeta);background:var(--tarjeta);margin-top:var(--esp-2)}
+.agenda-acciones-lista .boton {width:100%;white-space:normal}
+

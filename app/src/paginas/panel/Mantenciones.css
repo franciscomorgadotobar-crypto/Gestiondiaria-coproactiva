@@ -390,3 +390,10 @@
     margin-top: 2px;
   }
 }
+
+.mantenciones-kpis,.mantenciones-lista {gap:var(--separacion-tarjetas,var(--esp-3))}
+.mantenciones-kpis button {padding:var(--relleno-tarjeta,var(--esp-4));border-radius:var(--radio-tarjeta)}
+.mantenciones-kpis strong {font:600 28px/1.2 var(--fuente-display)}
+.mantenciones-kpis span {font:600 var(--t-minimo)/1.35 var(--fuente-cuerpo);text-transform:none;letter-spacing:normal}
+.mantenciones-kpis button.activo::after {position:static;display:block;font:600 var(--t-minimo)/1.35 var(--fuente-cuerpo);text-transform:none;letter-spacing:normal}
+.mantencion-global-cabecera,.mantencion-global-datos,.mantencion-global-acciones {padding:var(--relleno-tarjeta,var(--esp-4))}
