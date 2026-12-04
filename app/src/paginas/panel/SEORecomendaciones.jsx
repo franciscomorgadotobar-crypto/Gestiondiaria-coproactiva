@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../lib/supabase';
+import { decisionesParaDiagnosticoSEO } from '../../lib/seoEstadoOportunidades';
 import { propuestaEditorial } from '../../lib/seoOportunidades';
 import './SEORecomendaciones.css';
 
@@ -48,7 +49,7 @@ function construirPropuesta(consultas,auditoria) {
   if(!base || base.error) return base;
   const terms=consultas.map(x=>normal(x.consulta)).join(' ');
   const ambos=terms.includes('edificio') && terms.includes('condominio');
-  if(ambos && /\/servicios\/administracion-de-condominios\/|^\/$/.test(new URL(auditoria.url).pathname)) {
+  if(ambos && !base.acciones?.some(x=>/fuentes oficiales|cobertura territorial|guía informativa/.test(x)) && (base.titulo.cambiar||base.description.cambiar) && /\/servicios\/administracion-de-condominios\/|^\/$/.test(new URL(auditoria.url).pathname)) {
     base.titulo.propuesto='Administración de Edificios y Condominios en Santiago | Coproactiva';
     base.titulo.cambiar=base.titulo.propuesto!==base.titulo.actual;
     base.description.propuesto='Administración de edificios y condominios en Santiago, con cuentas claras, mantenciones, proveedores y seguimiento para tu comunidad. Conoce Coproactiva.';
@@ -157,7 +158,8 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
   }
   async function listar() {
     const r=await servicio('listar');
-    setDecisiones(r.propuestas||[]);
+    if(!Array.isArray(r.propuestas))throw Error('No se pudo verificar el historial de mejoras.');
+    setDecisiones(r.propuestas);setHistorialCargado(true);
     setIntegracionGithub(!!r.integracionGithubHabilitada);
     setPuedePublicar(!!r.puedePublicar);
   }
@@ -166,7 +168,7 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
   useEffect(()=>{
     let active=true;
     const analizar=async()=>{
-      setCargando(true);setError('');setGrupos([]);setPendientes([]);
+      setCargando(true);setHistorialCargado(false);setError('');setGrupos([]);setPendientes([]);
       try {
         // Consultar cada query de forma independiente y agrupar SÓLO si Google
         // atribuye exactamente la misma URL. No inventar relaciones por similitud.
@@ -211,9 +213,8 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
   },[key,invocar]);
 
   const detalle=grupos.find(x=>x.id===seleccion);
-  const ultima=detalle && decisiones.find(p=>p.ruta===detalle.ruta &&
-    ['aprobada','preparada','integrada','publicada','error_preparacion'].includes(p.estado));
-  const previo=detalle && (ultima || decisiones.find(p=>p.ruta===detalle.ruta && p.consulta_principal===detalle.consultas[0]?.consulta));
+  const {exacta:previo,pendienteOtra,historialRelacionado}=decisionesParaDiagnosticoSEO(detalle,decisiones);
+  const [historialCargado,setHistorialCargado]=useState(false);
   function irDetalle(item) {
     setSeleccion(item.id);setModo('');setComentario('');setMensaje('');setResultadoLocal(null);setConfirmacion('');
   }
@@ -231,7 +232,8 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
     };
   }
   async function decidir(accion) {
-    if(!detalle)return;
+    if(!detalle||!historialCargado)return;
+    if(accion==='aprobar'&&(previo||pendienteOtra))return;
     setCargandoDecision(accion);setError('');setMensaje('');setResultadoLocal(null);
     try {
       let out;
@@ -273,7 +275,7 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
     <div className="seo-reco-cabecera">
       <div><span className="seleccion-area-etiqueta">OPORTUNIDADES VERIFICADAS</span>
         <h2>Qué podemos mejorar</h2>
-        <p>Las búsquedas se agrupan cuando Google las relaciona con la misma página. Una página, una decisión.</p>
+        <p>Las búsquedas pueden compartir una página, pero cada diagnóstico conserva su propia intención y su historial de mejoras.</p>
       </div>
       <span className="seo-reco-contador">{cargando?'Evaluando…':n(grupos.length)+' páginas detectadas'}</span>
     </div>
@@ -288,8 +290,7 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
       <p>Sin páginas atribuidas por Search Console y verificación del HTML, no podemos recomendar cambios con fundamento.</p>
     </div>}
     {grupos.map((item,i)=>{
-      const p=item.propuesta,actual=decisiones.find(x=>x.ruta===item.ruta &&
-        ['aprobada','preparada','integrada','publicada','error_preparacion'].includes(x.estado));
+      const p=item.propuesta,actual=decisionesParaDiagnosticoSEO(item,decisiones).exacta;
       return <article className={'seo-reco-card '+(item.id===seleccion?'expandida':'')} key={item.id}>
         <div className="seo-reco-card-header">
           <span className={'seo-reco-estado-prioridad '+(item.prioridad==='Alta'?'alta':'media')}>{item.prioridad||'Revisar'}</span>
@@ -310,7 +311,7 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
             <div className="seo-reco-url"><Icono name="link"/><div><small>Página identificada por Google</small>
               <a href={'https://www.coproactiva.cl'+item.ruta} target="_blank" rel="noopener noreferrer">{item.ruta}</a>
             </div></div>
-            {actual && <p className="seo-reco-estado-texto"><Icono name="check"/>{estadosDisponibles(actual)}</p>}
+            {actual ? <p className="seo-reco-estado-texto"><Icono name="check"/>{estadosDisponibles(actual)}</p>:historialCargado&&<p className="seo-reco-estado-texto">Diagnóstico nuevo · sin decisión para esta búsqueda</p>}
           </>}
         {item.id===seleccion && !item.error && <>
           <div className="seo-reco-diagnostico-grid">
@@ -324,7 +325,11 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
               <p>Revisa el texto actual frente al sugerido. Aprobar prepara un cambio en GitHub; no lo publica automáticamente.</p></div></section>
           </div>
           {p?.error && <p className="seo-reco-alerta">{p.error}</p>}
-          {!editable && <div className="seo-reco-aviso">La revisión no encontró cambios editoriales justificables o faltan campos necesarios. No se permite aprobar una modificación vacía.</div>}
+          {!editable && <div className="seo-reco-aviso">No hay un cambio automático de título o meta descripción justificado. Esto no significa que la búsqueda esté resuelta ni publicada.</div>}
+          {p?.acciones?.length>0&&<section className="seo-reco-aviso"><strong>Próximos pasos para esta búsqueda</strong><ol>{p.acciones.map(a=><li key={a}>{a}</li>)}</ol></section>}
+          {historialRelacionado.length>0&&<section className="seo-reco-aviso"><strong>Historial de la misma página</strong><p>Hay {historialRelacionado.length} mejora(s) publicada(s) en esta URL para otras búsquedas. No equivalen a una mejora publicada para esta consulta.</p><button type="button" className="boton boton-texto" onClick={()=>irVista('seguimiento')}>Consultar historial →</button></section>}
+          {pendienteOtra&&<section className="seo-reco-aviso" role="status"><strong>Otra propuesta en curso para esta página</strong><p>Antes de preparar un nuevo cambio de los mismos metadatos, resuelve la propuesta pendiente para evitar sobrescribirla.</p><button type="button" className="boton boton-texto" onClick={()=>irVista('seguimiento')}>Ver propuesta pendiente →</button></section>}
+          {!historialCargado&&<p className="seo-reco-aviso">Verificando historial de propuestas; las decisiones están deshabilitadas hasta confirmar los antecedentes.</p>}
           {editable && <>
             <div className="seo-reco-propuesta-cabecera"><Icono name="eye"/><div><h4>Vista previa de cambios</h4>
               <p>Contenido recuperado del sitio público, comparado con la propuesta automática.</p></div></div>
@@ -396,7 +401,7 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
             </div>}
 
           </div>}
-          {editable && !yaDecidido && <>
+          {editable && !yaDecidido && !pendienteOtra && historialCargado && <>
             {modo && <div className="seo-reco-pedir-ajuste">
               <label>{modo==='ajustes_solicitados'?'¿Qué debería cambiar de la propuesta?':'Motivo del descarte (opcional)'}
                 <textarea rows={3} placeholder="Escribe tu observación…" value={comentario} onChange={e=>setComentario(e.target.value)} maxLength={1200}/></label>

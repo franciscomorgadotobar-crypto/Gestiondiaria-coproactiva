@@ -69,3 +69,12 @@ test('alertas de Analytics y conexión nunca abren una propuesta editorial',()=>
   assert.equal(destinoOportunidadSEO({clase:'analytics'}),'analytics');
   assert.equal(destinoOportunidadSEO({clase:'conexiones'}),'conexiones');
 });
+
+test('consultas normativas o fuera de cobertura no reciben meta comercial genérica',()=>{
+ const a={status:200,url:'https://www.coproactiva.cl/',titulo:'Administración de condominios',description:'Cuentas claras',h1s:['Coproactiva']};
+ for(const q of ['ley mallas de seguridad chile','actualización de reglamento de copropiedad en antofagasta','listado de administradores de condominios']){
+  const p=propuestaEditorial(q,a);
+  assert.equal(p.titulo.cambiar,false);assert.equal(p.description.cambiar,false);
+  assert.ok(p.acciones.length>=2,q);
+ }
+});

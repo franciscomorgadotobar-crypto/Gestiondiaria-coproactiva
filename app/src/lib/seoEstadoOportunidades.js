@@ -37,3 +37,20 @@ export function clasificarOportunidadesSEO(lista = [], propuestas = null) {
   }
   return {disponibles: true, nuevas, enGestion: gestionadas, coincidencias};
 }
+
+/** La URL identifica la página, no la mejora. El historial de una búsqueda no
+ * puede adjudicarse a otra que posiciona en la misma URL. */
+export function decisionesParaDiagnosticoSEO(detalle, decisiones=[]) {
+  const consultas=(detalle?.consultas||[]).map(x=>normalizarConsultaSEO(x.consulta)).filter(Boolean);
+  const dePagina=detalle?.ruta?decisiones.filter(p=>p.ruta===detalle.ruta):[];
+  const coincide=p=>{
+    const claves=new Set([p.consulta_principal,...(Array.isArray(p.consultas)?p.consultas:[])].map(normalizarConsultaSEO));
+    return consultas.length>0&&consultas.every(q=>claves.has(q));
+  };
+  const estados=new Set([...ESTADOS_GESTIONADOS,'error_preparacion','descartada','ajustes_solicitados']);
+  const ordenadas=dePagina.slice().sort((a,b)=>String(b.creada_en||'').localeCompare(String(a.creada_en||'')));
+  const exacta=ordenadas.find(p=>coincide(p)&&estados.has(p.estado))||null;
+  const pendienteOtra=ordenadas.find(p=>p.id!==exacta?.id&&['aprobada','preparada','integrada','error_preparacion'].includes(p.estado))||null;
+  const historialRelacionado=ordenadas.filter(p=>p.id!==exacta?.id&&p.estado==='publicada');
+  return {exacta,pendienteOtra,historialRelacionado};
+}

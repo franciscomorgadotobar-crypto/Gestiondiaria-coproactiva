@@ -32,7 +32,7 @@ const respuestaPerfil = {
 };
 const resumen = {
   searchConsole:{disponible:true,totales:{clics:64,impresiones:3822,ctr:0.017,posicion:9.1},
-    anterior:{clics:50,impresiones:3000,ctr:0.013,posicion:11.2},tendencia:[],consultas:[],paginas:[],hasta:'2026-10-14'},
+    anterior:{clics:50,impresiones:3000,ctr:0.013,posicion:11.2},tendencia:[],consultas:[{clave:'ley mallas de seguridad chile',impresiones:51,clicks:1,ctr:0.02,posicion:8}],paginas:[],hasta:'2026-10-14'},
   analytics:{disponible:true,totales:{sesiones:68,usuarios:31},
     anterior:{sesiones:50,usuarios:25},eventos:[{clave:'generate_lead',valores:[3,0]}],
     eventosAnteriores:[{clave:'generate_lead',valores:[2,0]}],
@@ -66,14 +66,15 @@ try {
         resumen,
         'business-profile':perfilDisponible?respuestaPerfil:{disponible:false,error:'No conectado'},
         'tag-manager':{version:{conectado:false}},
-        auditoria:{url:'https://www.coproactiva.cl/',status:200,problemas:[],sitemap:{urls:[]}},
+        auditoria:{url:'https://www.coproactiva.cl/',status:200,titulo:'Administración de edificios',description:'Cuentas claras',h1s:['Coproactiva'],problemas:[],sitemap:{urls:[]}},
+        'consulta-paginas':{paginas:[{ruta:'/'}]},
         'ga4-tiempo-real':{disponible:true,usuariosActivos:0,eventos:0}
       };
       return route.fulfill({status:200,contentType:'application/json',
         body:JSON.stringify(respuestas[payload.accion] || {disponible:false})});
     }
     if(url.includes('/functions/v1/seo-propuestas')) return route.fulfill({
-      status:200,contentType:'application/json',body:JSON.stringify({propuestas:[]})
+      status:200,contentType:'application/json',body:JSON.stringify({propuestas:[{id:'seo-qa',ruta:'/',estado:'publicada',consulta_principal:'administracion de edificios',consultas:['administracion de edificios'],titulo_actual:'Anterior',titulo_propuesto:'Administración de edificios',descripcion_actual:'Anterior',descripcion_propuesta:'Cuentas claras'}]})
     });
     return route.fulfill({status:200,contentType:'application/json',body:'[]'});
   });
@@ -129,6 +130,12 @@ try {
 
   await selectorSEO.selectOption('oportunidades');
   await page.waitForURL(url => url.searchParams.get('vista') === 'oportunidades');
+  await page.getByRole('button',{name:'Ver diagnóstico →',exact:true}).click();
+  await page.getByText('Diagnóstico nuevo · sin decisión para esta búsqueda',{exact:true}).waitFor({timeout:12000});
+  await page.getByText('Próximos pasos para esta búsqueda',{exact:true}).waitFor();
+  await page.getByText('Historial de la misma página',{exact:true}).waitFor();
+  assert.equal(await page.getByText('Publicación comprobada en coproactiva.cl',{exact:true}).count(),0);
+  await page.screenshot({path:'artifacts/ui/seo-diagnostico-independiente-390.png'});
   await selectorSEO.selectOption('seguimiento');
   await page.waitForURL(url => url.searchParams.get('vista') === 'seguimiento');
   assert.equal(await page.locator('.seo-barra-inferior').count(),0);

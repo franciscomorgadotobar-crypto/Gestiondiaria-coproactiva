@@ -48,3 +48,23 @@ test('una propuesta aprobada pendiente tampoco se duplica',()=>{
   const d=clasificarOportunidadesSEO(lista,[{...propuestas[0],estado:'aprobada'}]);
   assert.equal(d.coincidencias.length,4);
 });
+
+import {decisionesParaDiagnosticoSEO} from './seoEstadoOportunidades.js';
+test('misma URL no hereda publicación de otra consulta',()=>{
+ const publicada={...propuestas[0],id:'portada',creada_en:'2026-10-12'};
+ for(const consulta of ['administración de edificios y condominios','ley mallas de seguridad chile','actualización de reglamento de copropiedad en antofagasta','listado de administradores de condominios']){
+   const d=decisionesParaDiagnosticoSEO({ruta:'/',consultas:[{consulta}]},[publicada]);
+   assert.equal(d.exacta,null,consulta);assert.equal(d.historialRelacionado[0].id,'portada');
+ }
+ assert.equal(decisionesParaDiagnosticoSEO({ruta:'/',consultas:[{consulta:'Administración de edificios'}]},[publicada]).exacta.id,'portada');
+ assert.equal(decisionesParaDiagnosticoSEO({ruta:'/blog/',consultas:[{consulta:'administracion de edificios'}]},[publicada]).exacta,null);
+});
+test('propuesta pendiente de otra búsqueda bloquea edición concurrente, no marca como publicada',()=>{
+ const p={...propuestas[0],id:'pendiente',estado:'preparada'};
+ const d=decisionesParaDiagnosticoSEO({ruta:'/',consultas:[{consulta:'ley mallas de seguridad chile'}]},[p]);
+ assert.equal(d.exacta,null);assert.equal(d.pendienteOtra.id,'pendiente');
+});
+test('grupo parcialmente cubierto no hereda publicación',()=>{
+ const d=decisionesParaDiagnosticoSEO({ruta:'/',consultas:[{consulta:'administracion de edificios'},{consulta:'otra búsqueda'}]},propuestas);
+ assert.equal(d.exacta,null);
+});
