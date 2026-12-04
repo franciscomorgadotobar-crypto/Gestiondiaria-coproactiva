@@ -98,7 +98,10 @@
   .seleccion-home__tarjeta{min-height:0;padding:12px 14px}
 }
 @media(max-width:650px){
-  .seleccion-home__barra{min-height:68px;padding:11px 16px;gap:8px}
+  .seleccion-home__barra{position:relative;min-height:68px;padding:11px 16px;gap:8px}
+  /* En móvil, anclar al encabezado completo, no al botón estrecho de ajustes. */
+  .seleccion-home__administracion{position:static}
+  .seleccion-home__ajustes-opciones{right:16px;top:calc(100% + 8px);width:min(270px,calc(100% - 32px));max-height:calc(100dvh - 100px);overflow-y:auto}
   .seleccion-home__marca{width:clamp(118px,30vw,150px)}
   .seleccion-home__barra-separador,.seleccion-home__barra-titulo{display:none}
   .seleccion-home__barra-acciones{gap:7px}

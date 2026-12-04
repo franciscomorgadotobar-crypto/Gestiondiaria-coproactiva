@@ -82,6 +82,25 @@ try {
       await whatsapp.waitFor({timeout:10000});
       assert.equal(await whatsapp.count(),1,'Un acceso WhatsApp separado');
       await whatsapp.locator('.wa-globo').getByText('3',{exact:true}).waitFor();
+      if(ruta==='/'){
+        const ajustes=page.getByRole('button',{name:'Administración y ajustes',exact:true});
+        const menu=page.locator('#home-administracion');
+        await ajustes.click();await menu.waitFor();
+        const m=await menu.evaluate(el=>{
+          const r=el.getBoundingClientRect(),buttons=[...el.querySelectorAll('button')].map(b=>{const x=b.getBoundingClientRect();return {left:x.left,right:x.right,height:x.height};});
+          return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,buttons};
+        });
+        assert.ok(m.left>=12&&m.right<=m.width-12,'Ajustes sale del viewport '+ancho+': '+JSON.stringify(m));
+        assert.ok(m.top>=0&&m.bottom<=m.height,'Ajustes recortado verticalmente '+ancho);
+        assert.ok(m.scrollWidth<=m.width+1,'Ajustes provoca scroll horizontal '+ancho);
+        assert.ok(m.buttons.length>=4&&m.buttons.every(b=>b.left>=m.left&&b.right<=m.right&&b.height>=44),'Opciones recortadas o no táctiles '+ancho);
+        await page.screenshot({path:'artifacts/ui/campana-global/ajustes-'+ancho+'.png'});
+        await page.keyboard.press('Escape');await menu.waitFor({state:'hidden'});
+        assert.equal(await ajustes.getAttribute('aria-expanded'),'false');
+        await ajustes.click();await menu.waitFor();
+        await boton.click();await menu.waitFor({state:'hidden'});
+        await page.keyboard.press('Escape');
+      }
       await boton.click();
       const popup=page.locator('.campana-panel:visible');
       await popup.waitFor({timeout:5000});
