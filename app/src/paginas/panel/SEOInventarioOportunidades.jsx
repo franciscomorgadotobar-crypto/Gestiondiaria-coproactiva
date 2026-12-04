@@ -81,7 +81,7 @@ export default function SEOInventarioOportunidades({
           <div>
             <div className="seo-inventario-chips">
               <small>{item.prioridad||'Revisar'} ·</small>
-              <small>{ETIQUETAS[item.clase]||item.tipo||'Análisis SEO'}</small>
+              <small>{ETIQUETAS[item.clase]||item.tipo||'Análisis SEO'}{item.revisionHistorica?' · Revisión de señal anterior':''}</small>
             </div>
             <h3>{item.titulo}</h3>
             <p>{item.clase==='consulta'

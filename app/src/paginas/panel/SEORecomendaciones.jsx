@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../../lib/supabase';
 import { propuestaEditorial } from '../../lib/seoOportunidades';
+import { buscarDecisionSEO } from '../../lib/seoEstadoOportunidades';
 import './SEORecomendaciones.css';
 
 const n = v => Number(v ?? 0).toLocaleString('es-CL', { maximumFractionDigits: 0 });
@@ -128,7 +129,7 @@ function estadosDisponibles(actual) {
     error_preparacion:'Aprobación guardada · error al preparar PR'
   }[actual.estado]||actual.estado;
 }
-export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaPrioritaria}) {
+export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaPrioritaria, revisionAnalisis=0, onHistorialActualizado}) {
   const [grupos,setGrupos]=useState([]);
   const [pendientes,setPendientes]=useState([]);
   const [cargando,setCargando]=useState(false);
@@ -143,7 +144,8 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
   const [confirmacion,setConfirmacion]=useState('');
   const [integracionGithub,setIntegracionGithub]=useState(false);
   const [puedePublicar,setPuedePublicar]=useState(false);
-  const cache=useRef(new Map());
+  const [historialListo,setHistorialListo]=useState(false);
+  const [reintento,setReintento]=useState(0);
 
   async function servicio(accion,payload={}) {
     const {data,error:fnError}=await supabase.functions.invoke('seo-propuestas',{body:{accion,...payload}});
@@ -157,12 +159,14 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
   }
   async function listar() {
     const r=await servicio('listar');
-    setDecisiones(r.propuestas||[]);
+    if(!Array.isArray(r.propuestas))throw Error('Historial SEO no disponible.');
+    setDecisiones(r.propuestas);
+    setHistorialListo(true);
     setIntegracionGithub(!!r.integracionGithubHabilitada);
     setPuedePublicar(!!r.puedePublicar);
   }
   const consultas=useMemo(()=>lista.filter(x=>x.clase==='consulta').slice(0,12),[lista]);
-  const key=consultas.map(x=>x.id).join('|')+'|'+dias+'|'+(consultaPrioritaria||'');
+  const key=JSON.stringify(consultas.map(x=>[x.id,x.metricas]))+'|'+dias+'|'+(consultaPrioritaria||'');
   useEffect(()=>{
     let active=true;
     const analizar=async()=>{
@@ -171,14 +175,9 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
         // Consultar cada query de forma independiente y agrupar SÓLO si Google
         // atribuye exactamente la misma URL. No inventar relaciones por similitud.
         const resoluciones=await Promise.all(consultas.map(async(item)=>{
-          const ckey='q|'+dias+'|'+item.consulta;
           try {
-            let page=cache.current.get(ckey);
-            if(page===undefined){
-              const response=await invocar('consulta-paginas',{consulta:item.consulta,dias});
-              page=response?.paginas?.[0]?.ruta||null;
-              cache.current.set(ckey,page);
-            }
+            const response=await invocar('consulta-paginas',{consulta:item.consulta,dias});
+            const page=response?.paginas?.[0]?.ruta||null;
             return {item,ruta:page};
           } catch(error) {
             return {item,ruta:null,error:error.message||'Error consultando Google.'};
@@ -192,10 +191,9 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
           byPath.get(r.ruta).push(r.item);
         }
         const final=await Promise.all([...byPath.entries()].map(async([ruta,items])=>{
-          const ckey='a|'+ruta;
-          let audit=cache.current.get(ckey);
+          let audit;
           try {
-            if(!audit){audit=await invocar('auditoria',{ruta});cache.current.set(ckey,audit);}
+            audit=await invocar('auditoria',{ruta});
           }catch(err){return {id:ruta,ruta,titulo:items.map(x=>x.consulta).join(', '),
             error:err.message||'No se pudo revisar la página.'};}
           return calcularGrupo(items,ruta,audit);
@@ -206,14 +204,13 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
       finally{if(active)setCargando(false);}
     };
     analizar();
-    listar().catch(err=>{if(active)setError(err.message);});
+    setHistorialListo(false);
+    listar().catch(err=>{if(active){setHistorialListo(false);setError(err.message);}});
     return()=>{active=false;};
-  },[key,invocar]);
+  },[key,invocar,revisionAnalisis,reintento]);
 
   const detalle=grupos.find(x=>x.id===seleccion);
-  const ultima=detalle && decisiones.find(p=>p.ruta===detalle.ruta &&
-    ['aprobada','preparada','integrada','publicada','error_preparacion'].includes(p.estado));
-  const previo=detalle && (ultima || decisiones.find(p=>p.ruta===detalle.ruta && p.consulta_principal===detalle.consultas[0]?.consulta));
+  const previo=historialListo ? buscarDecisionSEO(detalle,decisiones) : null;
   function irDetalle(item) {
     setSeleccion(item.id);setModo('');setComentario('');setMensaje('');setResultadoLocal(null);setConfirmacion('');
   }
@@ -231,7 +228,7 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
     };
   }
   async function decidir(accion) {
-    if(!detalle)return;
+    if(!detalle||!historialListo)return;
     setCargandoDecision(accion);setError('');setMensaje('');setResultadoLocal(null);
     try {
       let out;
@@ -252,6 +249,7 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
       });
       setModo('');setComentario('');setConfirmacion('');
       await listar();
+      onHistorialActualizado?.();
     }catch(err){
       const texto=err.message||'No se pudo guardar la decisión.';
       setError(texto);
@@ -282,14 +280,15 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
     </div>}
     {error && <div className="seo-aviso seo-aviso-error" role="alert">{error}</div>}
     {mensaje && <div className="seo-aviso seo-aviso-correcto" role="status">{mensaje}</div>}
+    <button type="button" className="boton boton-secundario" disabled={cargando||!!cargandoDecision} onClick={()=>setReintento(n=>n+1)}>Actualizar diagnóstico</button>
+    {!historialListo&&!cargando&&<p className="seo-reco-aviso" role="status">Historial sin verificar. No se puede aprobar hasta sincronizar las decisiones.</p>}
     {(!cargando && !grupos.length) && <div className="seo-reco-vacio">
       <Icono name="search"/>
       <strong>No se encontraron diagnósticos completos para estas consultas.</strong>
       <p>Sin páginas atribuidas por Search Console y verificación del HTML, no podemos recomendar cambios con fundamento.</p>
     </div>}
     {grupos.map((item,i)=>{
-      const p=item.propuesta,actual=decisiones.find(x=>x.ruta===item.ruta &&
-        ['aprobada','preparada','integrada','publicada','error_preparacion'].includes(x.estado));
+      const p=item.propuesta,actual=historialListo ? buscarDecisionSEO(item,decisiones) : null;
       return <article className={'seo-reco-card '+(item.id===seleccion?'expandida':'')} key={item.id}>
         <div className="seo-reco-card-header">
           <span className={'seo-reco-estado-prioridad '+(item.prioridad==='Alta'?'alta':'media')}>{item.prioridad||'Revisar'}</span>
@@ -396,7 +395,7 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
             </div>}
 
           </div>}
-          {editable && !yaDecidido && <>
+          {editable && !yaDecidido && historialListo && <>
             {modo && <div className="seo-reco-pedir-ajuste">
               <label>{modo==='ajustes_solicitados'?'¿Qué debería cambiar de la propuesta?':'Motivo del descarte (opcional)'}
                 <textarea rows={3} placeholder="Escribe tu observación…" value={comentario} onChange={e=>setComentario(e.target.value)} maxLength={1200}/></label>

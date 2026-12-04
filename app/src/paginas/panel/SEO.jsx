@@ -153,6 +153,7 @@ function SEOInterno() {
   const [auditoriaInicio, setAuditoriaInicio] = useState(null);
   const [accionSeleccionada, setAccionSeleccionada] = useState(null);
   const [propuestasSEO, setPropuestasSEO] = useState(null);
+  const [revisionAnalisisSEO,setRevisionAnalisisSEO]=useState(0);
   const [auditoriasExtras, setAuditoriasExtras] = useState({});
   const [revisionPaginas, setRevisionPaginas] = useState({cargando:false,terminadas:0,error:''});
 
@@ -186,6 +187,7 @@ function SEOInterno() {
   }, []);
 
   const recargar = useCallback(async (manual = false) => {
+    if(manual) { setRevisionAnalisisSEO(n=>n+1); setAuditoriasExtras({}); }
     setCargando(true); setError(''); setAvisoActualizacion(null);
     try {
       const resultados = await Promise.allSettled([
@@ -304,7 +306,7 @@ function SEOInterno() {
     setRevisionPaginas({cargando:false,terminadas:pendientes.length,
       error:fallidas ? fallidas+' páginas no pudieron revisarse. Puedes reintentar.' : ''});
   }
-  const gestionSEO = useMemo(() => clasificarOportunidadesSEO(lista, propuestasSEO),
+  const gestionSEO = useMemo(() => clasificarOportunidadesSEO(lista, propuestasSEO, {resolverPorAccion:true}),
     [lista, propuestasSEO]);
   const consultasParaDiagnostico = useMemo(() => {
     if(accionSeleccionada?.clase === 'consulta') return [accionSeleccionada];
@@ -343,7 +345,7 @@ function SEOInterno() {
   function irVista(vistaNueva, rutaNueva) {
     if (rutaNueva) setRuta(rutaNueva);
     setVista(vistaNueva);
-    if (vistaNueva === 'resumen') void cargarHistorialSEO();
+    if (['resumen','oportunidades','seguimiento'].includes(vistaNueva)) void cargarHistorialSEO();
     requestAnimationFrame(() => {
       if (window.matchMedia('(max-width: 899px)').matches) {
         document.querySelector('.seo-cuerpo')?.scrollIntoView({
@@ -397,7 +399,7 @@ function SEOInterno() {
           className={vista === id ? 'activo' : ''}
           onClick={e => {
             setVista(id);
-            if (id === 'resumen') void cargarHistorialSEO();
+            if (['resumen','oportunidades','seguimiento'].includes(id)) void cargarHistorialSEO();
             e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
           }}>{label}</button>
       )}</nav>
@@ -616,7 +618,8 @@ function SEOInterno() {
           onClick={()=>irVista('oportunidades')}>← Volver a todas las oportunidades</button>
         <SEORecomendaciones lista={consultasParaDiagnostico}
           invocar={invocar} dias={dias} irVista={irVista}
-          consultaPrioritaria={accionSeleccionada?.consulta || null}/>
+          consultaPrioritaria={accionSeleccionada?.consulta || null} revisionAnalisis={revisionAnalisisSEO}
+          onHistorialActualizado={cargarHistorialSEO}/>
       </>}
 
       {vista === 'seguimiento' && <SEOImpacto invocar={invocar} />}

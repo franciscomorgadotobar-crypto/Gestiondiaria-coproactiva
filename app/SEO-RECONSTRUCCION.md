@@ -1,0 +1,9 @@
+# Reconstrucción SEO — Fase 1A (identidad y actualización)
+- Respaldo: backup/seo-antes-reconstruccion-20261204, commit 26d7b70dd2f5579db988e9212a9adeed1eddc388.
+- Cada decisión se vincula por ruta, consulta, título y descripción concretos. Una publicación previa no bloquea otro cambio ni una consulta nueva.
+- Las señales de consultas históricas se pueden volver a diagnosticar. Una señal no equivale a una mejora aprobable.
+- Actualizar diagnóstico vuelve a consultar la relación consulta/URL y HTML; no usa un caché de la sesión. La actualización general descarta auditorías adicionales previas.
+- Si el historial no está disponible, no permitir aprobación. El historial se refresca tras las decisiones.
+- Se conserva el control del servidor que evita cambios de metadatos concurrentes sobre una URL, y el flujo GitHub/Netlify.
+- Sin migraciones ni escritura en producción. Pendiente fase 1B: persistencia de oportunidades detectadas (identidad estable, historial y deduplicación de versiones), paginación completa de decisiones, pruebas de extremo a extremo y despliegue. Fases posteriores: dashboard/navegación, análisis integral, contenidos, publicación ampliada y resultados comerciales.
+- Reversión: revertir el commit de esta fase; la rama de respaldo preserva el estado inicial de develop. No hacer reset destructivo de cambios ajenos.
