@@ -40,6 +40,18 @@ export default function SEOEditorContenido({ideas=[],ideaInicial=null,onIdeaUsad
  setVerHistorial(v=>!v);if(verHistorial)return;
  try{const {data,error}=await supabase.from('seo_contenido_versiones').select('version,estado,datos,creado_en').eq('contenido_id',d.id).order('version',{ascending:false}).limit(50);if(error)throw error;setVersiones(data||[])}catch(e){setError(e.message||'No se pudo consultar historial')}
  }
+ async function publicacion(accion){
+ if(!d?.id)return;
+ let confirmacion='';
+ if(accion==='publicar'){confirmacion=window.prompt('Revisa el PR y escribe PUBLICAR para integrar el artículo en la web pública.');if(confirmacion!=='PUBLICAR')return}
+ setGuardando(true);setError('');setAviso('');
+ try{const {data,error}=await supabase.functions.invoke('seo-contenidos-publicacion',{body:{accion,id:d.id,version:d.version,confirmacion}});
+ if(error){let mensaje=error.message;try{mensaje=(await error.context.json()).error||mensaje}catch{}throw Error(mensaje)}
+ if(data.error)throw Error(data.error);
+ if(data.contenido)setD({...data.contenido,fuentes:data.contenido.fuentes||[],fecha_programada:data.contenido.fecha_programada||''});
+ setAviso(data.aviso||'Estado actualizado.');await cargar();
+ }catch(e){setError(e.message||'No se pudo completar la publicación')}finally{setGuardando(false)}
+ }
  const editable=d&&['borrador','revision'].includes(d.estado);
  return <section className="seo-inventario seo-editor">
  <div className="seo-inventario-cabecera"><div><h2>Gestión editorial</h2><p>Borradores, revisión, versiones y calendario. Ningún borrador se publica automáticamente.</p></div><button type="button" className="boton boton-primario" onClick={()=>abrir(nuevoEditorialSEO())}>Nuevo contenido</button></div>
@@ -71,8 +83,14 @@ export default function SEOEditorContenido({ideas=[],ideaInicial=null,onIdeaUsad
  {editable&&d.id&&<button type="button" className="boton boton-secundario" disabled={guardando} onClick={()=>guardar('revision')}>Enviar a revisión</button>}
  {d.estado==='revision'&&<button type="button" className="boton boton-secundario" disabled={guardando} onClick={()=>guardar('aprobado')}>Aprobar versión revisada</button>}
  {d.estado==='aprobado'&&<button type="button" className="boton boton-secundario" disabled={guardando} onClick={()=>guardar('borrador')}>Reabrir para editar</button>}
+ {['aprobado','preparando','error_preparacion'].includes(d.estado)&&<button type="button" className="boton boton-primario" disabled={guardando} onClick={()=>publicacion('preparar')}>Preparar PR web</button>}
+ {d.estado==='preparado'&&<button type="button" className="boton boton-primario" disabled={guardando} onClick={()=>publicacion('publicar')}>Publicar versión revisada</button>}
+ {['preparado','integrado'].includes(d.estado)&&<button type="button" className="boton boton-secundario" disabled={guardando} onClick={()=>publicacion('verificar')}>Verificar publicación</button>}
+ {d.pr_url&&<a href={d.pr_url} target="_blank" rel="noopener noreferrer">Revisar PR GitHub</a>}
+ {d.estado==='publicado'&&<a href={'https://www.coproactiva.cl/blog/'+d.slug+'/'} target="_blank" rel="noopener noreferrer">Ver artículo publicado</a>}
  {d.id&&<button type="button" className="boton boton-texto" onClick={historial}>Historial de versiones</button>}
  </div>
+ {d.verificacion_detalle&&<p className="micro">{d.verificacion_detalle}</p>}
  <p className="micro">Las fuentes y afirmaciones normativas deben revisarse antes de aprobar. La fecha programada es planificación, no publicación automática.</p>
  </div><VistaPrevia d={d}/></div>
  {verHistorial&&<div><h3>Versiones guardadas</h3>{versiones.map(v=><details className="seo-hallazgo" key={v.version}><summary>v{v.version} · {ESTADOS[v.estado]} · {new Date(v.creado_en).toLocaleString('es-CL')}</summary><h4>{v.datos.titulo}</h4><p>{v.datos.descripcion}</p><pre className="seo-editor-version">{v.datos.cuerpo}</pre></details>)}</div>}
