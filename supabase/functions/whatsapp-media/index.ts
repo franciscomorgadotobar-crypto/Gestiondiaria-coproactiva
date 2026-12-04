@@ -70,7 +70,9 @@ async function archive(db:any,m:any){
  }catch(e){
   const code=e instanceof Error&&/^[a-z0-9_]+$/.test(e.message)?e.message:'descarga_interrumpida';
   const permanent=['sin_referencia','tipo_no_permitido','archivo_grande','tipo_o_tamano_no_permitido'].includes(code);
-  await db.from('whatsapp_media_archivo').upsert({mensaje_id:m.id,estado:permanent?'no_disponible':'error',intentos:attempt,reintentar_en:new Date(Date.now()+Math.min(60,2**attempt)*60000).toISOString(),actualizado_en:new Date().toISOString(),error_codigo:code},{onConflict:'mensaje_id'});
+  const fallo={mensaje_id:m.id,estado:permanent?'no_disponible':'error',intentos:attempt,reintentar_en:new Date(Date.now()+Math.min(60,2**attempt)*60000).toISOString(),actualizado_en:new Date().toISOString(),error_codigo:code};
+  await db.from('whatsapp_media_archivo').upsert(fallo,{onConflict:'mensaje_id',ignoreDuplicates:true});
+  await db.from('whatsapp_media_archivo').update(fallo).eq('mensaje_id',m.id).neq('estado','guardado');
   throw new Error(code);
  }
 }
