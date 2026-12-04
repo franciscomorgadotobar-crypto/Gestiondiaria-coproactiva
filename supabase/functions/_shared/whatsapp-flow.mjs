@@ -46,7 +46,8 @@ export function flow(conversation, incoming, contexts = []) {
   const go = (next,r) => { result.step=next;d.last_prompt=r; return reply(r); };
   const handoff = () => { result.state='derivada'; result.step='humano'; return reply(text(HANDOFF_REPLY)); };
   if (['derivada','atencion_humana','cerrada'].includes(conversation.estado)) return {...result,state:conversation.estado};
-  if (incoming.tipo !== 'texto' && incoming.tipo !== 'interaccion') return reply(text(FILE_REPLY));
+  const mediaRecuperable = ['imagen','documento','audio','video','sticker'].includes(incoming.tipo)&&/^\d{5,30}$/.test(String(incoming.metadatos?.media_id||''));
+  if (incoming.tipo !== 'texto' && incoming.tipo !== 'interaccion') return reply(text(mediaRecuperable?'Recibimos tu archivo para revisión. Continúa con la pregunta anterior.':FILE_REPLY));
   const v = String(incoming.contenido ?? '').trim().slice(0,3500);
   if (!v) return reply(text('Escribe tu respuesta o selecciona una opción.'));
   if (step !== 'inicio' && norm(v) === 'menu') return {...result,step:'motivo',data:{},motive:null,replies:[INITIAL]};

@@ -76,3 +76,10 @@ test('HMAC verifies raw body and rejects modified payload, missing secret or inv
 test('new Gmail sync never writes attachment bytes, MIME source, HTML embeds or storage',()=>{
  const source=readFileSync(new URL('../functions/sincronizar-proveedores-gmail/index.ts',import.meta.url),'utf8');assert.doesNotMatch(source,/\.storage\.from|\.upload\(/);assert.match(source,/const storagePathEml = null/);assert.match(source,/const html = null/);
 });
+
+test('valid media reference is preserved without copying private URLs; bot acknowledges without advancing',()=>{
+ const m=safeMessage({type:'image',image:{id:'1234567890',mime_type:'image/jpeg',url:'https://private.invalid'}});
+ assert.equal(m.metadatos.media_id,'1234567890');assert.equal(m.metadatos.url,undefined);
+ const r=flow({estado:'esperando_usuario',paso_actual:'cot_servicio',motivo:'cotizacion',datos:{}},m);
+ assert.equal(r.step,'cot_servicio');assert.match(r.replies[0].text,/Recibimos tu archivo/);assert.doesNotMatch(r.replies[0].text,/envía los archivos/);
+});
