@@ -15,3 +15,6 @@ Validación: migración ensayada en transacción con rollback, prueba de idempot
 
 ## Fase 2 y primer alcance de fase 3
 Cinco áreas de escritorio, selector móvil agrupado con herramientas y URL histórica conservada. Inventario dinámico sitemap + Search Console (incluye páginas sin métricas), análisis de hasta 100 URLs por ejecución, plan y resultados separados. No afirma que falta de métricas implique falta de indexación. Conserva las APIs y el nombre SEO y Analítica para compatibilidad con accesos existentes.
+
+## Fase 3 - análisis ampliado y gestión
+Nuevas señales de cobertura (consultas relevantes en posición 21-50), comparación de títulos de páginas con canonical propio, hipótesis editoriales a partir del inventario y consultas reales cuando las hay. Estados de gestión separados de las publicaciones verificadas, eventos append-only y acciones en plan de trabajo. Migración 20261204213228 probada en transacción: reapertura, repetición idempotente, rechazo de publicación falsa e identidad inmutable. No equivale todavía a análisis semántico completo ni investigación automatizada de competencia.

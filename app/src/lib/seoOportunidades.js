@@ -116,6 +116,7 @@ export function destinoOportunidadSEO(item) {
     case 'conexiones': return 'conexiones';
     case 'velocidad': return 'velocidad';
     case 'consulta': return 'oportunidades';
+    case 'contenido': case 'local': case 'conversion': return 'oportunidades';
     default: return 'tecnico';
   }
 }

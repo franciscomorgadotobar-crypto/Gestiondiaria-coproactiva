@@ -6,7 +6,7 @@ import './SEOInventarioOportunidades.css';
 
 const n = valor => Number(valor || 0).toLocaleString('es-CL', {maximumFractionDigits:0});
 const ctr = valor => (Number(valor || 0) * 100).toLocaleString('es-CL',{maximumFractionDigits:1})+'%';
-const ETIQUETAS={consulta:'Búsqueda en Google',tecnico:'SEO técnico',analytics:'Medición',conexiones:'Configuración'};
+const ETIQUETAS={consulta:'Búsqueda en Google',tecnico:'SEO técnico',analytics:'Medición',conexiones:'Configuración',contenido:'Contenido',local:'SEO local',conversion:'Conversión'};
 const ESTADOS={
   aprobada:'Aprobada · por preparar',preparada:'Propuesta en revisión',
   integrada:'Integrada · verificar web',publicada:'Publicada · en seguimiento',
@@ -23,6 +23,7 @@ export default function SEOInventarioOportunidades({
   onRevisarPaginas,onAnalizar,onVerSeguimiento,onVerBusquedas
 }) {
   const [filtro,setFiltro]=useState('pendientes');
+  const [tipo,setTipo]=useState('todos');
   const sinHistorial=!gestionSEO?.disponibles;
   const nuevas=useMemo(()=>gestionSEO?.disponibles
     ? (gestionSEO.nuevas||[]).filter(x=>x.prioridad!=='Pendiente')
@@ -75,7 +76,8 @@ export default function SEOInventarioOportunidades({
       el listado de oportunidades nuevas permanecerá oculto hasta sincronizar.
     </div>}
     {!sinHistorial&&filtro==='pendientes'&&<>
-      {nuevas.map(item=><article className="seo-inventario-item" key={item.id}>
+      <label>Tipo de oportunidad <select value={tipo} onChange={e=>setTipo(e.target.value)}><option value="todos">Todas</option><option value="crear">Crear</option><option value="mejorar">Mejorar</option><option value="corregir">Corregir</option></select></label>
+      {nuevas.filter(x=>tipo==='todos'||(x.tipo==='Crear'?'crear':['tecnico','analytics','conexiones','conversion'].includes(x.clase)?'corregir':'mejorar')===tipo).map(item=><article className="seo-inventario-item" key={item.id}>
         <div className="seo-inventario-item-cuerpo">
           <Icono nombre={item.clase==='consulta'?'lupa':'alerta'}/>
           <div>
@@ -109,7 +111,7 @@ export default function SEOInventarioOportunidades({
             <p>{Array.isArray(p.consultas)?p.consultas.length:1} búsquedas relacionadas</p>
           </div>
         </div>
-        <button type="button" onClick={onVerSeguimiento}>Ver seguimiento →</button>
+        <button type="button" onClick={()=>onVerSeguimiento(p)}>{p.estado==='publicada'?'Ver seguimiento':'Ver plan'} →</button>
       </article>)}
       {!gestionadas.length&&<p className="seo-inventario-vacio">Aún no existen mejoras en gestión.</p>}
     </>}
