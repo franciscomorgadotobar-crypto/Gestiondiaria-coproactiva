@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase';
 import { useSesion } from '../../lib/sesion';
 import { useVolverGlobal } from '../../lib/navegacion';
 import { inicioSegunArea } from '../../lib/area';
+import PreferenciasWhatsApp from '../../componentes/PreferenciasWhatsApp';
 import Icono from '../../componentes/Icono';
 import './MiCuenta.css';
 import {leerAutomaticas,guardarAutomaticas} from '../../lib/conocimientos';
@@ -173,6 +174,7 @@ export default function MiCuenta() {
           <label className="campo"><span>Mostrar ¿Sabías que…?</span><input type="checkbox" checked={capsulasActivas} onChange={e=>{setCapsulasActivas(e.target.checked);guardarAutomaticas(usuarioId,e.target.checked);}} /></label>
           <p className="chico apagado">Esta preferencia se guarda en este dispositivo y no desactiva la biblioteca.</p>
         </section>
+        {perfil?.activo&&['admin','superadmin'].includes(perfil.rol)&&<PreferenciasWhatsApp usuarioId={usuarioId}/>}
         {['superadmin','admin','jefatura'].includes(perfil?.rol)&&<EditorFirmaCorreo perfil={perfil}/>}
         <section className="tarjeta mi-cuenta-seccion">
           <div className="mi-cuenta-seccion-cabecera">

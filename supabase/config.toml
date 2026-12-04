@@ -17,3 +17,7 @@ verify_jwt = false
 [functions.whatsapp-media]
 # Auth.getUser + administrador activo, o token interno de cron verificado por hash.
 verify_jwt = false
+
+[functions.whatsapp-push]
+# Auth.getUser y perfil activo o token de cron verificado por hash.
+verify_jwt = false

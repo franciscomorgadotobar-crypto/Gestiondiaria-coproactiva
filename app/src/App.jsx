@@ -22,6 +22,7 @@ import Proveedores from './paginas/panel/Proveedores';
 import SeleccionArea from './paginas/SeleccionArea';
 import PlantillasCorreo from './paginas/panel/PlantillasCorreo';
 import PanelEscritorio from './componentes/PanelEscritorio';
+import WhatsAppAlertas from './componentes/WhatsAppAlertas';
 import AtrasNativoAndroid from './componentes/AtrasNativoAndroid';
 import { guardarArea, limpiarArea } from './lib/area';
 import { consumirAreaEnlaceDirecto, esContinuacionDocumento } from './lib/arranqueHistorialPWA';
@@ -201,7 +202,7 @@ export default function App() {
   }, [cargando]);
 
   return (
-    <>
+    <WhatsAppAlertas>
     <ProtegerHomeFinal />
     <AtrasNativoAndroid />
     <Routes>
@@ -322,7 +323,7 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-    </>
+    </WhatsAppAlertas>
   );
 }
 

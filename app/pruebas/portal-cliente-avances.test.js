@@ -48,7 +48,7 @@ test('El cliente con una única comunidad puede cerrar sesión sin regresar al d
   assert.match(panel,/className="barra-area-salir-cliente"/);
   assert.match(panel,/onClick=\{salir\} aria-label="Cerrar sesión"/);
   assert.match(css,/\.barra-area-movil \.barra-area-salir-cliente/);
-  assert.match(sesion,/salir: \(\) => supabase\.auth\.signOut\(\)/);
+  assert.match(sesion,/salir: async \(\) => \{[\s\S]*?if \(perfil\?\.activo && \['admin', 'superadmin'\]\.includes\(perfil\.rol\)\) \{\s*try \{ await desactivarPush\(\); \} catch \{[^}]*\}\s*\}\s*return supabase\.auth\.signOut\(\);\s*\}/);
   assert.match(app,/if \(!sesion\) return <Navigate to="\/ingreso" replace/);
   assert.doesNotMatch(portal,/onClick=\{salir\}>Salir/);
 });
