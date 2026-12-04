@@ -47,7 +47,7 @@ function WhatsAppInterno({perfil}) {
  },[filter,query,page]);
  useEffect(()=>{const t=setTimeout(load,250);const timer=setInterval(load,10000);return()=>{clearTimeout(t);clearInterval(timer);secuenciaCarga.current++;};},[load]);
  useEffect(()=>{
-   supabase.from('perfiles').select('id,nombre').eq('activo',true).in('rol',['admin','superadmin']).order('nombre').then(r=>{if(r.error)setError(r.error.message);else setAdmins(r.data??[]);});
+   supabase.from('perfiles').select('id,nombre').eq('activo',true).in('rol',['admin','superadmin']).order('nombre').then(r=>{if(r.error)setError(r.error.message);else setAdmins(Array.isArray(r.data)?r.data:[]);});
    supabase.rpc('whatsapp_config_publica').then(r=>{if(r.error)setError(r.error.message);else {setConfig(r.data);setOwner(r.data?.responsable_recepcion??'');setEnabled(Boolean(r.data?.habilitado));}});
  },[]);
  const current=items.find(x=>x.id===selected);

@@ -69,6 +69,7 @@ try {
       if(url.includes('/functions/v1/whatsapp-media'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,url:'https://sin-configurar.supabase.co/qa-photo.png',nombre:'QA.png',mime:'image/png',bytes:68,vence_en:Date.now()+300000})});
       if(url.endsWith('/qa-photo.png'))return route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY0kAAAAASUVORK5CYII=','base64')});
       if(url.includes('/rpc/whatsapp_config_publica'))return route.fulfill({status:200,contentType:'application/json',body:'{"habilitado":true}'});
+      if(url.includes('/rest/v1/perfiles?')&&new URL(url).searchParams.get('select')==='id,nombre')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:userId,nombre:'QA Coproactiva'}])});
       if(url.includes('/rest/v1/perfiles?'))return route.fulfill({
         status:200,contentType:'application/json',
         body:JSON.stringify({id:userId,nombre:'QA Coproactiva',rol:'superadmin',
