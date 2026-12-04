@@ -42,6 +42,7 @@ export default defineConfig({
       },
 
       workbox: {
+        importScripts: ['push-wa.js'],
         // Todo el shell entra al precache, tipografías incluidas: si la primera
         // pantalla en un subterráneo aparece sin fuentes, la app se ve rota.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,ttf,otf,woff2}'],

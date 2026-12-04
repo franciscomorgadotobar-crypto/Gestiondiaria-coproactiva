@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from './supabase';
+import {desactivarPush} from './whatsappPush';
 import { fijarUsuarioArea } from './area';
 
 const Contexto = createContext(null);
@@ -67,7 +68,7 @@ export function ProveedorSesion({ children }) {
     rol: perfil?.rol ?? null,
     esAdmin: perfil?.rol === 'superadmin' || perfil?.rol === 'admin',
     recargarPerfil: () => cargarPerfil(sesion?.user?.id),
-    salir: () => supabase.auth.signOut()
+    salir: async () => {try{await desactivarPush();}catch{}return supabase.auth.signOut();}
   };
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;

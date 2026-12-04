@@ -21,7 +21,7 @@ import { grupoDeRuta, normalizarArea } from './area.js';
  * se abre esa pantalla con el Home detrás (Atrás vuelve al selector). La marca
  * se quita de la URL al arrancar para que una recarga no la repita.
  */
-const ORIGENES_DIRECTOS = new Set(['correo']);
+const ORIGENES_DIRECTOS = new Set(['correo','push']);
 let areaDeEnlace = null;
 
 function esEnlaceDirecto(search) {

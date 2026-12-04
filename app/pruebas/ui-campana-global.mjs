@@ -49,6 +49,7 @@ try {
         status:200,contentType:'application/json',headers,
         body:route.request().method()==='HEAD'?'':JSON.stringify(body)
       });
+      if(ruta.includes('/rpc/whatsapp_no_leidos'))return responder([{conversation_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',total:3}]);
       if(ruta.includes('/auth/v1/user'))return responder(sesion.user);
       if(ruta.includes('/rest/v1/perfiles'))return responder(
         u.searchParams.has('id')
@@ -124,8 +125,8 @@ try {
       }
       if(ruta==='/notificaciones'){
         await whatsapp.click();
-        await page.waitForURL('**/whatsapp?estado=derivada');
-        assert.equal(await page.locator('#wa-filter').inputValue(),'derivada');
+        await page.waitForURL('**/whatsapp');
+        assert.equal(await page.locator('#wa-filter').inputValue(),'todas');
       }
       console.log('Campana '+ruta+' @ '+ancho+'px OK');
     }
