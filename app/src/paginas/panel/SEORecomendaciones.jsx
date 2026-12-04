@@ -271,7 +271,7 @@ export default function SEORecomendaciones({lista,invocar,dias,irVista,consultaP
     <div className="seo-reco-cabecera">
       <div><span className="seleccion-area-etiqueta">OPORTUNIDADES VERIFICADAS</span>
         <h2>Qué podemos mejorar</h2>
-        <p>Las búsquedas se agrupan cuando Google las relaciona con la misma página. Una página, una decisión.</p>
+        <p>Las búsquedas se agrupan cuando Google las relaciona con la misma página. Cada cambio tiene su propia identidad e historial.</p>
       </div>
       <span className="seo-reco-contador">{cargando?'Evaluando…':n(grupos.length)+' páginas detectadas'}</span>
     </div>

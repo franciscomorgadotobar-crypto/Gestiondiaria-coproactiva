@@ -14,6 +14,7 @@ import SEOImpacto from './SEOImpacto';
 import SEORegistroOportunidades from './SEORegistroOportunidades';
 import SEOContenidos from './SEOContenidos';
 import {SEO_AREAS,SEO_HERRAMIENTAS,areaSEO,inventarioSEO,rutasInventarioPendientes} from '../../lib/seoAreas';
+import {oportunidadesIntegrales} from '../../lib/seoMotorIntegral';
 import {prepararHallazgosSEO,guardarHallazgosSEO} from '../../lib/seoRegistroOportunidades';
 import BarraNavegacionSEO from '../../componentes/BarraNavegacionSEO';
 import Icono from '../../componentes/Icono';
@@ -162,6 +163,8 @@ function SEOInterno() {
   const [revisionAnalisisSEO,setRevisionAnalisisSEO]=useState(0);
   const [revisionRegistro,setRevisionRegistro]=useState(0);
   const [estadoGuardado,setEstadoGuardado]=useState('');
+  const [estadosRegistro,setEstadosRegistro]=useState({});
+  const [claveRegistro,setClaveRegistro]=useState(null);
   const [auditoriasExtras, setAuditoriasExtras] = useState({});
   const [revisionPaginas, setRevisionPaginas] = useState({cargando:false,terminadas:0,error:''});
 
@@ -284,6 +287,7 @@ function SEOInterno() {
     });
     return caminos.slice(0, 80);
   }, [sc]);
+  const inventarioWeb=useMemo(()=>inventarioSEO(auditoriaInicio?.sitemap?.urls||[],sc),[auditoriaInicio,sc]);
   const lista = useMemo(() => {
     const portada = auditoriaInicio || (auditoria?.url === sitio+'/' ? auditoria : null);
     const generadas = construirOportunidades(sc, portada, ga);
@@ -291,8 +295,9 @@ function SEOInterno() {
     for (const resultado of Object.values(auditoriasExtras)) {
       generadas.push(...construirOportunidades(null, resultado, null));
     }
+    generadas.push(...oportunidadesIntegrales({sc,inventario:inventarioWeb,auditorias:{...auditoriasExtras,'/':portada},sitemapVerificado:portada?.sitemap?.status===200}));
     return generadas.filter((o,indice,todas)=>todas.findIndex(x=>x.id===o.id)===indice);
-  }, [sc, auditoriaInicio, auditoria, ga, auditoriasExtras]);
+  }, [sc, auditoriaInicio, auditoria, ga, auditoriasExtras,inventarioWeb]);
   const hallazgosPersistentes=useMemo(()=>prepararHallazgosSEO(lista,sc),[lista,sc]);
   useEffect(()=>{
     if(cargando||!hallazgosPersistentes.length)return;
@@ -302,7 +307,6 @@ function SEOInterno() {
     }).catch(e=>{if(activo)setEstadoGuardado('No se pudieron guardar los hallazgos: '+(e.message||'error de conexión'));});
     return()=>{activo=false};
   },[hallazgosPersistentes,cargando,revisionAnalisisSEO]);
-  const inventarioWeb=useMemo(()=>inventarioSEO(auditoriaInicio?.sitemap?.urls||[],sc),[auditoriaInicio,sc]);
   const rutasPendientesSEO=useMemo(()=>rutasInventarioPendientes(inventarioWeb,Object.keys(auditoriasExtras)),[inventarioWeb,auditoriasExtras]);
   const paginasRevisadasSEO = (auditoriaInicio?.status===200 ? 1 : 0) +
     Object.keys(auditoriasExtras).length;
@@ -322,8 +326,24 @@ function SEOInterno() {
     setRevisionPaginas({cargando:false,terminadas:pendientes.length,
       error:fallidas ? fallidas+' páginas no pudieron revisarse. Puedes reintentar.' : ''});
   }
-  const gestionSEO = useMemo(() => clasificarOportunidadesSEO(lista, propuestasSEO, {resolverPorAccion:true}),
-    [lista, propuestasSEO]);
+  useEffect(()=>{
+    let activo=true;
+    const cargar=async()=>{
+      const claves=hallazgosPersistentes.map(h=>h.clave), filas=[];
+      for(let i=0;i<claves.length;i+=100){
+        const {data,error}=await supabase.from('seo_oportunidades').select('clave,estado_gestion').in('clave',claves.slice(i,i+100));
+        if(error)throw error;
+        filas.push(...(data||[]));
+      }
+      if(activo)setEstadosRegistro(Object.fromEntries(filas.map(f=>[f.clave,f.estado_gestion])));
+    };
+    cargar().catch(()=>{if(activo)setEstadosRegistro({})});
+    return()=>{activo=false};
+  },[hallazgosPersistentes,revisionRegistro]);
+  const gestionSEO = useMemo(() => {
+    const visibles=lista.filter(x=>!['planificada','postergada','descartada','resuelta'].includes(estadosRegistro[x.clase==='consulta'?'consulta:'+String(x.consulta||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' '):x.id]));
+    return clasificarOportunidadesSEO(visibles, propuestasSEO, {resolverPorAccion:true});
+  },[lista, propuestasSEO,estadosRegistro]);
   const consultasParaDiagnostico = useMemo(() => {
     if(accionSeleccionada?.clase === 'consulta') return [accionSeleccionada];
     return (gestionSEO.nuevas || []).filter(x=>x.clase === 'consulta');
@@ -337,6 +357,9 @@ function SEOInterno() {
   async function abrirAccion(item) {
     const destino = destinoOportunidadSEO(item);
     setAccionSeleccionada(item);
+    if(['contenido','local','conversion'].includes(item.clase)){
+      setClaveRegistro(item.id);irVista('oportunidades');return;
+    }
     const rutaDetectada = item?.ruta || '/';
     if (destino === 'tecnico') {
       setRuta(rutaDetectada);
@@ -629,9 +652,9 @@ function SEOInterno() {
         paginasRevisadas={paginasRevisadasSEO} paginasPendientes={rutasPendientesSEO.length}
         revisionPaginas={revisionPaginas} onRevisarPaginas={analizarMasPaginas}
         onAnalizar={abrirAccion}
-        onVerSeguimiento={()=>irVista('seguimiento')}
+        onVerSeguimiento={p=>irVista(p.estado==='publicada'?'seguimiento':'plan')}
         onVerBusquedas={()=>irVista('consultas')}/>
-        <SEORegistroOportunidades revision={revisionRegistro} estadoGuardado={estadoGuardado}/></>}
+        <SEORegistroOportunidades revision={revisionRegistro} estadoGuardado={estadoGuardado} claveInicial={claveRegistro} onLimpiarClave={()=>setClaveRegistro(null)} onCambio={()=>setRevisionRegistro(v=>v+1)}/></>}
 
       {vista === 'diagnostico' && <>
         <button type="button" className="boton boton-texto seo-volver-oportunidades"
@@ -642,8 +665,8 @@ function SEOInterno() {
           onHistorialActualizado={cargarHistorialSEO}/>
       </>}
 
-      {vista === 'contenidos' && <SEOContenidos inventario={inventarioWeb} auditorias={{...auditoriasExtras,'/':auditoriaInicio}} pendientes={rutasPendientesSEO.length} cargando={revisionPaginas.cargando} onAnalizarTodo={analizarMasPaginas} onAuditar={r=>{setAccionSeleccionada(null);setAuditoria(r==='/'?auditoriaInicio:auditoriasExtras[r]||null);setInspeccion(null);setVelocidad(null);irVista('tecnico',r)}}/>}
-      {vista === 'plan' && <SEOImpacto invocar={invocar} modo='plan'/>}
+      {vista === 'contenidos' && <SEOContenidos inventario={inventarioWeb} ideas={lista.filter(x=>x.clase==='contenido'&&x.tipo==='Crear')} onIdea={abrirAccion} auditorias={{...auditoriasExtras,'/':auditoriaInicio}} pendientes={rutasPendientesSEO.length} cargando={revisionPaginas.cargando} onAnalizarTodo={analizarMasPaginas} onAuditar={r=>{setAccionSeleccionada(null);setAuditoria(r==='/'?auditoriaInicio:auditoriasExtras[r]||null);setInspeccion(null);setVelocidad(null);irVista('tecnico',r)}}/>}
+      {vista === 'plan' && <><SEORegistroOportunidades soloPlan revision={revisionRegistro} onCambio={()=>setRevisionRegistro(v=>v+1)}/><SEOImpacto invocar={invocar} modo='plan'/></>}
       {vista === 'seguimiento' && <SEOImpacto invocar={invocar} modo='resultados'/>}
 
       {vista === 'business' && <section>

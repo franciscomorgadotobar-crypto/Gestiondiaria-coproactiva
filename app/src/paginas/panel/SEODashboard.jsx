@@ -182,12 +182,12 @@ function Prioridades({gestionSEO,onNavigate,onAnalyze,sc,auditoriaInicio,paginas
             }</small>
           </div>
         </div>
-        <button type="button" className="seo-exec-enlace" onClick={()=>onNavigate('seguimiento')}>
+        <button type="button" className="seo-exec-enlace" onClick={()=>onNavigate(p.estado==='publicada'?'seguimiento':'plan')}>
           {p.estado==='publicada'?'Ver resultados →':'Ver estado →'}
         </button>
       </div>)}
-      {gestionadas.length>1&&<button type="button" className="seo-exec-enlace" onClick={()=>onNavigate('seguimiento')}>
-        Ver las {gestionadas.length} mejoras en gestión →
+      {gestionadas.length>1&&<button type="button" className="seo-exec-enlace" onClick={()=>onNavigate('plan')}>
+        Ver plan de trabajo →
       </button>}
       {!!acciones.length && <h4 className="seo-exec-otras-titulo">Señales pendientes de diagnóstico</h4>}
       {acciones.length ? <div className="seo-exec-acciones">
