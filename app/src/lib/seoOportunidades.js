@@ -79,11 +79,23 @@ export function propuestaEditorial(consulta, auditoria) {
   const actualTitulo = auditoria.titulo || '';
   const actualDescription = auditoria.description || '';
   const q = norm(consulta);
-  const informativa = /^listado\b|registro de administradores|ranking\b|directorio\b/.test(q);
+  const informativa = /\blistado\b|registro de administradores|ranking\b|directorio\b/.test(q);
+  const legal=/\b(ley|reglamento|normativa|mallas|decreto)\b/.test(q);
+  const localFuera=/\b(antofagasta|iquique|arica|calama|copiapo|la serena|coquimbo|valparaiso|vina del mar|rancagua|talca|concepcion|temuco|valdivia|osorno|puerto montt|punta arenas)\b/.test(q);
+  const ruta=String(auditoria.url||'');
+  const articulo=/\/blog(?:[\/-]|$)/i.test(ruta);
+  const comercial=/\b(administracion|administrador(?:es)?|auditoria|primera administracion)\b/.test(q)&&/\b(condominios?|edificios?|comunidades)\b/.test(q);
+  const orientacion=legal||informativa||localFuera||articulo||!comercial;
+  if(orientacion&&!informativa){
+    const motivo=localFuera?'Comprobar si Coproactiva presta el servicio en esa zona antes de crear una página local. No prometer cobertura no acreditada.':legal?'Revisar si existe una guía que responda la pregunta, verificar fuentes oficiales vigentes y enlazarla desde la página identificada.':articulo?'Revisar si el artículo responde a la búsqueda y mejorar sus encabezados, respuesta y enlaces internos, sin sustituir su descripción por una comercial.':'Revisar la intención de búsqueda y el contenido real antes de modificar metadatos.';
+    const acciones=localFuera?['Confirmar cobertura territorial y pertinencia de la consulta.','Si existe cobertura, evaluar una página de servicio específica; si no, conservar el alcance real.']:legal?['Identificar el artículo o guía que responde la consulta.','Contrastar el contenido con fuentes oficiales y actualizar la respuesta si procede.','Revisar enlaces internos y medir la consulta después de cualquier cambio.']:['Contrastar el contenido de la URL con la intención de búsqueda.','Identificar cambios específicos en contenido o enlaces; medir antes y después.'];
+    return {requiereValidacion:true,diagnostico:localFuera?'Búsqueda con intención territorial específica.':legal?'Búsqueda de información normativa o técnica.':'La intención requiere revisión editorial de contenido.',motivo,acciones,titulo:{actual:actualTitulo,propuesto:actualTitulo,cambiar:false},description:{actual:actualDescription,propuesto:actualDescription,cambiar:false},h1:{actual:auditoria.h1s?.[0]||'',propuesto:auditoria.h1s?.[0]||'',cambiar:false}};
+  }
   if (informativa) {
     return {
       requiereValidacion: true, diagnostico: 'Intención de búsqueda posiblemente informativa o comparativa.',
       motivo: 'La persona busca un listado o directorio. Convertir la página comercial de Coproactiva en un supuesto listado podría no satisfacer esa intención. Primero evalúa una guía específica y evita prometer un directorio inexistente.',
+      acciones:['Comprobar si existe una guía sobre cómo buscar y verificar administradores.','Evaluar una guía informativa con enlaces a fuentes oficiales, sin inventar un listado.','Medir clics e impresiones de esta consulta de forma independiente.'],
       titulo: { actual: actualTitulo, propuesto: actualTitulo, cambiar: false },
       description: { actual: actualDescription, propuesto: actualDescription, cambiar: false },
       h1: { actual: auditoria.h1s?.[0] || '', propuesto: auditoria.h1s?.[0] || '', cambiar: false },
@@ -98,6 +110,7 @@ export function propuestaEditorial(consulta, auditoria) {
       ? 'El título actual ya incluye la consulta: no conviene cambiarlo automáticamente.'
       : 'El título actual no incluye la consulta exacta. Confirmar que la página es la URL adecuada antes de editarlo.',
     motivo: 'La revisión combina una señal de Search Console con el texto extraído de la página real. La redacción busca aclarar el servicio y presentar una llamada a la acción. Una mejora de CTR no está garantizada; mide el resultado después de publicar.',
+    acciones:['Verificar que la página cubra el servicio buscado y que la oferta sea clara.','Si los metadatos ya son adecuados, revisar contenido, llamadas a la acción y enlaces internos antes de repetir cambios.','Comparar CTR y posición de esta consulta tras cualquier mejora aprobada.'],
     titulo: { actual: actualTitulo, propuesto: propuestoTitulo, cambiar: propuestoTitulo !== actualTitulo },
     description: { actual: actualDescription, propuesto: propuestaMeta, cambiar: propuestaMeta !== actualDescription },
     h1: { actual: auditoria.h1s?.[0] || '', propuesto: auditoria.h1s?.[0] || '', cambiar: false }
