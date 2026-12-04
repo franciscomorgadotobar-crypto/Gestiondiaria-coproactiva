@@ -347,3 +347,8 @@
 .pantalla.seo-pantalla.modulo-unificado .seo-cabecera .boton.seo-actualizar{min-height:44px;padding:9px 13px}
 .seo-pantalla.modulo-unificado>.seo-cuerpo.modulo-contenido{padding:18px var(--ca-margen-contenido-movil)}
 }
+
+.seo-herramientas{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0;max-width:100%;}
+.seo-herramientas button.activo{border-bottom:2px solid var(--naranja);color:var(--texto-titulo);}
+.seo-inventario-item>div{min-width:0;overflow-wrap:anywhere;}
+.seo-inventario-item button{white-space:normal;}

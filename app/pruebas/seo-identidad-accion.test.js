@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buscarDecisionSEO, clasificarOportunidadesSEO } from '../src/lib/seoEstadoOportunidades.js';
+const hist={id:'p1',ruta:'/',estado:'publicada',verificada_en:'2026-10-12',consulta_principal:'administración de edificios',consultas:['administración de edificios'],titulo_actual:'Anterior',titulo_propuesto:'Publicado',descripcion_actual:'Antes',descripcion_propuesta:'Actual'};
+const grupo=(consulta,tituloActual,tituloPropuesto,descActual='Actual',descPropuesta='Actual',ruta='/')=>({ruta,consultas:[{consulta}],propuesta:{titulo:{actual:tituloActual,propuesto:tituloPropuesto},description:{actual:descActual,propuesto:descPropuesta}}});
+test('una publicación de la misma ruta no se hereda a otra consulta',()=>assert.equal(buscarDecisionSEO(grupo('auditoría','Publicado','Publicado'),[hist]),null));
+test('una nueva propuesta sobre la misma consulta no hereda publicación',()=>assert.equal(buscarDecisionSEO(grupo('administracion de edificios','Publicado','Nuevo'),[hist]),null));
+test('una nueva meta descripción no hereda publicación',()=>assert.equal(buscarDecisionSEO(grupo('administracion de edificios','Publicado','Publicado','Actual','Nueva'),[hist]),null));
+test('si se revirtió el HTML se puede preparar otra acción',()=>assert.equal(buscarDecisionSEO(grupo('administracion de edificios','Anterior','Publicado','Antes','Actual'),[hist]),null));
+test('el mismo cambio publicado y comprobado conserva estado',()=>assert.equal(buscarDecisionSEO(grupo('administracion de edificios','Publicado','Publicado'),[hist]),hist));
+test('una publicación no verificada no se reconoce como aplicada',()=>assert.equal(buscarDecisionSEO(grupo('administracion de edificios','Publicado','Publicado'),[{...hist,verificada_en:null}]),null));
+test('una preparación exacta conserva su estado',()=>{const p={...hist,estado:'preparada'};assert.equal(buscarDecisionSEO(grupo('administracion de edificios','Anterior','Publicado','Antes','Actual'),[p]),p);});
+test('una consulta asociada a otra URL no hereda estado',()=>assert.equal(buscarDecisionSEO(grupo('administracion de edificios','Publicado','Publicado','Actual','Actual','/blog/'),[hist]),null));
+test('la señal histórica vuelve a diagnóstico sin afirmar una nueva mejora',()=>{const r=clasificarOportunidadesSEO([{clase:'consulta',consulta:'administración de edificios',id:'q'}],[hist],{resolverPorAccion:true});assert.equal(r.nuevas[0].revisionHistorica,true);assert.equal(r.enGestion[0],hist);});
+test('sin historial no se autoriza clasificación de nuevas oportunidades',()=>assert.equal(clasificarOportunidadesSEO([],null,{resolverPorAccion:true}).disponibles,false));

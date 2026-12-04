@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {SEO_AREAS,areaSEO,inventarioSEO,rutasInventarioPendientes} from '../src/lib/seoAreas.js';
+test('cinco áreas principales y herramientas conservadas en Dashboard',()=>{assert.equal(SEO_AREAS.length,5);assert.equal(areaSEO('business'),'resumen');assert.equal(areaSEO('diagnostico'),'oportunidades');assert.equal(areaSEO('contenidos'),'contenidos')});
+test('incluye páginas sin datos en Google y descarta dominios ajenos',()=>{const i=inventarioSEO(['https://www.coproactiva.cl/','https://www.coproactiva.cl/blog-a/','https://externo.cl/'],{disponible:true,paginas:[{clave:'https://coproactiva.cl/blog-a/?a=1',impresiones:4},{clave:'https://www.coproactiva.cl/servicios/b/',impresiones:3}]});assert.equal(i.length,3);assert.equal(i.find(p=>p.ruta==='/').metricas,null);assert.equal(i.find(p=>p.ruta==='/blog-a/').metricas.impresiones,4);assert.equal(i.find(p=>p.ruta==='/servicios/b/').sitemap,false)});
+test('audita sitemap aun sin Search Console',()=>{const i=inventarioSEO(['https://www.coproactiva.cl/','https://www.coproactiva.cl/blog-a/'],null);assert.deepEqual(rutasInventarioPendientes(i,[]),['/blog-a/']);assert.deepEqual(rutasInventarioPendientes(i,['/blog-a/']),[])});

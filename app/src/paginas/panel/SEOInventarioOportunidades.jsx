@@ -61,7 +61,7 @@ export default function SEOInventarioOportunidades({
         <strong>{paginasRevisadas||0} {paginasRevisadas===1?'página analizada':'páginas analizadas'}</strong>
         <small>Revisión técnica del HTML, además de las búsquedas de Google.</small>
       </div>
-      {sc?.disponible&&paginasPendientes>0&&<button type="button"
+      {paginasPendientes>0&&<button type="button"
         disabled={revisionPaginas?.cargando} onClick={onRevisarPaginas}>
         {revisionPaginas?.cargando?'Analizando…':'Analizar otras páginas →'}
       </button>}
@@ -81,7 +81,7 @@ export default function SEOInventarioOportunidades({
           <div>
             <div className="seo-inventario-chips">
               <small>{item.prioridad||'Revisar'} ·</small>
-              <small>{ETIQUETAS[item.clase]||item.tipo||'Análisis SEO'}</small>
+              <small>{ETIQUETAS[item.clase]||item.tipo||'Análisis SEO'}{item.revisionHistorica?' · Revisión de señal anterior':''}</small>
             </div>
             <h3>{item.titulo}</h3>
             <p>{item.clase==='consulta'

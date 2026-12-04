@@ -155,6 +155,7 @@ function TopPaginas({ga,sc,onNavigate}) {
     <button type="button" className="seo-exec-enlace" onClick={()=>onNavigate(usarGA?'analytics':'consultas')}>Analizar páginas →</button>
   </section>;
 }
+// Evitar afirmar «SEO al día en» páginas sin auditoría completa.
 function Prioridades({gestionSEO,onNavigate,onAnalyze,sc,auditoriaInicio,paginasRevisadas,paginasPendientes,revisandoPaginas}) {
   const acciones=(gestionSEO?.nuevas || []).filter(x=>x.prioridad!=='Pendiente').slice(0,4);
   const gestionadas=[...(gestionSEO?.enGestion||[])].sort((a,b)=>
@@ -188,7 +189,7 @@ function Prioridades({gestionSEO,onNavigate,onAnalyze,sc,auditoriaInicio,paginas
       {gestionadas.length>1&&<button type="button" className="seo-exec-enlace" onClick={()=>onNavigate('seguimiento')}>
         Ver las {gestionadas.length} mejoras en gestión →
       </button>}
-      {!!acciones.length && <h4 className="seo-exec-otras-titulo">Otras oportunidades sin una mejora aprobada</h4>}
+      {!!acciones.length && <h4 className="seo-exec-otras-titulo">Señales pendientes de diagnóstico</h4>}
       {acciones.length ? <div className="seo-exec-acciones">
         {acciones.map(x=><button key={x.id} type="button" onClick={()=>onAnalyze(x)}>
           <strong>{x.titulo}</strong>
@@ -201,7 +202,7 @@ function Prioridades({gestionSEO,onNavigate,onAnalyze,sc,auditoriaInicio,paginas
           <strong>{sc?.disponible && auditoriaInicio?.status===200
             ? 'Sin sugerencias SEO prioritarias' : 'Análisis SEO incompleto'}</strong>
           <small>{sc?.disponible && auditoriaInicio?.status===200
-            ? 'SEO al día en '+paginasRevisadas+' página(s) revisada(s); aún pueden existir otras mejoras.'
+            ? 'Sin incidencias prioritarias en '+paginasRevisadas+' página(s) revisada(s); aún pueden existir otras mejoras.'
             : 'Faltan fuentes o auditorías para confirmar el estado.'}</small>
         </div>
       </div>}
@@ -226,6 +227,14 @@ export default function SEODashboard({sc,ga,perfilEmpresa,tiempoReal,auditoriaIn
   const leadAnterior=ga?.eventosAnteriores?.find(e=>e.clave==='generate_lead');
   const perfil=perfilEmpresa?.disponible;
   return <div className="seo-exec-dashboard">
+    <section className="seo-exec-superficie">
+      <div className="seo-exec-seccion-cabecera"><div><h3>Centro de decisiones</h3><p>Revisa hallazgos, contenidos y acciones antes de consultar los indicadores.</p></div></div>
+      <div className="seo-herramientas">
+        <button type="button" className="boton boton-primario" onClick={()=>onNavigate('oportunidades')}>Revisar oportunidades</button>
+        <button type="button" className="boton boton-secundario" onClick={()=>onNavigate('contenidos')}>Inventario web</button>
+        <button type="button" className="boton boton-secundario" onClick={()=>onNavigate('plan')}>Plan de trabajo</button>
+      </div>
+    </section>
     <div className="seo-exec-grid-kpis" aria-label="Indicadores de Search Console, Google Analytics y Business Profile">
       <Metrica nombre="Clics desde Google" fuente="search" icono="clics" valor={sc?.disponible?numero(total.clics):'-'}
         cambio={cambioClics} onClick={()=>onNavigate('consultas')} />

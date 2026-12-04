@@ -175,7 +175,7 @@ function Mejora({item,invocar,onActualizada}) {
     </div>}
   </article>;
 }
-export default function SEOImpacto({invocar}) {
+export default function SEOImpacto({invocar,modo='resultados'}) {
   const [propuestas,setPropuestas]=useState([]);
   const [cargando,setCargando]=useState(true);
   const [error,setError]=useState('');
@@ -189,16 +189,16 @@ export default function SEOImpacto({invocar}) {
     finally{setCargando(false);}
   },[]);
   useEffect(()=>{cargar();},[cargar]);
-  const gestionadas=useMemo(()=>propuestas.filter(p=>!['descartada','ajustes_solicitados'].includes(p.estado)),[propuestas]);
+  const gestionadas=useMemo(()=>propuestas.filter(p=>modo==='plan'?p.estado!=='publicada':p.estado==='publicada'),[propuestas,modo]);
   return <section className="seo-impacto">
     <div className="seo-impacto-top">
-      <div><h2>Seguimiento SEO</h2>
+      <div><h2>{modo==='plan'?'Plan de trabajo SEO':'Seguimiento SEO'}</h2>
         <p>{gestionadas.length} {gestionadas.length===1?'mejora registrada':'mejoras registradas'}</p>
       </div>
       <button type="button" onClick={cargar} disabled={cargando}>{cargando?'Actualizando…':'Actualizar'}</button>
     </div>
     {error&&<p role="alert" className="seo-impacto-error">{error}</p>}
-    {!cargando&&!gestionadas.length&&<p className="seo-impacto-msg">Todavía no hay mejoras aprobadas.</p>}
+    {!cargando&&!gestionadas.length&&<p className="seo-impacto-msg">{modo==='plan'?'No hay acciones pendientes registradas.':'Todavía no hay publicaciones verificadas.'}</p>}
     <div className="seo-impacto-listado">
       {gestionadas.map(p=><Mejora key={p.id} item={p} invocar={invocar}
         onActualizada={nuevo=>setPropuestas(actual=>actual.map(x=>x.id===nuevo.id?nuevo:x))}/>)}

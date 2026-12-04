@@ -6,9 +6,10 @@ import { useId } from 'react';
  * selector nativo presenta todas las secciones sin un segundo menú «Más».
  * La vista sigue persistida en ?vista= por usePestanaHistorial.
  */
-export default function BarraNavegacionSEO({ vista, secciones, vistasValidas, onSeleccionar }) {
+export default function BarraNavegacionSEO({ vista, secciones, areas, vistasValidas, onSeleccionar }) {
   const id = useId();
   const opciones = [...secciones, ['diagnostico', 'Diagnóstico']];
+  const principales=new Set((areas||secciones).map(([id])=>id));
   return (
     <div className="seo-selector-secciones">
       <label htmlFor={id}>Sección de SEO</label>
@@ -21,9 +22,12 @@ export default function BarraNavegacionSEO({ vista, secciones, vistasValidas, on
           if (vistasValidas.includes(destino)) onSeleccionar?.(destino);
         }}
       >
-        {opciones.map(([clave, etiqueta]) => (
+        <optgroup label="Gestión SEO">{opciones.map(([clave, etiqueta]) => principales.has(clave)?(
           <option key={clave} value={clave}>{etiqueta}</option>
-        ))}
+        ):null)}</optgroup>
+        <optgroup label="Herramientas y detalle">{opciones.map(([clave, etiqueta]) => !principales.has(clave)?(
+          <option key={clave} value={clave}>{etiqueta}</option>
+        ):null)}</optgroup>
       </select>
     </div>
   );
