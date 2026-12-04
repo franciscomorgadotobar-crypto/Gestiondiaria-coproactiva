@@ -10,5 +10,6 @@ export function safeMessage(message) {
   if(message.type==='interactive')return {tipo:'interaccion',contenido:String(message.interactive?.list_reply?.id??message.interactive?.button_reply?.id??'').slice(0,120),metadatos:{}};
   if(message.type==='button')return {tipo:'interaccion',contenido:String(message.button?.payload??message.button?.text??'').slice(0,120),metadatos:{}};
   const part=message[message.type]??{};
-  return {tipo:types[message.type]??'otro',contenido:'',metadatos:{...(part.mime_type?{mime_type:String(part.mime_type).slice(0,100)}:{}),...(part.filename?{filename:String(part.filename).slice(0,180)}:{})}};
+  const mediaId=/^[0-9]{5,30}$/.test(String(part.id??''))?String(part.id):null;
+  return {tipo:types[message.type]??'otro',contenido:'',metadatos:{...(part.mime_type?{mime_type:String(part.mime_type).slice(0,100)}:{}),...(part.filename?{filename:String(part.filename).slice(0,180)}:{}),...(mediaId&&types[message.type]?{media_id:mediaId}:{})}};
 }
