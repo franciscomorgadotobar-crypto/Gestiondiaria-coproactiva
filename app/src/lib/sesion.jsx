@@ -68,7 +68,12 @@ export function ProveedorSesion({ children }) {
     rol: perfil?.rol ?? null,
     esAdmin: perfil?.rol === 'superadmin' || perfil?.rol === 'admin',
     recargarPerfil: () => cargarPerfil(sesion?.user?.id),
-    salir: async () => {try{await desactivarPush();}catch{}return supabase.auth.signOut();}
+    salir: async () => {
+      if (perfil?.activo && ['admin', 'superadmin'].includes(perfil.rol)) {
+        try { await desactivarPush(); } catch { /* No impedir cerrar sesión si falla el servicio push. */ }
+      }
+      return supabase.auth.signOut();
+    }
   };
 
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
