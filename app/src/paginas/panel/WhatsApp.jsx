@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, useParams, useSearchParams } from 'react-route
 import { supabase } from '../../lib/supabase';
 import { useSesion } from '../../lib/sesion';
 import Icono from '../../componentes/Icono';
+import {useWhatsAppAlertas} from '../../componentes/WhatsAppAlertas';
 import WhatsAppMedia from '../../componentes/WhatsAppMedia';
 import {nombreChat,inicialesChat,resumenChat,horaChat} from '../../lib/whatsappVista';
 import './WhatsApp.css';
@@ -16,9 +17,14 @@ export default function WhatsApp() {
  return <WhatsAppInterno perfil={perfil}/>;
 }
 function WhatsAppInterno({perfil}) {
- const {vista}=useParams();const [params]=useSearchParams();const configView=vista==='configuracion',flowsView=vista==='automatizaciones';
+ const {vista}=useParams();const [params,setParams]=useSearchParams();const configView=vista==='configuracion',flowsView=vista==='automatizaciones';
+ const {lecturas}=useWhatsAppAlertas();
+ const [chatDirecto,setChatDirecto]=useState(null);
  const [items,setItems]=useState([]),[selected,setSelected]=useState(null),[messages,setMessages]=useState([]),[events,setEvents]=useState([]),[admins,setAdmins]=useState([]);
  const [page,setPage]=useState(0);
+ const [historialId,setHistorialId]=useState(null);
+ const seleccionadoRef=useRef(selected);seleccionadoRef.current=selected;
+ const ultimoMarcado=useRef({});
  const [previewError,setPreviewError]=useState(false);
  const secuenciaCarga=useRef(0);
  const [filter,setFilter]=useState(()=>params.get('estado')==='derivada'?'derivada':'todas'),[query,setQuery]=useState(''),[answer,setAnswer]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
@@ -50,17 +56,44 @@ function WhatsAppInterno({perfil}) {
    supabase.from('perfiles').select('id,nombre').eq('activo',true).in('rol',['admin','superadmin']).order('nombre').then(r=>{if(r.error)setError(r.error.message);else setAdmins(Array.isArray(r.data)?r.data:[]);});
    supabase.rpc('whatsapp_config_publica').then(r=>{if(r.error)setError(r.error.message);else {setConfig(r.data);setOwner(r.data?.responsable_recepcion??'');setEnabled(Boolean(r.data?.habilitado));}});
  },[]);
- const current=items.find(x=>x.id===selected);
+ const current=items.find(x=>x.id===selected)||(chatDirecto?.id===selected?chatDirecto:null);
+ const enlaceChat=params.get('conversacion');
+ useEffect(()=>{
+  if(!/^[0-9a-f-]{36}$/i.test(enlaceChat||''))return;
+  let activo=true;setFilter('todas');setQuery('');setPage(0);
+  supabase.from('whatsapp_conversations').select('*,contacto:whatsapp_contacts(telefono,nombre_whatsapp),comunidad:comunidades(nombre),unidad:unidades(numero)').eq('id',enlaceChat).maybeSingle().then(r=>{
+   if(activo&&!r.error&&r.data?.id===enlaceChat){setChatDirecto(r.data);setSelected(enlaceChat);}
+  });
+  return()=>{activo=false;};
+ },[enlaceChat]);
+ function volverBandeja(){setSelected(null);setChatDirecto(null);if(enlaceChat){const p=new URLSearchParams(params);p.delete('conversacion');setParams(p,{replace:true});}}
+
  const history=useCallback(async()=>{
    if(!selected)return;
    const results=await Promise.all([
-     supabase.from('whatsapp_messages').select('id,direccion,tipo,contenido,estado,creado_en,es_bot,metadatos,error_codigo').eq('conversation_id',selected).order('orden',{ascending:false}).limit(500),
+     supabase.from('whatsapp_messages').select('id,direccion,tipo,contenido,estado,creado_en,es_bot,metadatos,error_codigo,orden').eq('conversation_id',selected).order('orden',{ascending:false}).limit(500),
      supabase.from('whatsapp_events').select('id,evento,detalle,creado_en,actor:perfiles(nombre)').eq('conversation_id',selected).order('creado_en',{ascending:false}).limit(80)
    ]);
+   if(seleccionadoRef.current!==selected)return;
    for(const r of results)if(r.error)setError(r.error.message);
-   if(!results[0].error)setMessages((results[0].data??[]).reverse());if(!results[1].error)setEvents(results[1].data??[]);
+   if(!results[0].error){setMessages((Array.isArray(results[0].data)?results[0].data:[]).reverse());setHistorialId(selected);}if(!results[1].error)setEvents(results[1].data??[]);
  },[selected]);
- useEffect(()=>{setMessages([]);setEvents([]);setAnswer('');setDraft('');setUnit('');setValidationNote('');history();const t=setInterval(history,7000);return()=>clearInterval(t);},[history]);
+ useEffect(()=>{setHistorialId(null);setMessages([]);setEvents([]);setAnswer('');setDraft('');setUnit('');setValidationNote('');history();const t=setInterval(history,7000);return()=>clearInterval(t);},[history]);
+ useEffect(()=>{
+  if(!current||historialId!==selected)return;
+  const orden=messages.filter(m=>m.direccion==='entrante').at(-1)?.orden;
+  if(!orden)return;
+  let activo=true;
+  async function marcar(){
+   if(!activo||document.visibilityState!=='visible'||seleccionadoRef.current!==selected||ultimoMarcado.current[selected]===orden)return;
+   ultimoMarcado.current[selected]=orden;
+   const {error}=await supabase.rpc('whatsapp_marcar_leido',{p_conv:selected,p_orden:orden});
+   if(error){delete ultimoMarcado.current[selected];return;}
+   window.dispatchEvent(new Event('coproactiva:whatsapp-cambio'));
+  }
+  marcar();document.addEventListener('visibilitychange',marcar);
+  return()=>{activo=false;document.removeEventListener('visibilitychange',marcar);};
+ },[current?.id,historialId,selected,messages]);
  useEffect(()=>{if(!selected)return;setDraft(current?.datos?.descripcion??'');},[selected,current?.datos?.descripcion]);
  async function action(name,value) {
    setBusy(true);setError('');
@@ -99,7 +132,7 @@ function WhatsAppInterno({perfil}) {
     <aside className="wa-list" aria-label="Conversaciones">
      {loading?<p>Cargando…</p>:visible.length===0?<p className="apagado">{config?.habilitado?'No hay conversaciones en este filtro.':'La bandeja recibirá mensajes al conectar el número a Meta.'}</p>:visible.map(x=>{
        const nombre=nombreChat(x),iniciales=inicialesChat(nombre),m=x.ultimo_mensaje;
-       return <button type="button" key={x.id} className={'wa-contact '+(selected===x.id?'selected':'')} aria-pressed={selected===x.id} onClick={()=>setSelected(x.id)}>
+       return <button type="button" key={x.id} className={'wa-contact '+(selected===x.id?'selected':'')+(lecturas[x.id]?' wa-no-leido':'')} aria-pressed={selected===x.id} onClick={()=>setSelected(x.id)}>
          <span className="wa-avatar" aria-hidden="true">{iniciales||<Icono nombre="telefono" size={20}/>}</span>
          <span className="wa-contact-main">
           <strong className="wa-contact-name">{nombre}</strong>
@@ -107,7 +140,7 @@ function WhatsAppInterno({perfil}) {
          </span>
          <span className="wa-contact-side">
           <time dateTime={m?.creado_en||x.ultima_interaccion}>{horaChat(m?.creado_en||x.ultima_interaccion)}</time>
-          <span className={'wa-contact-estado estado-'+x.estado}>{STATES[x.estado]}</span>
+          <span className={'wa-contact-estado estado-'+x.estado}>{STATES[x.estado]}</span>{lecturas[x.id]>0&&<span className="wa-globo-chat" aria-label={lecturas[x.id]+' mensajes sin leer'}>{lecturas[x.id]>99?'99+':lecturas[x.id]}</span>}
          </span>
        </button>;
      })}
@@ -115,7 +148,7 @@ function WhatsAppInterno({perfil}) {
       {Number(items[0]?.total??0)>50||page>0?<><button className="boton boton-texto" disabled={page===0} onClick={()=>setPage(page-1)}>Anterior</button><span>Página {page+1} · {items[0]?.total??0} chats</span><button className="boton boton-texto" disabled={(page+1)*50>=Number(items[0]?.total??0)} onClick={()=>setPage(page+1)}>Siguiente</button></>:<span>{items[0]?.total??0} conversaciones</span>}
      </div>
     </aside>
-   <section className="wa-detail" aria-label="Detalle de conversación">{!current?<p className="apagado">Selecciona una conversación para atenderla.</p>:<><header><button type="button" className="boton boton-texto wa-volver-bandeja" onClick={()=>setSelected(null)}>‹ Volver a conversaciones</button><h2>{current.contacto?.nombre_whatsapp||current.datos?.nombre||'Contacto'}</h2><p>{current.contacto?.telefono} · {STATES[current.estado]} · {MOTIVES[current.motivo]??'Sin motivo'}</p><p>{current.comunidad?.nombre??current.datos?.comunidad??''}{(current.unidad?.numero??current.datos?.unidad)?` · Casa ${current.unidad?.numero??current.datos?.unidad}`:''} · {current.validacion==='pendiente'?'Identidad pendiente de revisión':current.validacion==='humana'?'Identidad validada por administración':'Teléfono asociado'}</p><div className="wa-controls">{current.estado!=='cerrada'&&<><button className="boton" disabled={busy||Boolean(current.asignado_a&&current.asignado_a!==perfil.id)} onClick={()=>action('tomar')}>{isOwner?'Conversación tomada':'Tomar conversación'}</button><select aria-label="Reasignar conversación" value={current.asignado_a??''} disabled={busy} onChange={e=>e.target.value&&action('reasignar',e.target.value)}><option value="">Reasignar a…</option>{admins.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select><button className="boton boton-texto" disabled={busy} onClick={()=>window.confirm('¿Cerrar esta atención? La Bitácora seguirá abierta.')&&action('cerrar')}>Cerrar atención</button></>}{current.bitacora_id&&<Link to={`/bitacora/${current.bitacora_id}`}>Ver Bitácora</Link>}{current.prospecto_id&&<Link to="/pipeline">Ver Prospectos</Link>}{current.postulante_id&&<Link to="/proveedores/postulantes">Ver Postulantes</Link>}{current.proveedor_id&&<Link to={`/proveedores/${current.proveedor_id}`}>Ver proveedor</Link>}</div></header>
+   <section className="wa-detail" aria-label="Detalle de conversación">{!current?<p className="apagado">Selecciona una conversación para atenderla.</p>:<><header><button type="button" className="boton boton-texto wa-volver-bandeja" onClick={volverBandeja}>‹ Volver a conversaciones</button><h2>{current.contacto?.nombre_whatsapp||current.datos?.nombre||'Contacto'}</h2><p>{current.contacto?.telefono} · {STATES[current.estado]} · {MOTIVES[current.motivo]??'Sin motivo'}</p><p>{current.comunidad?.nombre??current.datos?.comunidad??''}{(current.unidad?.numero??current.datos?.unidad)?` · Casa ${current.unidad?.numero??current.datos?.unidad}`:''} · {current.validacion==='pendiente'?'Identidad pendiente de revisión':current.validacion==='humana'?'Identidad validada por administración':'Teléfono asociado'}</p><div className="wa-controls">{current.estado!=='cerrada'&&<><button className="boton" disabled={busy||Boolean(current.asignado_a&&current.asignado_a!==perfil.id)} onClick={()=>action('tomar')}>{isOwner?'Conversación tomada':'Tomar conversación'}</button><select aria-label="Reasignar conversación" value={current.asignado_a??''} disabled={busy} onChange={e=>e.target.value&&action('reasignar',e.target.value)}><option value="">Reasignar a…</option>{admins.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select><button className="boton boton-texto" disabled={busy} onClick={()=>window.confirm('¿Cerrar esta atención? La Bitácora seguirá abierta.')&&action('cerrar')}>Cerrar atención</button></>}{current.bitacora_id&&<Link to={`/bitacora/${current.bitacora_id}`}>Ver Bitácora</Link>}{current.prospecto_id&&<Link to="/pipeline">Ver Prospectos</Link>}{current.postulante_id&&<Link to="/proveedores/postulantes">Ver Postulantes</Link>}{current.proveedor_id&&<Link to={`/proveedores/${current.proveedor_id}`}>Ver proveedor</Link>}</div></header>
    <div className="wa-history" aria-label="Historial de mensajes">{messages.map(m=><article key={m.id} className={'wa-message '+m.direccion}>{m.contenido&&<p>{m.contenido}</p>}{['imagen','documento','audio','video','sticker'].includes(m.tipo)?<WhatsAppMedia mensaje={m} bitacoraId={current.bitacora_id} validacion={current.validacion}/>:m.tipo==='otro'&&<small>Tipo de mensaje no compatible.</small>}<small>{date(m.creado_en)} · {m.direccion==='saliente'?`${m.es_bot?'Bot':'Administración'} · ${m.estado}`:'Recibido'}{m.error_codigo?` · ${m.error_codigo}`:''}</small></article>)}</div>
    <p className="chico apagado">Este canal recibe solicitudes. No compartir información privada, financiera ni gastos.</p>
    {isOwner&&!openWindow&&<p className="aviso">Pasaron 24 horas desde el último mensaje. Espera a que la persona vuelva a escribir para responder por aquí.</p>}

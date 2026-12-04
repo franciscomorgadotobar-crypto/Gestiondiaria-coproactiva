@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { useSesion } from '../lib/sesion';
 import Icono from './Icono';
+import {useWhatsAppAlertas} from './WhatsAppAlertas';
 import './Campana.css';
 
 /* Campana transversal: un acceso por pantalla en Home y encabezados de módulos.
@@ -38,7 +39,7 @@ export default function Campana({ miId }) {
   const navegar=useNavigate();
   const {perfil}=useSesion();
   const puedeWhatsApp=Boolean(perfil?.activo&&['admin','superadmin'].includes(perfil.rol));
-  const [pendientesWA,setPendientesWA]=useState(null);
+  const {total:pendientesWA}=useWhatsAppAlertas();
   const [guardando,setGuardando]=useState(false);
   const [error,setError]=useState('');
   const { pathname }=useLocation();
@@ -100,18 +101,6 @@ export default function Campana({ miId }) {
     };
   },[miId]);
 
-  useEffect(()=>{
-    if(!puedeWhatsApp||!miId){setPendientesWA(null);return;}
-    let vigente=true;
-    async function cargarWA(){
-      const {count,error}=await supabase.from('whatsapp_conversations').select('id',{count:'exact',head:true}).eq('estado','derivada');
-      if(vigente)setPendientesWA(error?null:count??0);
-    }
-    cargarWA();
-    const timer=window.setInterval(cargarWA,10000);
-    window.addEventListener('coproactiva:whatsapp-cambio',cargarWA);
-    return ()=>{vigente=false;window.clearInterval(timer);window.removeEventListener('coproactiva:whatsapp-cambio',cargarWA);};
-  },[miId,puedeWhatsApp,pathname]);
 
   useEffect(()=>{
     if(!abierta)return;
@@ -214,7 +203,7 @@ export default function Campana({ miId }) {
     </section>,document.body)}
   </div>
   {puedeWhatsApp&&<div className="campana-contenedor campana-wa-contenedor">
-    <button type="button" className="campana campana-wa" title="WhatsApp · conversaciones pendientes" aria-label={pendientesWA===null?'Abrir WhatsApp':pendientesWA+' conversaciones pendientes de WhatsApp'} onClick={()=>{setAbierta(false);navegar('/whatsapp?estado=derivada');}}>
+    <button type="button" className="campana campana-wa" title="WhatsApp · mensajes sin leer" aria-label={pendientesWA===null?'Abrir WhatsApp':pendientesWA+' mensajes sin leer de WhatsApp'} onClick={()=>{setAbierta(false);navegar('/whatsapp');}}>
       <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20.8 11.7a8.8 8.8 0 0 1-13 7.8L3 21l1.5-4.7A8.8 8.8 0 1 1 20.8 11.7Z"/><path d="M9 7.5c-.7-.5-1.5.2-1.5 1.3 0 2.7 4 6.7 6.7 6.7 1.1 0 1.9-.8 1.3-1.5l-1.7-1.2-.9.8a8.3 8.3 0 0 1-3-3l.8-.9Z"/></svg>
       {pendientesWA>0&&<span className="globo wa-globo">{pendientesWA>99?'99+':pendientesWA}</span>}
     </button>

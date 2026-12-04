@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('Push privado, perfiles activos, proveedor permitido y claves no expuestas',()=>{
+ const s=read('functions/whatsapp-push/index.ts');
+ assert.match(s,/auth\.getUser\(jwt\)/);
+ assert.match(s,/\['admin','superadmin'\]\.includes\(profile\.data\.rol\)/);
+ assert.match(s,/u\.protocol==='https:'/);
+ assert.match(s,/push\.exportApplicationServerKey/);
+ assert.doesNotMatch(s,/return json\(\{[^}]*privateKey/);
+ assert.match(s,/status===404\|\|status===410/);
+ assert.match(s,/m\.no_leido/);
+ const sql=read('migrations/20261204021247_whatsapp_alertas_lecturas_y_push.sql');
+ assert.match(sql,/whatsapp_lecturas enable row level security/i);
+ assert.match(sql,/usuario_id=\(select auth.uid\(\)\)/i);
+ assert.match(sql,/greatest\(whatsapp_lecturas.ultimo_orden,excluded.ultimo_orden\)/i);
+ assert.match(sql,/revoke all on public.whatsapp_push_dispositivos,public.whatsapp_push_claves from public,anon,authenticated/i);
+});
+test('Service worker conserva Workbox, privacidad del aviso y enlace interno',()=>{
+ const sw=read('../app/public/push-wa.js'),vite=read('../app/vite.config.js');
+ assert.match(vite,/importScripts: \['push-wa.js'\]/);
+ assert.match(vite,/cleanupOutdatedCaches: true/);
+ assert.match(sw,/showNotification\(/);
+ assert.match(sw,/notificationclick/);
+ assert.match(sw,/url.origin!==self.location.origin/);
+ assert.match(sw,/navigator.setAppBadge/);
+ assert.doesNotMatch(sw,/p\.contenido|p\.nombre|p\.telefono/);
+ const ui=read('../app/src/paginas/panel/WhatsApp.jsx');
+ assert.match(ui,/document.visibilityState!=='visible'/);
+ assert.match(ui,/whatsapp_marcar_leido/);
+ assert.match(ui,/p_orden:orden/);
+});
