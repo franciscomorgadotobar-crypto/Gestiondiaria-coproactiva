@@ -165,6 +165,20 @@ export function withinWindow(lastIncoming, now = Date.now()) {
   const time=new Date(lastIncoming).getTime();return Number.isFinite(time)&&now>=time&&now-time<24*60*60*1000;
 }
 export function metaPayload(to, reply) {
-  if(reply.choices?.length) return {messaging_product:'whatsapp',to,type:'interactive',interactive:{type:'list',body:{text:reply.text},action:{button:'Ver opciones',sections:[{title:'Opciones',rows:reply.choices.map(x=>({id:x.id,title:x.title,...(x.description?{description:x.description}:{})}))}]}}};
+  const choices=reply.choices||[];
+  if(choices.length) {
+    // Reply buttons preserve the original IDs. Keep descriptions (e.g. community)
+    // and longer labels in a native list instead of shortening or losing them.
+    const titles=choices.map(x=>x.title.trim());
+    const direct=choices.length<=3 && reply.text.length<=1024 &&
+      choices.every(x=>!x.description&&x.title.trim().length>0&&x.title.length<=20) &&
+      new Set(titles).size===titles.length;
+    if(direct) return {messaging_product:'whatsapp',to,type:'interactive',interactive:{
+      type:'button',body:{text:reply.text},action:{buttons:choices.map(x=>({type:'reply',reply:{id:x.id,title:x.title}}))}
+    }};
+    return {messaging_product:'whatsapp',to,type:'interactive',interactive:{
+      type:'list',body:{text:reply.text},action:{button:'Ver opciones',sections:[{title:'Opciones',rows:choices.map(x=>({id:x.id,title:x.title,...(x.description?{description:x.description}:{})}))}]}
+    }};
+  }
   return {messaging_product:'whatsapp',to,type:'text',text:{body:reply.text}};
 }

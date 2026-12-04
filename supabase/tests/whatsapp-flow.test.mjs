@@ -83,3 +83,26 @@ test('valid media reference is preserved without copying private URLs; bot ackno
  const r=flow({estado:'esperando_usuario',paso_actual:'cot_servicio',motivo:'cotizacion',datos:{}},m);
  assert.equal(r.step,'cot_servicio');assert.match(r.replies[0].text,/Recibimos tu archivo/);assert.doesNotMatch(r.replies[0].text,/envía los archivos/);
 });
+
+test('reply buttons for up to three options preserve the identifiers used by the flow',()=>{
+ const s=session([context]);for(const v of ['hola','residente','gestion','Cambiar acceso'])s.say(v);
+ const r=s.say('respuesta inválida').replies[0];
+ const payload=metaPayload('56912345678',r);
+ assert.equal(payload.interactive.type,'button');
+ assert.deepEqual(payload.interactive.action.buttons.map(b=>b.reply),r.choices);
+ assert.ok(payload.interactive.action.buttons.every(b=>b.type==='reply'&&b.reply.title.length<=20));
+ const chosen=safeMessage({type:'interactive',interactive:{type:'button_reply',button_reply:{id:'confirmar',title:'Confirmar'}}});
+ assert.equal(chosen.contenido,'confirmar');assert.equal(s.say(chosen.contenido,chosen.tipo).action,'bitacora');
+});
+test('native list remains for four or more options and for context descriptions or long labels',()=>{
+ const s=session([context,{...context,numero:'406',comunidad_nombre:'Otra comunidad'}]);s.say('hola');const r=s.say('residente').replies[0];
+ const p=metaPayload('56912345678',r);
+ assert.equal(p.interactive.type,'list');
+ assert.equal(p.interactive.action.sections[0].rows[1].description,'Otra comunidad');
+ const q=metaPayload('56912345678',{text:'Servicio',choices:[{id:'administracion',title:'Cambio de administración'}]});
+ assert.equal(q.interactive.type,'list');
+ assert.equal(q.interactive.action.sections[0].rows[0].id,'administracion');
+ const four=metaPayload('56912345678',{text:'Opciones',choices:['a','b','c','d'].map(id=>({id,title:id}))});
+ assert.equal(four.interactive.type,'list');
+ assert.deepEqual(metaPayload('56912345678',{text:'Hola'}),{messaging_product:'whatsapp',to:'56912345678',type:'text',text:{body:'Hola'}});
+});
