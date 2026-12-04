@@ -39,7 +39,9 @@ try{
     if(path.includes('/functions/v1/correo-archivos')){
       return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,archivos:[]})});
     }
-    if(path.includes('/rest/v1/plantillas_correo_crm')||path.includes('/rest/v1/controles')||
+    if(path.includes('/rest/v1/plantillas_correo_crm'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'qa-plantilla',nombre:'Seguimiento de propuesta',categoria:'Gestión y avances',asunto:'Seguimiento {{comunidad}}',cuerpo:'{{nombre}}, enviamos la propuesta el {{fecha_envio}}. Reunión: {{modalidad}}.',variantes:[]}])});
+    if(path.includes('/rest/v1/prospecto_correos'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'qa-envio',estado:'enviado',asunto:'Propuesta comercial',enviado_en:'2026-11-28T14:00:00Z',mensaje:'Propuesta QA'}])});
+    if(path.includes('/rest/v1/controles')||
       path.includes('/rest/v1/diagnosticos_resultado')||path.includes('/rest/v1/drive_archivos_comunidad')){
       return route.fulfill({status:200,contentType:'application/json',body:'[]'});
     }
@@ -61,6 +63,9 @@ try{
   assert.equal(new URL(page.url()).searchParams.get('prospecto'),lead);
   assert.equal(await page.getByRole('heading',{name:'Editar prospecto'}).count(),0);
   assert.equal(await page.getByRole('link',{name:'Iniciar diagnóstico'}).count(),1);
+  const orden=await page.locator('.pipeline-ficha').evaluate(el=>[...el.children].map(x=>x.className));
+  assert.ok(orden.indexOf('pipeline-ficha-gestionar pipeline-contactar')<orden.indexOf('pipeline-ficha-informacion'));
+  assert.ok(orden.indexOf('pipeline-historial-correos')<orden.indexOf('pipeline-ficha-informacion'));
   const whatsapp=page.getByRole('link',{name:'WhatsApp'});
   assert.match(await whatsapp.getAttribute('href'),/wa\.me\/56912345678/);
   assert.equal(await page.getByRole('link',{name:'Llamar'}).getAttribute('href'),'tel:+56912345678');
@@ -76,6 +81,18 @@ try{
   await page.getByRole('button',{name:'Enviar correo'}).click();
   await page.getByRole('heading',{name:/Enviar correo a Contacto QA/}).waitFor();
   assert.equal(new URL(page.url()).searchParams.get('accion'),'correo');
+  await page.getByRole('button',{name:'Ver listado',exact:true}).click();
+  await page.getByRole('button',{name:'Seguimiento',exact:true}).click();
+  assert.equal(await page.locator('.selector-plantilla-correo-opcion').count(),1);
+  await page.getByRole('searchbox',{name:'Plantilla (opcional)',exact:true}).fill('seguimiento propuesta');
+  await page.getByRole('button',{name:'Seguimiento de propuesta',exact:true}).click();
+  const mensaje=page.locator('#pipeline-correo textarea').first();
+  assert.match(await mensaje.inputValue(),/28 de noviembre de 2026/);
+  assert.match(await mensaje.inputValue(),/Contacto, enviamos/);
+  await page.getByLabel('Modalidad',{exact:true}).fill('videollamada');
+  await page.getByRole('button',{name:'Aplicar datos al correo'}).click();
+  assert.match(await mensaje.inputValue(),/Reunión: videollamada/);
+  assert.doesNotMatch(await mensaje.inputValue(),/{{/);
   await page.getByRole('button',{name:'‹ Volver a la ficha'}).click();
   await page.waitForURL(u=>u.pathname==='/pipeline'&&!u.searchParams.has('accion'),{timeout:15000});
   console.log('Retorno ficha '+width+'px:',page.url());

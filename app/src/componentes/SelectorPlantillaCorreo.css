@@ -1,0 +1,19 @@
+.selector-plantilla-correo{display:grid;gap:var(--esp-2);min-width:0}
+.selector-plantilla-correo-buscar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--esp-2);align-items:center}
+.selector-plantilla-correo-buscar input,.selector-plantilla-correo-filtros select{width:100%;min-width:0;box-sizing:border-box;min-height:44px;border:1px solid var(--borde);border-radius:var(--radio-control);padding:8px 12px;background:var(--tarjeta);color:var(--texto-cuerpo);font:inherit}
+.selector-plantilla-correo .boton{min-height:44px;white-space:normal;gap:6px}
+.selector-plantilla-correo-panel,.selector-plantilla-correo-actual{display:grid;gap:var(--esp-2);border:1px solid var(--borde);border-radius:var(--radio-control);padding:var(--esp-3);min-width:0;background:var(--papel)}
+.selector-plantilla-correo-actual{grid-template-columns:minmax(0,1fr) auto;align-items:center;overflow-wrap:anywhere}
+.selector-plantilla-correo-actual span{display:grid;gap:4px}
+.selector-plantilla-correo small{color:var(--texto-apagado);font-size:var(--t-minimo)}
+.selector-plantilla-correo-filtros{display:flex;flex-wrap:wrap;gap:var(--esp-2);align-items:center}
+.selector-plantilla-correo-filtros label{display:grid;gap:4px;flex:1 1 100%;min-width:0}
+.selector-plantilla-correo-filtros [aria-pressed=true]{background:var(--naranja-suave);border-color:var(--naranja-borde);color:var(--enlace)}
+.selector-plantilla-correo-resultados{display:grid;gap:var(--esp-3);max-height:280px;overflow-y:auto;overscroll-behavior:contain;min-width:0}
+.selector-plantilla-correo-resultados section{display:grid;gap:4px}
+.selector-plantilla-correo-resultados h4{margin:0;padding:4px 0;font-size:var(--t-minimo);color:var(--enlace);font-weight:600}
+.selector-plantilla-correo-opcion{display:grid;gap:4px;text-align:left;padding:10px 12px;min-height:44px;border:1px solid var(--borde-suave);border-radius:var(--radio-control);background:var(--tarjeta);color:var(--texto-cuerpo);font:inherit;cursor:pointer;overflow-wrap:anywhere}
+.selector-plantilla-correo-opcion strong{font-weight:600}
+.selector-plantilla-correo-opcion[aria-pressed=true]{border-color:var(--naranja-borde)}
+.selector-plantilla-correo :is(button,input,select):focus-visible{outline:2px solid var(--naranja-fuerte);outline-offset:1px}
+@media(max-width:360px){.selector-plantilla-correo-buscar,.selector-plantilla-correo-actual{grid-template-columns:minmax(0,1fr)}}

@@ -2,12 +2,11 @@ import {useEffect,useState} from 'react';
 import {Link,useSearchParams} from 'react-router-dom';
 import {supabase} from '../../lib/supabase';
 import {useSesion} from '../../lib/sesion';
-import {VARIABLES_CORREO,completarCorreo,pendientesCorreo} from '../../lib/plantillasCorreo';
+import {VARIABLES_CORREO,completarCorreo,pendientesCorreo,CATEGORIAS_CORREO,categoriasCorreo,categoriaCorreo,buscarPlantillasCorreo,esSeguimientoCorreo} from '../../lib/plantillasCorreo';
 import './PlantillasCorreo.css';
 const vacia={nombre:'',asunto:'',cuerpo:'',categoria:'Personalizadas',uso:'',etapa_crm:'',
  adjunto_sugerido:'',sugerida:false,variantes:[]};
-const CATEGORIAS=['Captación','Reuniones','Propuesta y dudas comerciales','Cierre y puesta en marcha',
- 'Gestión y avances','Proveedores','Personal','Personalizadas'];
+const CATEGORIAS=CATEGORIAS_CORREO;
 const CCO_RECOMENDADO='osmarmeza.adm7@gmail.com · franciscomorgadotobar@gmail.com';
 export default function PlantillasCorreo(){
  const {perfil}=useSesion();
@@ -61,10 +60,9 @@ export default function PlantillasCorreo(){
  const cuerpoEditor=varianteEditor==='principal'?form.cuerpo:(form.variantes?.[Number(varianteEditor)]?.cuerpo||'');
  const camposPendientes=pendientesCorreo(completarCorreo(form.asunto,prospecto,perfil?.nombre),
    completarCorreo(cuerpoEditor,prospecto,perfil?.nombre));
- const visibles=(plantillas||[]).filter(p=>
-   (categoria==='Todas'||(p.categoria||'Personalizadas')===categoria)&&
-   (!buscar.trim()||[p.nombre,p.asunto,p.uso,p.etapa_crm,p.categoria].join(' ').toLowerCase().includes(buscar.toLocaleLowerCase('es-CL').trim())));
- const categoriasVisibles=CATEGORIAS.filter(cat=>visibles.some(p=>(p.categoria||'Personalizadas')===cat));
+ const visibles=buscarPlantillasCorreo(plantillas||[],buscar,categoria);
+ const categoriasVisibles=categoriasCorreo(visibles);
+ const categoriasEditor=[...new Set([...CATEGORIAS,...categoriasCorreo(plantillas||[]),form.categoria].filter(Boolean))];
  return <div className="pantalla modulo-unificado plantillas-correo">
   <header className="encabezado modulo-cabecera"><div>
     <span className="modulo-etiqueta-area">Gestión documental</span><h1 className="h3">Plantillas de correo</h1>
@@ -88,7 +86,7 @@ export default function PlantillasCorreo(){
       </div>
     </details>
     <div className="plantillas-correo-filtros">
-      <label>Área<select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="Todas">Todas las áreas</option>{CATEGORIAS.map(c=><option value={c} key={c}>{c}</option>)}</select></label>
+      <label>Categoría<select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="Todas">Todas las categorías</option>{(plantillas||[]).some(esSeguimientoCorreo)&&<option value="Seguimiento">Seguimiento</option>}{categoriasCorreo(plantillas||[]).filter(c=>c!=='Seguimiento').map(c=><option value={c} key={c}>{c}</option>)}</select></label>
       <label>Buscar<input type="search" value={buscar} onChange={e=>setBuscar(e.target.value)} placeholder="Nombre, asunto o etapa…" /></label>
       <span className="chico apagado">{visibles.length} plantillas</span>
     </div>
@@ -99,7 +97,7 @@ export default function PlantillasCorreo(){
       <label>Asunto<input maxLength={160} value={form.asunto}
         onChange={e=>setForm(x=>({...x,asunto:e.target.value}))}/></label>
       <label>Área<select value={form.categoria} onChange={e=>setForm(x=>({...x,categoria:e.target.value}))}>
-        {CATEGORIAS.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
+        {categoriasEditor.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
       <label>Cuándo usarla<textarea rows={2} value={form.uso} onChange={e=>setForm(x=>({...x,uso:e.target.value}))}/></label>
       <label>Etapa CRM<input value={form.etapa_crm} onChange={e=>setForm(x=>({...x,etapa_crm:e.target.value}))}/></label>
       <label>Adjunto indicado<input value={form.adjunto_sugerido} onChange={e=>setForm(x=>({...x,adjunto_sugerido:e.target.value}))}/></label>
@@ -140,8 +138,8 @@ export default function PlantillasCorreo(){
     {plantillas===null?<p className="cargando">Cargando plantillas…</p>
       :<div className="plantillas-correo-lista">
        {categoriasVisibles.map(cat=><section key={cat} className="plantillas-correo-grupo">
-         <h2 className="h4">{cat} <small>({visibles.filter(p=>(p.categoria||'Personalizadas')===cat).length})</small></h2>
-         {visibles.filter(p=>(p.categoria||'Personalizadas')===cat).map(p=>
+         <h2 className="h4">{cat} <small>({visibles.filter(p=>categoriaCorreo(p)===cat).length})</small></h2>
+         {visibles.filter(p=>categoriaCorreo(p)===cat).map(p=>
           <details key={p.id} className="tarjeta plantillas-correo-item">
             <summary><strong>{p.codigo?p.codigo+' · ':''}{p.nombre}</strong><span aria-hidden="true">⌄</span></summary>
             <div className="plantillas-correo-detalle">
