@@ -71,6 +71,7 @@ try {
       if(url.includes('/rest/v1/whatsapp_messages?'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',direccion:'entrante',tipo:'imagen',contenido:'',estado:'recibido',creado_en:'2026-12-03T14:01:00Z',metadatos:{media_id:'12345678'},orden:123}])});
       if(url.includes('/functions/v1/whatsapp-media'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,url:'https://sin-configurar.supabase.co/qa-photo.png',nombre:'QA.png',mime:'image/png',bytes:68,vence_en:Date.now()+300000})});
       if(url.endsWith('/qa-photo.png'))return route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY0kAAAAASUVORK5CYII=','base64')});
+      if(url.includes('/rpc/whatsapp_consumo_mensual')){const args=JSON.parse(route.request().postData());return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({mes:args.p_mes,actualizado_en:new Date().toISOString(),recibidos:50,bot_entregados:43,administracion_entregados:7,telefono:0,api_sin_confirmar:0,api_fallidos:0,api_no_clasificados:0,otros_mercados:0})});}
       if(url.includes('/rpc/whatsapp_config_publica'))return route.fulfill({status:200,contentType:'application/json',body:'{"habilitado":true}'});
       if(url.includes('/rest/v1/perfiles?')&&new URL(url).searchParams.get('select')==='id,nombre')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:userId,nombre:'QA Coproactiva'}])});
       if(url.includes('/rest/v1/perfiles?'))return route.fulfill({
@@ -173,6 +174,14 @@ try {
         await page.getByRole('button',{name:'Cerrar',exact:true}).click();
         assert.equal(await page.getByRole('dialog',{name:'Fotografía ampliada'}).count(),0);
         if(width<=390){await page.getByRole('button',{name:'‹ Volver a conversaciones'}).click();await page.locator('.wa-contact').first().waitFor();}
+      }
+      if(area.slug==='whatsapp'){
+        await page.getByRole('link',{name:'Consumo',exact:true}).click();
+        await page.getByTestId('consumo-usados').waitFor();
+        assert.equal(await page.getByTestId('consumo-usados').innerText(),'50 / 1.000');
+        const geo=await page.locator('.wa-consumo').evaluate(e=>({left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right,width:innerWidth,scroll:document.documentElement.scrollWidth}));
+        assert.ok(geo.left>=12&&geo.right<=geo.width-12&&geo.scroll<=geo.width+2,JSON.stringify(geo));
+        await page.screenshot({path:'artifacts/ui/whatsapp-consumo-'+width+'.png',fullPage:true});
       }
       if(area.slug==='plantillas-correo') {
         const ayuda=page.locator('.plantillas-correo-ayuda').first();
