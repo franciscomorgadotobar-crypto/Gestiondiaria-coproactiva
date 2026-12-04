@@ -18,3 +18,6 @@ Cinco áreas de escritorio, selector móvil agrupado con herramientas y URL hist
 
 ## Fase 3 - análisis ampliado y gestión
 Nuevas señales de cobertura (consultas relevantes en posición 21-50), comparación de títulos de páginas con canonical propio, hipótesis editoriales a partir del inventario y consultas reales cuando las hay. Estados de gestión separados de las publicaciones verificadas, eventos append-only y acciones en plan de trabajo. Migración 20261204213228 probada en transacción: reapertura, repetición idempotente, rechazo de publicación falsa e identidad inmutable. No equivale todavía a análisis semántico completo ni investigación automatizada de competencia.
+
+## Fase 4 - Editor editorial
+Borradores persistentes, slug, metadatos, fuentes, imagen por ruta del sitio, CTA, vista previa, fecha planificada, revisión, aprobación de versión exacta, historial inmutable y control de concurrencia. La migración 20261204213803 fue probada con rollback, incluida protección de estado publicado y revisión. El esquema editorial es una guía de redacción, no un modelo IA ni un artículo listo para publicar. No se envían datos privados a un proveedor de IA. La publicación real de artículos se gestiona como siguiente etapa independiente.

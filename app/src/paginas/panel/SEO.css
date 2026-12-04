@@ -352,3 +352,15 @@
 .seo-herramientas button.activo{border-bottom:2px solid var(--naranja);color:var(--texto-titulo);}
 .seo-inventario-item>div{min-width:0;overflow-wrap:anywhere;}
 .seo-inventario-item button{white-space:normal;}
+
+.seo-editor-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;}
+.seo-editor-form{display:grid;gap:12px;min-width:0;}
+.seo-editor-form label{display:grid;gap:5px;min-width:0;}
+.seo-editor-form input,.seo-editor-form textarea{width:100%;box-sizing:border-box;min-width:0;}
+.seo-editor-preview{min-width:0;overflow-wrap:anywhere;}
+.seo-editor-articulo{padding:20px;border:1px solid var(--borde);border-radius:12px;line-height:1.65;}
+.seo-editor-articulo.movil{max-width:360px;margin:auto;}
+.seo-editor-articulo img{width:100%;height:auto;display:block;border-radius:8px;}
+.seo-editor-articulo p,.seo-editor-articulo ul{margin:12px 0;}
+.seo-editor-version{white-space:pre-wrap;overflow-wrap:anywhere;}
+@media(max-width:899px){.seo-editor-grid{grid-template-columns:minmax(0,1fr);}.seo-editor-articulo{padding:12px;}}

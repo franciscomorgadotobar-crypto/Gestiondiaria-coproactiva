@@ -13,6 +13,7 @@ import SEODashboard from './SEODashboard';
 import SEOImpacto from './SEOImpacto';
 import SEORegistroOportunidades from './SEORegistroOportunidades';
 import SEOContenidos from './SEOContenidos';
+import SEOEditorContenido from './SEOEditorContenido';
 import {SEO_AREAS,SEO_HERRAMIENTAS,areaSEO,inventarioSEO,rutasInventarioPendientes} from '../../lib/seoAreas';
 import {oportunidadesIntegrales} from '../../lib/seoMotorIntegral';
 import {prepararHallazgosSEO,guardarHallazgosSEO} from '../../lib/seoRegistroOportunidades';
@@ -165,6 +166,8 @@ function SEOInterno() {
   const [estadoGuardado,setEstadoGuardado]=useState('');
   const [estadosRegistro,setEstadosRegistro]=useState({});
   const [claveRegistro,setClaveRegistro]=useState(null);
+  const [ideaEditorial,setIdeaEditorial]=useState(null);
+  const limpiarIdeaEditorial=useCallback(()=>setIdeaEditorial(null),[]);
   const [auditoriasExtras, setAuditoriasExtras] = useState({});
   const [revisionPaginas, setRevisionPaginas] = useState({cargando:false,terminadas:0,error:''});
 
@@ -665,7 +668,7 @@ function SEOInterno() {
           onHistorialActualizado={cargarHistorialSEO}/>
       </>}
 
-      {vista === 'contenidos' && <SEOContenidos inventario={inventarioWeb} ideas={lista.filter(x=>x.clase==='contenido'&&x.tipo==='Crear')} onIdea={abrirAccion} auditorias={{...auditoriasExtras,'/':auditoriaInicio}} pendientes={rutasPendientesSEO.length} cargando={revisionPaginas.cargando} onAnalizarTodo={analizarMasPaginas} onAuditar={r=>{setAccionSeleccionada(null);setAuditoria(r==='/'?auditoriaInicio:auditoriasExtras[r]||null);setInspeccion(null);setVelocidad(null);irVista('tecnico',r)}}/>}
+      {vista === 'contenidos' && <><SEOEditorContenido ideas={lista.filter(x=>x.clase==='contenido'&&x.tipo==='Crear')} ideaInicial={ideaEditorial} onIdeaUsada={limpiarIdeaEditorial}/><SEOContenidos inventario={inventarioWeb} ideas={lista.filter(x=>x.clase==='contenido'&&x.tipo==='Crear')} onIdea={i=>setIdeaEditorial(i)} auditorias={{...auditoriasExtras,'/':auditoriaInicio}} pendientes={rutasPendientesSEO.length} cargando={revisionPaginas.cargando} onAnalizarTodo={analizarMasPaginas} onAuditar={r=>{setAccionSeleccionada(null);setAuditoria(r==='/'?auditoriaInicio:auditoriasExtras[r]||null);setInspeccion(null);setVelocidad(null);irVista('tecnico',r)}}/></>}
       {vista === 'plan' && <><SEORegistroOportunidades soloPlan revision={revisionRegistro} onCambio={()=>setRevisionRegistro(v=>v+1)}/><SEOImpacto invocar={invocar} modo='plan'/></>}
       {vista === 'seguimiento' && <SEOImpacto invocar={invocar} modo='resultados'/>}
 
