@@ -7,3 +7,6 @@
 - Se conserva el control del servidor que evita cambios de metadatos concurrentes sobre una URL, y el flujo GitHub/Netlify.
 - Sin migraciones ni escritura en producción. Pendiente fase 1B: persistencia de oportunidades detectadas (identidad estable, historial y deduplicación de versiones), paginación completa de decisiones, pruebas de extremo a extremo y despliegue. Fases posteriores: dashboard/navegación, análisis integral, contenidos, publicación ampliada y resultados comerciales.
 - Reversión: revertir el commit de esta fase; la rama de respaldo preserva el estado inicial de develop. No hacer reset destructivo de cambios ajenos.
+
+## Fase 1B — Registro persistente
+Señales con clave estable, evidencias idempotentes por ventana/valor y eventos de decisión vinculados al ID de la propuesta. Los administradores activos pueden guardar detecciones y leer; las decisiones se originan exclusivamente en el flujo existente de propuestas. No se eliminan datos ni se cambia la decisión histórica. El registro muestra detecciones pasadas aunque desaparezcan del análisis actual. El rollback de la interfaz no requiere eliminar las tablas.

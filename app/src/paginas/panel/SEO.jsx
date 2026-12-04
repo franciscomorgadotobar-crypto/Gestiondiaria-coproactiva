@@ -11,6 +11,8 @@ import SEORecomendaciones from './SEORecomendaciones';
 import SEOInventarioOportunidades from './SEOInventarioOportunidades';
 import SEODashboard from './SEODashboard';
 import SEOImpacto from './SEOImpacto';
+import SEORegistroOportunidades from './SEORegistroOportunidades';
+import {prepararHallazgosSEO,guardarHallazgosSEO} from '../../lib/seoRegistroOportunidades';
 import BarraNavegacionSEO from '../../componentes/BarraNavegacionSEO';
 import Icono from '../../componentes/Icono';
 import './SEO.css';
@@ -154,6 +156,8 @@ function SEOInterno() {
   const [accionSeleccionada, setAccionSeleccionada] = useState(null);
   const [propuestasSEO, setPropuestasSEO] = useState(null);
   const [revisionAnalisisSEO,setRevisionAnalisisSEO]=useState(0);
+  const [revisionRegistro,setRevisionRegistro]=useState(0);
+  const [estadoGuardado,setEstadoGuardado]=useState('');
   const [auditoriasExtras, setAuditoriasExtras] = useState({});
   const [revisionPaginas, setRevisionPaginas] = useState({cargando:false,terminadas:0,error:''});
 
@@ -285,6 +289,15 @@ function SEOInterno() {
     }
     return generadas.filter((o,indice,todas)=>todas.findIndex(x=>x.id===o.id)===indice);
   }, [sc, auditoriaInicio, auditoria, ga, auditoriasExtras]);
+  const hallazgosPersistentes=useMemo(()=>prepararHallazgosSEO(lista,sc),[lista,sc]);
+  useEffect(()=>{
+    if(cargando||!hallazgosPersistentes.length)return;
+    let activo=true;
+    guardarHallazgosSEO(supabase,hallazgosPersistentes).then(n=>{
+      if(activo){setEstadoGuardado('Registro sincronizado · '+n+' evidencias nuevas');setRevisionRegistro(v=>v+1);}
+    }).catch(e=>{if(activo)setEstadoGuardado('No se pudieron guardar los hallazgos: '+(e.message||'error de conexión'));});
+    return()=>{activo=false};
+  },[hallazgosPersistentes,cargando,revisionAnalisisSEO]);
   const rutasPendientesSEO = useMemo(() =>
     rutasParaAuditoriaSEO(sc, Object.keys(auditoriasExtras), 5),
     [sc, auditoriasExtras]);
@@ -605,13 +618,14 @@ function SEOInterno() {
         </> : <Vacio titulo="Medir experiencia de página" descripcion="PageSpeed evalúa rendimiento, SEO, accesibilidad y buenas prácticas del dispositivo seleccionado." />)}
       </section>}
 
-      {vista === 'oportunidades' && <SEOInventarioOportunidades
+      {vista === 'oportunidades' && <><SEOInventarioOportunidades
         gestionSEO={gestionSEO} lista={lista} sc={sc} dias={dias}
         paginasRevisadas={paginasRevisadasSEO} paginasPendientes={rutasPendientesSEO.length}
         revisionPaginas={revisionPaginas} onRevisarPaginas={analizarMasPaginas}
         onAnalizar={abrirAccion}
         onVerSeguimiento={()=>irVista('seguimiento')}
-        onVerBusquedas={()=>irVista('consultas')}/>}
+        onVerBusquedas={()=>irVista('consultas')}/>
+        <SEORegistroOportunidades revision={revisionRegistro} estadoGuardado={estadoGuardado}/></>}
 
       {vista === 'diagnostico' && <>
         <button type="button" className="boton boton-texto seo-volver-oportunidades"
