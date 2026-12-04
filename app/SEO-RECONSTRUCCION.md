@@ -21,3 +21,9 @@ Nuevas señales de cobertura (consultas relevantes en posición 21-50), comparac
 
 ## Fase 4 - Editor editorial
 Borradores persistentes, slug, metadatos, fuentes, imagen por ruta del sitio, CTA, vista previa, fecha planificada, revisión, aprobación de versión exacta, historial inmutable y control de concurrencia. La migración 20261204213803 fue probada con rollback, incluida protección de estado publicado y revisión. El esquema editorial es una guía de redacción, no un modelo IA ni un artículo listo para publicar. No se envían datos privados a un proveedor de IA. La publicación real de artículos se gestiona como siguiente etapa independiente.
+
+## Fase 5 - Publicación de artículos
+Paquete de tres archivos (artículo, índice y sitemap), escape HTML, metadatos y huella de contenido. El servidor comprueba versión, permisos, archivos y SHA del PR; exige confirmación explícita de superadmin. Edge Function con JWT desplegada. Pruebas de render contra las plantillas reales sin publicar artículos de prueba. No incluye subida de imágenes ni edición de artículos ya publicados.
+
+## Fase 6 - Resultados
+Captura agregada diaria de CRM y formularios con cobertura UTM, estado editorial, oportunidades y artículos publicados. Seguimiento a 7, 28 y 90 días y lectura compacta en Jarvis. No confunde tráfico web con orgánico ni reactiva avisos pausados. La primera captura es del 4 de diciembre de 2026; no se reconstruye historia inexistente.

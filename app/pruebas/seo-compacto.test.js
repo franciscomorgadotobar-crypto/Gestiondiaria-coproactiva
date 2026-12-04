@@ -22,7 +22,9 @@ test('seguimiento no duplica estado de Netlify ni permisos en el reporte',()=>{
 
 test('sin datos posteriores aparece una sola referencia base y no cuatro cuadros vacíos',()=>{
   assert.match(impacto,/!listo&&<div className="seo-impacto-espera"/);
-  assert.match(impacto,/\{periodo&&listo&&<>/);
+  assert.match(impacto,/\{periodo&&listo&&!nuevo&&<>/);
+  assert.match(impacto,/\{periodo&&listo&&nuevo&&<>/);
+  assert.match(impacto,/Artículo nuevo: solo resultados posteriores a la verificación/);
   assert.match(impacto,/Última referencia:/);
 });
 

@@ -11,6 +11,7 @@ import SEORecomendaciones from './SEORecomendaciones';
 import SEOInventarioOportunidades from './SEOInventarioOportunidades';
 import SEODashboard from './SEODashboard';
 import SEOImpacto from './SEOImpacto';
+import SEOResultadosComerciales from './SEOResultadosComerciales';
 import SEORegistroOportunidades from './SEORegistroOportunidades';
 import SEOContenidos from './SEOContenidos';
 import SEOEditorContenido from './SEOEditorContenido';
@@ -670,7 +671,7 @@ function SEOInterno() {
 
       {vista === 'contenidos' && <><SEOEditorContenido ideas={lista.filter(x=>x.clase==='contenido'&&x.tipo==='Crear')} ideaInicial={ideaEditorial} onIdeaUsada={limpiarIdeaEditorial}/><SEOContenidos inventario={inventarioWeb} ideas={lista.filter(x=>x.clase==='contenido'&&x.tipo==='Crear')} onIdea={i=>setIdeaEditorial(i)} auditorias={{...auditoriasExtras,'/':auditoriaInicio}} pendientes={rutasPendientesSEO.length} cargando={revisionPaginas.cargando} onAnalizarTodo={analizarMasPaginas} onAuditar={r=>{setAccionSeleccionada(null);setAuditoria(r==='/'?auditoriaInicio:auditoriasExtras[r]||null);setInspeccion(null);setVelocidad(null);irVista('tecnico',r)}}/></>}
       {vista === 'plan' && <><SEORegistroOportunidades soloPlan revision={revisionRegistro} onCambio={()=>setRevisionRegistro(v=>v+1)}/><SEOImpacto invocar={invocar} modo='plan'/></>}
-      {vista === 'seguimiento' && <SEOImpacto invocar={invocar} modo='resultados'/>}
+      {vista === 'seguimiento' && <><SEOResultadosComerciales/><SEOImpacto invocar={invocar} modo='resultados'/></>}
 
       {vista === 'business' && <section>
         <div className="seo-titulo-seccion">

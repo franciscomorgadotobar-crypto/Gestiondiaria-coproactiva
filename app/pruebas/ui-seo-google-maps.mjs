@@ -49,6 +49,7 @@ try {
   },{session});
 
   let perfilDisponible=true;
+  let editorialQA=null;
   await context.route('https://sin-configurar.supabase.co/**',async route=>{
     const url=route.request().url();
     const payload=route.request().postDataJSON?.() || {};
@@ -72,6 +73,12 @@ try {
       return route.fulfill({status:200,contentType:'application/json',
         body:JSON.stringify(respuestas[payload.accion] || {disponible:false})});
     }
+    if(url.includes('/rest/v1/rpc/seo_guardar_contenido')){
+      editorialQA={...payload.p_datos,id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',version:(editorialQA?.version||0)+1,editado_en:new Date().toISOString()};
+      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(editorialQA)});
+    }
+    if(url.includes('/rest/v1/seo_contenidos?'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(editorialQA?[editorialQA]:[])});
+    if(url.includes('/rest/v1/seo_resultados_diarios?'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{fecha:'2026-12-04',capturado_en:'2026-12-04T12:00:00Z',datos:{crm:{web:8,propuestas_web:3,ganados_web:0},formularios:{total:6,con_utm:0,organico_declarado:0}}}])});
     if(url.includes('/functions/v1/seo-propuestas')) return route.fulfill({
       status:200,contentType:'application/json',body:JSON.stringify({propuestas:[]})
     });
@@ -133,7 +140,28 @@ try {
   await page.waitForURL(url => url.searchParams.get('vista') === 'seguimiento');
   assert.equal(await page.locator('.seo-barra-inferior').count(),0);
   assert.equal(await page.locator('.barra-inferior-movil').count(),1);
-  assert.deepEqual(errores,[],'Errores JS en dashboard móvil');
+  await page.getByRole('heading',{name:'Impacto comercial y gestión SEO'}).waitFor({timeout:12000});
+  await page.getByText(/0 de 6 formularios tienen algún dato UTM/).waitFor({timeout:12000});
+  await selectorSEO.selectOption('contenidos');
+  await page.getByRole('heading',{name:'Gestión editorial'}).waitFor({timeout:12000});
+  await page.getByRole('button',{name:'Nuevo contenido',exact:true}).click();
+  await page.getByLabel('Título editorial',{exact:true}).fill('Artículo QA');
+  await page.getByRole('button',{name:'Generar slug desde título'}).click();
+  await page.getByLabel(/Título SEO \(/).fill('Artículo SEO de prueba');
+  await page.getByLabel(/Meta descripción \(/).fill('Descripción de prueba editorial.');
+  await page.getByLabel(/Artículo \(##/).fill('## Encabezado\n\n'+'Texto de prueba. '.repeat(12));
+  await page.getByLabel(/Fuentes verificadas/).fill('https://www.bcn.cl/');
+  await page.getByRole('button',{name:'Guardar borrador',exact:true}).click();
+  await page.getByText('Versión 1 guardada: Borrador',{exact:true}).waitFor({timeout:12000});
+  await page.getByRole('button',{name:'Enviar a revisión',exact:true}).click();
+  await page.getByText('Versión 2 guardada: En revisión',{exact:true}).waitFor({timeout:12000});
+  await page.getByRole('button',{name:'Aprobar versión revisada',exact:true}).click();
+  await page.getByText('Versión 3 guardada: Aprobado',{exact:true}).waitFor({timeout:12000});
+  await page.getByRole('button',{name:'Preparar PR web',exact:true}).waitFor({timeout:12000});
+  assert.equal(editorialQA.estado,'aprobado');
+  const dimensiones=await page.evaluate(()=>({inner:window.innerWidth,html:document.documentElement.scrollWidth}));
+  assert.ok(dimensiones.html<=dimensiones.inner+2,'Editor sin desbordamiento: '+JSON.stringify(dimensiones));
+  assert.deepEqual(errores,[],'Errores JS en dashboard móvil y editor');
 
   console.log('Google Maps: cinco métricas GBP + selector SEO + barra Comercial, sin desbordamiento (390 px): OK');
   await context.close();

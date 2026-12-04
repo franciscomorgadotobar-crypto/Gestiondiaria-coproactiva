@@ -39,7 +39,7 @@ function Indicador({nombre,antes,despues,cambio,sufijo='',invertido=false}) {
     </div>
   </div>;
 }
-function Medicion({item,invocar}) {
+function Medicion({item,invocar,nuevo=false}) {
   const [plazo,setPlazo]=useState('7');
   const [datos,setDatos]=useState(null);
   const [cargando,setCargando]=useState(false);
@@ -74,11 +74,12 @@ function Medicion({item,invocar}) {
     {!periodo&&!error&&<p className="seo-impacto-msg">{cargando?'Consultando Search Console…':'Sin datos disponibles.'}</p>}
     {periodo&&!listo&&<div className="seo-impacto-espera" role="status">
       <strong>Esperando datos posteriores al cambio</strong>
-      <p>Google aún no ha procesado el período posterior. Última referencia: {numero(periodo.anterior?.clicks)} clics,
+      <p>Google aún no ha procesado el período posterior. {nuevo?'Aún no hay medición del artículo.':'Última referencia:'} {!nuevo&&<>{numero(periodo.anterior?.clicks)} clics,
         {' '}{numero(periodo.anterior?.impresiones)} impresiones, CTR {porcentaje(periodo.anterior?.ctr)}
-        {' '}y posición {decimal(periodo.anterior?.posicion)}.</p>
+        {' '}y posición {decimal(periodo.anterior?.posicion)}.</>}</p>
     </div>}
-    {periodo&&listo&&<>
+    {periodo&&listo&&nuevo&&<><p className="seo-impacto-periodo-etapa">{periodo.diasFinalizados} de {plazo} días procesados</p><div className="seo-impacto-indicadores">{[['Clics',numero(periodo.posterior.clicks)],['Impresiones',numero(periodo.posterior.impresiones)],['CTR',porcentaje(periodo.posterior.ctr)],['Posición',decimal(periodo.posterior.posicion)]].map(([k,v])=><div key={k} className="seo-impacto-indicador"><small>{k}</small><strong>{v}</strong></div>)}</div><p className="micro">Artículo nuevo: solo resultados posteriores a la verificación.</p></>}
+    {periodo&&listo&&!nuevo&&<>
       <p className="seo-impacto-periodo-etapa">
         {periodo.completo?'Período completo':'Resultado provisional'}
         {' · '}{periodo.diasFinalizados} de {plazo} días procesados
@@ -175,6 +176,11 @@ function Mejora({item,invocar,onActualizada}) {
     </div>}
   </article>;
 }
+function ArticulosPublicados({invocar}){
+ const [filas,setFilas]=useState([]),[error,setError]=useState(''),[abierto,setAbierto]=useState(null);
+ useEffect(()=>{let vivo=true;supabase.from('seo_contenidos').select('id,slug,titulo,verificada_en').eq('estado','publicado').order('verificada_en',{ascending:false}).limit(50).then(({data,error})=>{if(vivo){if(error)setError(error.message);else setFilas(data||[])}});return()=>{vivo=false}},[]);
+ return <section><h3 className="h4">Resultados de artículos</h3>{error&&<p role="alert">{error}</p>}{!error&&!filas.length&&<p className="micro">Sin artículos verificados todavía.</p>}{filas.map(a=><article className="seo-impacto-mejora" key={a.id}><button className="seo-impacto-mejora-cabecera" type="button" aria-expanded={abierto===a.id} onClick={()=>setAbierto(x=>x===a.id?null:a.id)}><strong>{a.titulo}</strong><small>{fecha(a.verificada_en)}</small></button>{abierto===a.id&&<div className="seo-impacto-mejora-detalle"><Medicion item={{...a,ruta:'/blog/'+a.slug+'/'}} invocar={invocar} nuevo/></div>}</article>)}</section>
+}
 export default function SEOImpacto({invocar,modo='resultados'}) {
   const [propuestas,setPropuestas]=useState([]);
   const [cargando,setCargando]=useState(true);
@@ -203,5 +209,6 @@ export default function SEOImpacto({invocar,modo='resultados'}) {
       {gestionadas.map(p=><Mejora key={p.id} item={p} invocar={invocar}
         onActualizada={nuevo=>setPropuestas(actual=>actual.map(x=>x.id===nuevo.id?nuevo:x))}/>)}
     </div>
+    {modo==='resultados'&&<ArticulosPublicados invocar={invocar}/>}
   </section>;
 }

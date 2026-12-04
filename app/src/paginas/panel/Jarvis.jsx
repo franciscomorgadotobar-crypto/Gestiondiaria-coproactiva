@@ -9,6 +9,7 @@ import {
   lecturaOperativa,fechaHoyChile
 } from '../../lib/jarvis';
 import './Jarvis.css';
+import SEOResultadosComerciales from './SEOResultadosComerciales';
 
 const CHIP_URGENCIA = {
   vencido: 'chip-critico', hoy: 'chip-alerta', semana: 'chip-pendiente',
@@ -202,6 +203,7 @@ export default function Jarvis() {
             ))}
           </div>
 
+          {['admin','superadmin'].includes(perfil?.rol)&&<SEOResultadosComerciales compacto/>}
           {lecturaActual && (
             <section className="tarjeta jarvis-lectura" aria-labelledby="jarvis-lectura-titulo">
               <h2 id="jarvis-lectura-titulo" className="modulo-seccion-titulo">
