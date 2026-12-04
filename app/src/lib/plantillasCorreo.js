@@ -101,3 +101,16 @@ export function buscarPlantillasCorreo(plantillas=[],consulta='',categoria='Toda
   return String(a.nombre||'').localeCompare(String(b.nombre||''),'es');
  });
 }
+
+/** Fecha de calendario local: no desplazar el día al convertir a UTC. */
+export function fechaCalendarioCorreo(valor){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(valor||''))return '';
+ const d=new Date(valor+'T12:00:00Z');
+ if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==valor)return '';
+ return new Intl.DateTimeFormat('es-CL',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'}).format(d);
+}
+export function valoresCamposCorreo(valores={}){
+ return Object.fromEntries(Object.entries(valores).map(([k,v])=>[
+  k, /^fecha(?:_|$)/.test(k)&&/^\d{4}-\d{2}-\d{2}$/.test(v)?fechaCalendarioCorreo(v):v
+ ]));
+}
