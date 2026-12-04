@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {useLocation,useNavigate} from 'react-router-dom';
 import {useSesion} from '../lib/sesion';
 import {guardarArea} from '../lib/area';
@@ -42,6 +42,15 @@ export default function SeleccionArea(){
   const administracion=enlacesAdministracion(perfil);
   const [areaAbierta,setAreaAbierta]=useState(null);
   const [administracionAbierta,setAdministracionAbierta]=useState(false);
+  const administracionRef=useRef(null);
+  useEffect(()=>{
+    if(!administracionAbierta)return;
+    function cerrarFuera(e){if(!administracionRef.current?.contains(e.target))setAdministracionAbierta(false);}
+    function cerrarTeclado(e){if(e.key==='Escape'){setAdministracionAbierta(false);administracionRef.current?.querySelector('button')?.focus();}}
+    document.addEventListener('pointerdown',cerrarFuera);
+    document.addEventListener('keydown',cerrarTeclado);
+    return()=>{document.removeEventListener('pointerdown',cerrarFuera);document.removeEventListener('keydown',cerrarTeclado);};
+  },[administracionAbierta]);
   const nombre=perfil?.nombre?.trim()?.split(' ')[0]||'';
   const iniciales=(perfil?.nombre||'Usuario').trim().split(/\s+/).slice(0,2).map(p=>p[0]||'').join('').toUpperCase();
   function entrar(area,ruta){
@@ -56,7 +65,7 @@ export default function SeleccionArea(){
         <span className="seleccion-home__barra-titulo">Home principal</span>
       </div>
       <div className="seleccion-home__barra-acciones">
-        <div className="seleccion-home__administracion">
+        <div className="seleccion-home__administracion" ref={administracionRef}>
           <button type="button" className="seleccion-home__ajustes-enlace"
             aria-label="Administración y ajustes" aria-expanded={administracionAbierta} aria-controls="home-administracion"
             onClick={()=>setAdministracionAbierta(v=>!v)}>
@@ -64,7 +73,7 @@ export default function SeleccionArea(){
             <span>Administración y ajustes</span>
           </button>
           {administracionAbierta&&<div id="home-administracion" className="seleccion-home__ajustes-opciones">
-            {administracion.map(enlace=><button key={enlace.ruta} type="button" onClick={()=>navegar(enlace.ruta)}>
+            {administracion.map(enlace=><button key={enlace.ruta} type="button" onClick={()=>{setAdministracionAbierta(false);navegar(enlace.ruta);}}>
               <span>{enlace.etiqueta}</span>
             </button>)}
           </div>}
