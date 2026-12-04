@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {resumenSEO} from '../src/lib/seoResultados.js';
+test('no inventa una captura cuando falta',()=>assert.equal(resumenSEO(null),null));
+test('distingue origen web de orgánico y cobertura UTM',()=>{const r=resumenSEO({fecha:'2026-12-04',datos:{crm:{web:8,ganados_web:0},formularios:{total:6,con_utm:0,organico_declarado:0},oportunidades:{pendiente:7}}});assert.equal(r.web,8);assert.equal(r.organicoDeclarado,0);assert.equal(r.cobertura,0);assert.equal(r.pendientes,7)});
+test('sin denominador cobertura es desconocida',()=>assert.equal(resumenSEO({datos:{formularios:{total:0}}}).cobertura,null));
