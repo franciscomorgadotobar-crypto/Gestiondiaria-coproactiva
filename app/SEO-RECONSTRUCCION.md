@@ -10,3 +10,5 @@
 
 ## Fase 1B — Registro persistente
 Señales con clave estable, evidencias idempotentes por ventana/valor y eventos de decisión vinculados al ID de la propuesta. Los administradores activos pueden guardar detecciones y leer; las decisiones se originan exclusivamente en el flujo existente de propuestas. No se eliminan datos ni se cambia la decisión histórica. El registro muestra detecciones pasadas aunque desaparezcan del análisis actual. El rollback de la interfaz no requiere eliminar las tablas.
+
+Validación: migración ensayada en transacción con rollback, prueba de idempotencia y RLS (admin puede detectar; anónimo no lee; admin no crea decisiones falsas). Migración aplicada en Supabase con versión 20261204212552. Se preservó la propuesta histórica y se recuperaron sus siete señales. 20 pruebas de lógica pasaron. La primera ejecución CI detectó únicamente rayas largas en la nueva vista en el tramo ejecutado; se corrigen sin modificar las pruebas.

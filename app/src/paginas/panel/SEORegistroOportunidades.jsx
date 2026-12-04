@@ -32,7 +32,7 @@ export default function SEORegistroOportunidades({revision,estadoGuardado}){
  {!histCargando&&!histError&&!eventos.length&&<p>Sin eventos en esta página.</p>}
  {eventos.map(e=><div key={e.id} className="seo-hallazgo">
  <strong>{e.tipo==='decision'?'Decisión: '+e.evidencia.estado:'Detección'}</strong><p className="micro">{new Date(e.creado_en).toLocaleString('es-CL')}{e.evidencia.desde?' · '+e.evidencia.desde+' a '+e.evidencia.hasta:''}</p>
- {e.tipo==='decision'?<><p>{e.evidencia.ruta} · {e.evidencia.titulo_propuesto}</p><p>{e.evidencia.descripcion_propuesta}</p>{e.evidencia.observaciones&&<p>{e.evidencia.observaciones}</p>}<small>Propuesta: {e.propuesta_id}</small></>:<><p>{e.evidencia.detalle}</p>{e.evidencia.metricas&&<p>Impresiones: {e.evidencia.metricas.impresiones??'—'} · Clics: {e.evidencia.metricas.clicks??'—'} · CTR: {e.evidencia.metricas.ctr==null?'—':(e.evidencia.metricas.ctr*100).toFixed(2)+'%'} · Posición: {e.evidencia.metricas.posicion??'—'}</p>}</>}
+ {e.tipo==='decision'?<><p>{e.evidencia.ruta} · {e.evidencia.titulo_propuesto}</p><p>{e.evidencia.descripcion_propuesta}</p>{e.evidencia.observaciones&&<p>{e.evidencia.observaciones}</p>}<small>Propuesta: {e.propuesta_id}</small></>:<><p>{e.evidencia.detalle}</p>{e.evidencia.metricas&&<p>Impresiones: {e.evidencia.metricas.impresiones??'-'} · Clics: {e.evidencia.metricas.clicks??'-'} · CTR: {e.evidencia.metricas.ctr==null?'-':(e.evidencia.metricas.ctr*100).toFixed(2)+'%'} · Posición: {e.evidencia.metricas.posicion??'-'}</p>}</>}
  </div>)}
  <button type="button" disabled={!histPagina||histCargando} onClick={()=>setHistPagina(p=>p-1)}>Anterior</button> <button type="button" disabled={eventos.length<25||histCargando} onClick={()=>setHistPagina(p=>p+1)}>Siguiente</button>
  </div>}
