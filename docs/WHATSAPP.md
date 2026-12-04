@@ -22,7 +22,7 @@ El bot se silencia desde la derivación. Tomar/reasignar/cerrar cancela respuest
 
 Todos los envíos de texto, bot y humanos, requieren un mensaje entrante dentro de las últimas 24 horas; la comprobación se repite al despachar. Fuera de ese plazo se espera un nuevo mensaje. No se incorporaron plantillas de Meta para iniciar conversaciones.
 
-Fotos, documentos, audio y video permanecen en WhatsApp. Solo se conserva el tipo y, si viene, nombre/MIME del archivo. No se guardan media IDs, URLs, bytes, vistas previas ni transcripciones. El bot responde: **“Por favor, envía los archivos a contacto@coproactiva.cl para que podamos revisarlos.”** En atención humana corresponde a administración pedirlo, sin reactivar al bot.
+La bandeja usa whatsapp-media para recuperar archivos por identificador de Meta, archivarlos en un bucket privado y emitir enlaces temporales de cinco minutos tras comprobar un perfil administrador activo. Límite del chat: 20 MB y formatos permitidos. El archivo de Bitácora conserva su límite de 10 MB (imagen/PDF) y requiere un registro vinculado y validado. La descarga histórica depende de que exista la referencia multimedia y de que Meta conserve el original. El archivado automático se ejecuta por lotes con autenticación interna, sin mensajes reales. No se sustituye la versión del webhook ni del worker de coexistencia desplegada.
 
 El sincronizador de Gmail deja de subir EML/adjuntos a Supabase, y no persiste HTML que pueda contener imágenes embebidas. Conserva texto y metadatos, con acceso al original en Gmail. Los archivos históricos existentes permanecen intactos.
 
