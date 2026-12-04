@@ -227,6 +227,14 @@ export default function SEODashboard({sc,ga,perfilEmpresa,tiempoReal,auditoriaIn
   const leadAnterior=ga?.eventosAnteriores?.find(e=>e.clave==='generate_lead');
   const perfil=perfilEmpresa?.disponible;
   return <div className="seo-exec-dashboard">
+    <section className="seo-exec-superficie">
+      <div className="seo-exec-seccion-cabecera"><div><h3>Centro de decisiones</h3><p>Revisa hallazgos, contenidos y acciones antes de consultar los indicadores.</p></div></div>
+      <div className="seo-herramientas">
+        <button type="button" className="boton boton-primario" onClick={()=>onNavigate('oportunidades')}>Revisar oportunidades</button>
+        <button type="button" className="boton boton-secundario" onClick={()=>onNavigate('contenidos')}>Inventario web</button>
+        <button type="button" className="boton boton-secundario" onClick={()=>onNavigate('plan')}>Plan de trabajo</button>
+      </div>
+    </section>
     <div className="seo-exec-grid-kpis" aria-label="Indicadores de Search Console, Google Analytics y Business Profile">
       <Metrica nombre="Clics desde Google" fuente="search" icono="clics" valor={sc?.disponible?numero(total.clics):'-'}
         cambio={cambioClics} onClick={()=>onNavigate('consultas')} />

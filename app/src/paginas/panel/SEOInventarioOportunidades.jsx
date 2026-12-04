@@ -61,7 +61,7 @@ export default function SEOInventarioOportunidades({
         <strong>{paginasRevisadas||0} {paginasRevisadas===1?'página analizada':'páginas analizadas'}</strong>
         <small>Revisión técnica del HTML, además de las búsquedas de Google.</small>
       </div>
-      {sc?.disponible&&paginasPendientes>0&&<button type="button"
+      {paginasPendientes>0&&<button type="button"
         disabled={revisionPaginas?.cargando} onClick={onRevisarPaginas}>
         {revisionPaginas?.cargando?'Analizando…':'Analizar otras páginas →'}
       </button>}

@@ -153,7 +153,7 @@ jobs:
         run: node --test pruebas/seo.test.js
       - name: Probar historial SEO y clasificación sin duplicados
         working-directory: app
-        run: node --test src/lib/seoEstadoOportunidades.test.mjs pruebas/seo-identidad-accion.test.js pruebas/seo-registro.test.js
+        run: node --test src/lib/seoEstadoOportunidades.test.mjs pruebas/seo-identidad-accion.test.js pruebas/seo-registro.test.js pruebas/seo-areas.test.js
       - name: Probar historial de navegación Android y PWA
         working-directory: app
         run: node --test src/lib/pestanasHistorial.test.mjs

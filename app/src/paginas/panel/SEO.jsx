@@ -12,6 +12,8 @@ import SEOInventarioOportunidades from './SEOInventarioOportunidades';
 import SEODashboard from './SEODashboard';
 import SEOImpacto from './SEOImpacto';
 import SEORegistroOportunidades from './SEORegistroOportunidades';
+import SEOContenidos from './SEOContenidos';
+import {SEO_AREAS,SEO_HERRAMIENTAS,areaSEO,inventarioSEO,rutasInventarioPendientes} from '../../lib/seoAreas';
 import {prepararHallazgosSEO,guardarHallazgosSEO} from '../../lib/seoRegistroOportunidades';
 import BarraNavegacionSEO from '../../componentes/BarraNavegacionSEO';
 import Icono from '../../componentes/Icono';
@@ -24,7 +26,9 @@ const SECCIONES = [
   ['analytics', 'Audiencia'],
   ['business', 'Google Maps'],
   ['oportunidades', 'Oportunidades'],
-  ['seguimiento', 'Seguimiento'],
+  ['seguimiento', 'Resultados'],
+  ['contenidos', 'Contenidos'],
+  ['plan', 'Plan de trabajo'],
   ['tecnico', 'SEO técnico'],
   ['velocidad', 'PageSpeed'],
   ['tagmanager', 'Medición'],
@@ -298,14 +302,13 @@ function SEOInterno() {
     }).catch(e=>{if(activo)setEstadoGuardado('No se pudieron guardar los hallazgos: '+(e.message||'error de conexión'));});
     return()=>{activo=false};
   },[hallazgosPersistentes,cargando,revisionAnalisisSEO]);
-  const rutasPendientesSEO = useMemo(() =>
-    rutasParaAuditoriaSEO(sc, Object.keys(auditoriasExtras), 5),
-    [sc, auditoriasExtras]);
+  const inventarioWeb=useMemo(()=>inventarioSEO(auditoriaInicio?.sitemap?.urls||[],sc),[auditoriaInicio,sc]);
+  const rutasPendientesSEO=useMemo(()=>rutasInventarioPendientes(inventarioWeb,Object.keys(auditoriasExtras)),[inventarioWeb,auditoriasExtras]);
   const paginasRevisadasSEO = (auditoriaInicio?.status===200 ? 1 : 0) +
     Object.keys(auditoriasExtras).length;
   async function analizarMasPaginas() {
     if (revisionPaginas.cargando || !rutasPendientesSEO.length) return;
-    const pendientes=[...rutasPendientesSEO];
+    const pendientes=rutasPendientesSEO.slice(0,100);
     setRevisionPaginas({cargando:true,terminadas:0,error:''});
     let fallidas=0;
     for (const rutaSiguiente of pendientes) {
@@ -403,19 +406,22 @@ function SEOInterno() {
     <div className="cuerpo seo-cuerpo modulo-contenido">
       <BarraNavegacionSEO
         vista={vista}
-        secciones={SECCIONES}
+        secciones={SECCIONES} areas={SEO_AREAS}
         vistasValidas={VISTAS_SEO}
         onSeleccionar={irVista}
       />
-      <nav id="seo-navegacion" className="seo-pestanas ui-pestanas" aria-label="Secciones SEO" role="tablist">{SECCIONES.map(([id, label]) =>
-        <button key={id} type="button" role="tab" aria-selected={vista === id}
-          className={vista === id ? 'activo' : ''}
+      <nav id="seo-navegacion" className="seo-pestanas ui-pestanas" aria-label="Secciones SEO" role="tablist">{SEO_AREAS.map(([id, label]) =>
+        <button key={id} type="button" role="tab" aria-selected={areaSEO(vista) === id}
+          className={areaSEO(vista) === id ? 'activo' : ''}
           onClick={e => {
             setVista(id);
             if (['resumen','oportunidades','seguimiento'].includes(id)) void cargarHistorialSEO();
             e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
           }}>{label}</button>
       )}</nav>
+      {areaSEO(vista)==='resumen'&&<div className="seo-herramientas" aria-label="Herramientas de medición">
+        {SECCIONES.filter(([id])=>SEO_HERRAMIENTAS.includes(id)).map(([id,label])=><button type="button" key={id} className={'boton boton-texto '+(vista===id?'activo':'')} aria-pressed={vista===id} onClick={()=>irVista(id)}>{label}</button>)}
+      </div>}
       {!!error && <div className="aviso aviso-critico seo-error-recuperable" role="alert">
         <span>{error}</span>
         <button type="button" className="boton boton-secundario"
@@ -636,7 +642,9 @@ function SEOInterno() {
           onHistorialActualizado={cargarHistorialSEO}/>
       </>}
 
-      {vista === 'seguimiento' && <SEOImpacto invocar={invocar} />}
+      {vista === 'contenidos' && <SEOContenidos inventario={inventarioWeb} auditorias={{...auditoriasExtras,'/':auditoriaInicio}} pendientes={rutasPendientesSEO.length} cargando={revisionPaginas.cargando} onAnalizarTodo={analizarMasPaginas} onAuditar={r=>{setAccionSeleccionada(null);setAuditoria(r==='/'?auditoriaInicio:auditoriasExtras[r]||null);setInspeccion(null);setVelocidad(null);irVista('tecnico',r)}}/>}
+      {vista === 'plan' && <SEOImpacto invocar={invocar} modo='plan'/>}
+      {vista === 'seguimiento' && <SEOImpacto invocar={invocar} modo='resultados'/>}
 
       {vista === 'business' && <section>
         <div className="seo-titulo-seccion">
