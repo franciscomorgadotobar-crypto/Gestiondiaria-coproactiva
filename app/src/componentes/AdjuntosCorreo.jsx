@@ -177,7 +177,7 @@ export default function AdjuntosCorreo({seleccion=[],onChange,guardadosDrive={},
   </div>}
   <div className="correo-adjuntos-acciones">
    <label className="correo-adjuntos-cargar">
-    <Icono nombre="adjuntar" size={18}/> {ocupado?'Preparando archivo…':'Subir archivo'}
+    <Icono nombre="mas" size={18}/> {ocupado?'Preparando archivo…':'Subir archivo'}
     <input type="file" multiple accept={ACCEPT} disabled={ocupado} onChange={subir} aria-label="Adjuntar desde teléfono o computador"/>
    </label>
    <button type="button" className="boton boton-secundario" aria-expanded={explorar} onClick={()=>setExplorar(v=>!v)}>
