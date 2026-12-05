@@ -79,7 +79,7 @@ export default function PlantillaDocumentalEditor(){
  return <main className="plantilla-documental-editor">
   <header className="plantilla-documental-editor-cabecera">
    <div><Link to="/documentos">← Gestor documental</Link>
-    <h1>Editar plantilla · {plantilla.titulo}</h1>
+    <h1>Modelos de documento · {plantilla.titulo}</h1>
     <p>Define el texto base para futuros documentos. No cambia documentos ya guardados ni sus versiones.</p>
    </div>
    <div className="plantilla-documental-editor-acciones">

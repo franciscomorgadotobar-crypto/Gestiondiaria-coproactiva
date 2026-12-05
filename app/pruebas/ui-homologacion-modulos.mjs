@@ -25,10 +25,10 @@ const session = {
 };
 // Ocho destinos visuales desde el Home único por secciones.
 const areas=[
- {grupo:'Comercial',ruta:'/pipeline',heading:/Pipeline comercial/,slug:'crm'},
+ {grupo:'Comercial',ruta:'/pipeline',heading:/^Comercial$/,slug:'crm'},
  {grupo:'Comercial',ruta:'/plantillas-correo',heading:/^Plantillas de correo$/,slug:'plantillas-correo'},
- {grupo:'Operaciones',ruta:'/inicio',heading:/Hola/,slug:'operacion'},
- {grupo:'Comercial',ruta:'/propiedades',heading:/Propiedades/,slug:'propiedades'},
+ {grupo:'Operaciones',ruta:'/inicio',heading:/^Operaciones$/,slug:'operacion'},
+ {grupo:'Comercial',ruta:'/propiedades',heading:/^Arriendos y ventas$/,slug:'propiedades'},
  {grupo:'Operaciones',ruta:'/proveedores',heading:/^Agenda$/,slug:'proveedores'},
  {grupo:'Operaciones',ruta:'/whatsapp',heading:/WhatsApp/,slug:'whatsapp'},
  {grupo:'Finanzas',ruta:'/contabilidad',heading:/Contabilidad/,slug:'contabilidad'},
@@ -100,8 +100,8 @@ try {
         area.grupo==='Finanzas'?'Gestión contable / Finanzas':null;
       if(grupoHome){
         await page.getByRole('button',{name:'Mostrar opciones de '+grupoHome}).click();
-        const opcion=area.grupo==='Comercial'?'Leads y prospectos':
-          area.grupo==='Operaciones'?'Panel de operaciones':'Resumen financiero';
+        const opcion=area.grupo==='Comercial'?'Comercial':
+          area.grupo==='Operaciones'?'Operaciones':'Resumen financiero';
         await page.getByRole('button',{name:opcion,exact:true}).click();
       }else{
         await page.getByRole('button',{name:'Administración y ajustes'}).click();

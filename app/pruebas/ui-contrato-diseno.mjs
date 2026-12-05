@@ -21,9 +21,9 @@ const session={access_token:jwt,token_type:'bearer',expires_at:now+7200,expires_
  refresh_token:'solo-qa',user};
 const perfil={id,nombre:'QA visual',rol:'superadmin',activo:true,bottom_nav:[],email:user.email};
 const rutas=[
- {ruta:'/pipeline',nombre:'Pipeline comercial',slug:'pipeline',card:'.pipeline-indicador'},
+ {ruta:'/pipeline',nombre:'Comercial',slug:'pipeline',card:'.pipeline-indicador'},
  {ruta:'/documentos',nombre:'Gestor documental',slug:'documentos',card:'.documentos-plantilla'},
- {ruta:'/propiedades',nombre:'Propiedades',slug:'propiedades',card:'.propiedades-sitio'},
+ {ruta:'/propiedades',nombre:'Arriendos y ventas',slug:'propiedades',card:'.propiedades-sitio'},
  {ruta:'/seo',nombre:'SEO y Analítica',slug:'seo',card:'.seo-exec-kpi'},
  // Jarvis es transversal: no usa la raíz ni la etiqueta del área Comercial.
  {ruta:'/jarvis',nombre:'Jarvis',slug:'jarvis',card:'.jarvis-indicador',raiz:'.jarvis',sinEtiqueta:true}
@@ -138,7 +138,7 @@ try{
   await page.goto(base+'/',{waitUntil:'domcontentloaded'});
   await page.getByRole('heading',{name:/Hola/}).first().waitFor({timeout:16000});
   await page.getByRole('button',{name:'Mostrar opciones de Comercial'}).click();
-    await page.getByRole('button',{name:'Leads y prospectos'}).click();
+    await page.getByRole('button',{name:'Comercial'}).click();
   await page.waitForURL(u=>u.pathname==='/pipeline',{timeout:15000});
   for(const vista of rutas){
    if(vista.ruta!=='/pipeline'){

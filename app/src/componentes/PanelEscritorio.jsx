@@ -7,7 +7,8 @@ import { guardarArea, limpiarArea, inicioSegunArea, areaGuardada, grupoDeRuta } 
 import { useTutoriales } from '../lib/tutorialesContexto';
 import { volverPorJerarquia } from '../lib/navegacion';
 import { pasosHastaSelector } from '../lib/historialSelector';
-import { areasDisponibles, enlacesAdministracion } from '../lib/selectorModulos';
+import { areasDisponibles, enlacesAdministracion, barraInterna, agruparEnlaces } from '../lib/selectorModulos';
+import './NavegacionAgrupada.css';
 import { leerAutomaticas, guardarAutomaticas } from '../lib/conocimientos';
 
 import { usePestanaHistorial } from '../lib/pestanasHistorial';
@@ -150,10 +151,7 @@ export default function PanelEscritorio({ children, anchoCompleto = false, vista
   // El diálogo «Más» se comporta igual en Comercial, Operaciones, Finanzas
   // y Configuración: foco inicial, Escape y tabulación confinada al diálogo.
   useEffect(() => {
-    // Operaciones y Configuración no tienen menú «Más», incluso si
-    // alguna pestaña histórica conserva un estado anterior.
-    const grupoActual = grupoDeRuta(pathname) ?? areaGuardada() ?? 'operacion';
-    if (!masAbierto || (perfil?.rol !== 'cliente' && !vistaCliente && (grupoActual === 'operacion' || grupoActual === 'configuracion'))) return undefined;
+    if (!masAbierto) return undefined;
     // El menú se monta fuera de la aplicación y bloquea la interacción
     // con el mapa Leaflet, los chips y la navegación inferior.
     const raizAplicacion = document.getElementById('raiz');
@@ -172,10 +170,11 @@ export default function PanelEscritorio({ children, anchoCompleto = false, vista
       }
       if (evento.key !== 'Tab') return;
       const elementos = Array.from(document.querySelectorAll(
-        '.menu-mas [href]:not([tabindex="-1"]), .menu-mas button:not([disabled])'
+        '.menu-mas [href]:not([tabindex="-1"]), .menu-mas button:not([disabled]), .menu-mas summary'
       ));
-      if (!elementos.length) return;
-      const primero = elementos[0], ultimo = elementos[elementos.length - 1];
+      const visibles=elementos.filter(el=>el.getClientRects().length>0);
+      if (!visibles.length) return;
+      const primero = visibles[0], ultimo = visibles[visibles.length - 1];
       if (evento.shiftKey && document.activeElement === primero) {
         evento.preventDefault();
         ultimo.focus();
@@ -353,7 +352,7 @@ export default function PanelEscritorio({ children, anchoCompleto = false, vista
     : enComercial
     ? [
         // "Inicio" del grupo Comercial es el Pipeline.
-        { ruta: '/pipeline', etiqueta: 'Pipeline', mostrar: true },
+        { ruta: '/pipeline', etiqueta: 'Comercial', mostrar: true },
         { ruta: '/documentos', etiqueta: 'Gestor documental', mostrar: true },
         { ruta: '/propiedades', etiqueta: 'Arriendos y ventas', mostrar: true, activo: activaPropiedades },
         { ruta: '/propiedades/nueva', etiqueta: 'Nueva propiedad', mostrar: true, hijo: true },
@@ -361,9 +360,9 @@ export default function PanelEscritorio({ children, anchoCompleto = false, vista
         { ruta: '/plantillas-correo', etiqueta: 'Plantillas de correo', mostrar: puedeConfigurar }
       ]
     : [
-        { ruta: '/inicio', etiqueta: 'Inicio', mostrar: true },
+        { ruta: '/inicio', etiqueta: 'Operaciones', mostrar: true },
         { ruta: '/nuevo', etiqueta: 'Nuevo levantamiento', mostrar: puedeConfigurar },
-        { ruta: '/plantillas', etiqueta: 'Plantillas', mostrar: puedeConfigurar },
+        { ruta: '/plantillas', etiqueta: 'Plantillas de levantamiento', mostrar: puedeConfigurar },
         { ruta: '/bitacora', etiqueta: 'Bitácora', mostrar: true },
         { ruta: '/comunidades', etiqueta: 'Comunidades', mostrar: true },
         { ruta: '/mantenciones', etiqueta: alertasMantencion > 0 ? `Mantenciones (${alertasMantencion})` : 'Mantenciones', mostrar: true },
@@ -443,86 +442,33 @@ export default function PanelEscritorio({ children, anchoCompleto = false, vista
     navegar('/inicio#por-hacer');
   }
 
-  const opcionesOperacion = [
-    { id: 'inicio', etiqueta: 'Inicio', ruta: '/inicio' },
-    { id: 'comunidades', etiqueta: 'Comunidades', ruta: '/comunidades' },
-    { id: 'levantamientos', etiqueta: 'Levantamientos', accion: irLevantamientos },
-    { id: 'plantillas', etiqueta: 'Plantillas', ruta: '/plantillas', mostrar: puedeConfigurar },
-    { id: 'bitacora', etiqueta: 'Bitácora', ruta: '/bitacora' },
-    { id: 'mantenciones', etiqueta: 'Mantenciones', ruta: '/mantenciones' },
-    { id: 'mapa', etiqueta: 'Mapa', ruta: '/mapa' },
-    { id: 'proveedores', etiqueta: 'Agenda', ruta: '/proveedores', mostrar: esAdministracion },
-  ].filter(x => x.mostrar !== false);
-
-  // Comercial conserva el mismo menú principal también al entrar en SEO.
-  // Las secciones de SEO son navegación interna, no reemplazan esta barra.
-  const opcionesComercial = [
-    { id: 'pipeline', etiqueta: 'Pipeline', ruta: '/pipeline' },
-    { id: 'propiedades', etiqueta: 'Arriendos', ruta: '/propiedades', activo: activaPropiedades },
-    { id: 'seo', etiqueta: 'SEO', ruta: '/seo', mostrar: esAdministracion },
-    { id: 'plantillas-correo', etiqueta: 'Plantillas de correo', ruta: '/plantillas-correo', mostrar: puedeConfigurar },
-    { id: 'notificaciones', etiqueta: 'Notificaciones', ruta: '/notificaciones', badge: alertasTotales },
-    // Mantener el acceso comercial existente (incluida Jefatura), salvo
-    // dentro de SEO donde las acciones de propiedades no corresponden.
-    { id: 'nueva-propiedad', etiqueta: 'Nueva propiedad', ruta: '/propiedades/nueva',
-      mostrar: !activa(pathname, '/seo') }
-  ].filter(x => x.mostrar !== false);
-
-  // Finanzas y Configuración: también barra inferior en el teléfono (en
-  // escritorio, la barra lateral). Contabilidad oculta sus pestañas
-  // superiores en el teléfono para no repetir el menú.
-  const opcionesFinanzas = [
-    { id: 'conta-resumen', etiqueta: 'Resumen', ruta: '/contabilidad', activo: p => p === '/contabilidad' },
-    { id: 'conta-asientos', etiqueta: 'Asientos', ruta: '/contabilidad/asientos' },
-    { id: 'conta-reportes', etiqueta: 'Reportes', ruta: '/contabilidad/reportes' },
-    { id: 'conta-plan', etiqueta: 'Plan de cuentas', ruta: '/contabilidad/plan' },
-    { id: 'conta-entidades', etiqueta: 'Entidades', ruta: '/contabilidad/entidades' },
-    { id: 'conta-configuracion', etiqueta: 'Configuración', ruta: '/contabilidad/configuracion' }
-  ];
-  const opcionesDocumental = [
-    {id:'documentos',etiqueta:'Documentos',ruta:'/documentos'},
-    {id:'nuevo-doc',etiqueta:'Nuevo documento',ruta:'/documentos/nuevo'}
-  ];
-  const opcionesConfiguracion = [
-    { id: 'ajustes', etiqueta: 'Configuración', ruta: '/configuracion' },
-    { id: 'mi-cuenta', etiqueta: 'Mi cuenta', ruta: '/mi-cuenta' },
-    { id: 'equipo', etiqueta: 'Equipo', ruta: '/equipo', mostrar: esAdministracion },
-    { id: 'clientes', etiqueta: 'Clientes', ruta: '/clientes', mostrar: esSuperadmin }
-  ].filter(x => x.mostrar !== false);
-
-  const opcionesBarra = esCliente ? accesos
-    : enAprendizaje ? [
-    { id: 'conocimientos', etiqueta: 'Aprendizaje', ruta: '/conocimientos' },
-    { id: 'buscar-conocimientos', etiqueta: 'Buscar', accion: () =>
-      window.dispatchEvent(new CustomEvent('coproactiva:conocimientos:buscar', { detail: { accion: 'alternar' } })) }
-  ]
-    : enComercial ? opcionesComercial
-    : enDocumental ? opcionesDocumental
-    : enFinanzas ? opcionesFinanzas
-    : enConfiguracion ? opcionesConfiguracion
-    : opcionesOperacion;
-  // Tres rutas fijas para Operaciones: los chips y Preferencias guardadas no
-  // pueden reintroducir Notificaciones ni duplicar enlaces secundarios.
+  const opcionesBarra = esCliente ? accesos : barraInterna(perfil).map(item=>({
+    ...item,
+    ...(item.id==='notificaciones'?{badge:alertasTotales}:{}),
+    ...(item.id==='levantamientos'?{accion:irLevantamientos}:{})
+  }));
   const barraIds = esCliente
     ? (comunidadPortalId
       ? ['cliente-resumen', 'cliente-compromisos', 'cliente-documentos', 'cliente-conocimientos']
       : ['cliente-comunidades', 'cliente-conocimientos'])
-    : enOperacion ? ['inicio', 'comunidades', 'levantamientos'] : [];
-  if (!enOperacion && !esCliente) for (const item of opcionesBarra) {
-    if (barraIds.length >= 4) break;
-    if (!barraIds.includes(item.id)) barraIds.push(item.id);
-  }
+    : opcionesBarra.map(item=>item.id);
   const barraMovil = barraIds.slice(0, 4)
     .map(id => opcionesBarra.find(x => x.id === id))
     .filter(Boolean);
-  // En Operaciones, las rutas ya aparecen en la barra inferior y en las
-  // tarjetas/chips del Home: «Más» no debe convertirse en un tercer menú.
-  const menuMasOperacion = enOperacion ? [] : opcionesBarra.filter(x => !barraIds.slice(0, 4).includes(x.id));
+  const rutasFijas=new Set(barraMovil.map(item=>item.ruta));
+  const menuMasGrupos=esCliente?[]:gruposLaterales.map(area=>{
+    const enlaces=area.enlaces.filter(e=>!rutasFijas.has(e.ruta)).map(e=>({...e,id:e.ruta}));
+    if(area.id==='comercial')enlaces.push({id:'nueva-propiedad',etiqueta:'Nueva propiedad',ruta:'/propiedades/nueva'});
+    if(area.id==='operacion'&&!barraIds.includes('levantamientos'))enlaces.push({id:'levantamientos',etiqueta:'Levantamientos pendientes',ruta:'/inicio#por-hacer',accion:irLevantamientos,seccion:'Terreno'});
+    if(area.id==='aprendizaje'&&enAprendizaje)enlaces.push({id:'buscar-conocimientos',etiqueta:'Buscar',accion:()=>window.dispatchEvent(new CustomEvent('coproactiva:conocimientos:buscar',{detail:{accion:'alternar'}}))});
+    return {...area,enlaces};
+  }).filter(area=>area.enlaces.length);
+  const menuMasOperacion = esCliente
+    ? opcionesBarra.filter(x=>!barraIds.slice(0,4).includes(x.id))
+    : [...menuMasGrupos.flatMap(area=>area.enlaces),...opcionesAdministracion.map(e=>({...e,id:e.ruta}))];
   const alertasEnMas = menuMasOperacion.reduce((total, item) => total + Number(item.badge || 0), 0);
   const mostrarBarraMovil = esCliente || enOperacion || enFinanzas || enConfiguracion || enComercial || enDocumental || enAprendizaje;
-  // Operaciones se navega por cuatro accesos; Configuración contiene Mi cuenta.
-  // «Más» permanece solo en áreas con navegación secundaria real.
-  const mostrarMasMovil = esCliente ? menuMasOperacion.length > 0 : mostrarBarraMovil && !enOperacion && !enConfiguracion;
+  const mostrarMasMovil = esCliente ? menuMasOperacion.length > 0 : mostrarBarraMovil;
 
   // Una sección secundaria se representa en «Más» y mantiene la pastilla ahí.
   const activoPrincipal = barraMovil.find(item => itemMovilActivo(item))?.id;
@@ -537,7 +483,7 @@ export default function PanelEscritorio({ children, anchoCompleto = false, vista
     if (item.id === 'cliente-comunidades') return pathname === '/portal';
     if (item.id === 'buscar-conocimientos') return buscarAprendizaje;
     if (item.id === 'conocimientos') return !buscarAprendizaje && activa(pathname, '/conocimientos');
-    if (item.id === 'inicio') return pathname === '/inicio' && hash !== '#por-hacer';
+    if (item.id === 'inicio') return pathname === '/' && hash !== '#por-hacer';
     if (item.id === 'levantamientos') return levantamientosActivo;
     if (item.activo) return item.activo(pathname);
     return item.ruta ? activa(pathname, item.ruta) : false;
@@ -552,7 +498,10 @@ export default function PanelEscritorio({ children, anchoCompleto = false, vista
       window.dispatchEvent(new CustomEvent('coproactiva:conocimientos:buscar', { detail: { accion: 'inicio' } }));
       return;
     }
-    if (item.accion) return item.accion();
+    if (item.accion) {
+      if(desdeMas&&item.id==='levantamientos'){navegar('/inicio#por-hacer',{replace:true});return;}
+      return item.accion();
+    }
     // El portal usa la misma ruta para cada pestaña, cambiando ?seccion=.
     // Comparar solo pathname impedía volver a Avances/Resumen/Documentos.
     const ubicacionActual = pathname + search + hash;
@@ -601,17 +550,20 @@ export default function PanelEscritorio({ children, anchoCompleto = false, vista
                 <div id={'menu-area-'+item.id} className="grupo-navegacion-enlaces"
                   aria-label={'Opciones de '+item.titulo}
                   hidden={!gruposAbiertos.has(item.id)}>
-                  {item.enlaces.map(enlace=>{
-                    const activo=activa(pathname,enlace.ruta);
-                    return <Link key={enlace.ruta} to={enlace.ruta}
-                      onClick={()=>guardarArea(item.id)}
-                      aria-current={activo?'page':undefined}
-                      className={'enlace-lateral enlace-lateral-hijo'+(activo?' activo':'')}>
-                      <span className="enlace-lateral-icono">
-                        <IconoNavegacion tipo={iconoRutaCoproactiva(enlace.ruta)}/>
-                      </span>
-                      <span>{enlace.etiqueta}</span>
-                    </Link>;
+                  {agruparEnlaces(item.enlaces).map(seccion=>{
+                    const links=seccion.enlaces.map(enlace=>{
+                      const activo=activa(pathname,enlace.ruta);
+                      return <Link key={enlace.ruta} to={enlace.ruta}
+                        onClick={()=>guardarArea(item.id)}
+                        aria-current={activo?'page':undefined}
+                        className={'enlace-lateral enlace-lateral-hijo'+(activo?' activo':'')}>
+                        <span className="enlace-lateral-icono"><IconoNavegacion tipo={iconoRutaCoproactiva(enlace.ruta)}/></span>
+                        <span>{enlace.etiqueta}</span>
+                      </Link>;
+                    });
+                    return seccion.nombre?<details key={seccion.nombre} className="navegacion-subgrupo" open>
+                      <summary>{seccion.nombre}</summary>{links}
+                    </details>:<div key="directos" className="navegacion-directos">{links}</div>;
                   })}
                 </div>
               </div>
@@ -741,7 +693,7 @@ export default function PanelEscritorio({ children, anchoCompleto = false, vista
       {mostrarBarraMovil && (
         <>
           <nav ref={barraRef}
-               className={'barra-inferior-movil barra-inferior-pill' + (enAprendizaje ? ' barra-inferior-aprendizaje' : '')}
+               className="barra-inferior-movil barra-inferior-pill"
                style={{ '--columnas-nav-movil': mostrarMasMovil ? 5 : barraMovil.length }}
                aria-label="Navegación principal">
             <span ref={pillRef} className="barra-pill-indicador" aria-hidden="true" />
@@ -789,7 +741,7 @@ export default function PanelEscritorio({ children, anchoCompleto = false, vista
                   <button ref={cerrarMasRef} type="button" onClick={() => setMasAbierto(false)} aria-label="Cerrar menú">×</button>
                 </div>
                 <div className="menu-mas-secciones">
-                  {!enOperacion && menuMasOperacion.length>0 && (
+                  {esCliente && menuMasOperacion.length>0 && (
                     <div className="menu-mas-grupo" role="group" aria-label={esCliente ? 'Secciones de la comunidad' : 'Opciones de '+nombreArea}>
                       <p className="menu-mas-grupo-titulo">{esCliente ? 'Secciones de la comunidad' : 'Opciones · '+nombreArea}</p>
                       <div className="menu-mas-enlaces">
@@ -802,20 +754,27 @@ export default function PanelEscritorio({ children, anchoCompleto = false, vista
                       </div>
                     </div>
                   )}
-                  {!esCliente&&<div className="menu-mas-grupo" role="group" aria-label="Navegación principal">
-                    <p className="menu-mas-grupo-titulo">Navegación principal</p>
-                    <div className="menu-mas-enlaces">
-                      <button type="button" onClick={()=>{
-                        setMasAbierto(false,{alNavegar:true});cambiarArea();
-                      }}>Home principal <span aria-hidden="true">›</span></button>
-                      {gruposLaterales.filter(x=>x.id!==grupo).map(x=>(
-                        <button type="button" key={x.id} onClick={()=>{
-                          setMasAbierto(false,{alNavegar:true});
-                          guardarArea(x.id);navegar(x.ruta);
-                        }}>{x.titulo}<span aria-hidden="true">›</span></button>
-                      ))}
+                  {!esCliente&&<>
+                    <div className="menu-mas-grupo" role="group" aria-label="Navegación principal">
+                      <p className="menu-mas-grupo-titulo">Navegación principal</p>
+                      <div className="menu-mas-enlaces">
+                        <button type="button" onClick={()=>{setMasAbierto(false,{alNavegar:true});cambiarArea();}}>Home principal <span aria-hidden="true">›</span></button>
+                      </div>
                     </div>
-                  </div>}
+                    {menuMasGrupos.map(area=><div key={area.id} className="menu-mas-grupo" role="group" aria-label={area.titulo}>
+                      <p className="menu-mas-grupo-titulo">{area.titulo}</p>
+                      {agruparEnlaces(area.enlaces).map(seccion=>{
+                        const enlaces=<div className="menu-mas-enlaces">{seccion.enlaces.map(item=><button key={item.id} type="button" onClick={()=>{guardarArea(area.id);ejecutarItemMovil(item);}}>
+                          <span>{item.etiqueta}</span><span aria-hidden="true">›</span>
+                        </button>)}</div>;
+                        return seccion.nombre?<details key={seccion.nombre} className="navegacion-subgrupo" open><summary>{seccion.nombre}</summary>{enlaces}</details>:<div key="directos">{enlaces}</div>;
+                      })}
+                    </div>)}
+                    <div className="menu-mas-grupo" role="group" aria-label="Administración y ajustes">
+                      <p className="menu-mas-grupo-titulo">Administración y ajustes</p>
+                      <div className="menu-mas-enlaces">{opcionesAdministracion.map(e=><button key={e.ruta} type="button" onClick={()=>ejecutarItemMovil(e)}>{e.etiqueta}<span aria-hidden="true">›</span></button>)}</div>
+                    </div>
+                  </>}
                   {enAprendizaje && (
                     <div className="menu-mas-grupo" role="group" aria-label="Preferencias de aprendizaje">
                       <p className="menu-mas-grupo-titulo">Preferencias de aprendizaje</p>
@@ -832,7 +791,7 @@ export default function PanelEscritorio({ children, anchoCompleto = false, vista
                       </div>
                     </div>
                   )}
-                  {!vistaCliente&&<div className="menu-mas-grupo menu-mas-grupo-cuenta" role="group" aria-label="Cuenta y navegación">
+                  {esCliente&&!vistaCliente&&<div className="menu-mas-grupo menu-mas-grupo-cuenta" role="group" aria-label="Cuenta y navegación">
                     <p className="menu-mas-grupo-titulo">{enOperacion ? 'Cuenta' : 'Cuenta y navegación'}</p>
                     <div className="menu-mas-enlaces">
                       <Link to="/mi-cuenta" onClick={() => setMasAbierto(false, { alNavegar: true })}>

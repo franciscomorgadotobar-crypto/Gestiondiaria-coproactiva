@@ -13,8 +13,8 @@ const vistas = ['resumen','consultas','analytics','business','oportunidades',
 
 test('SEO mantiene barra principal de Comercial también en teléfono', () => {
   assert.match(panel, /const mostrarBarraMovil = esCliente \|\| enOperacion \|\| enFinanzas \|\| enConfiguracion \|\| enComercial \|\| enDocumental \|\| enAprendizaje/);
-  assert.match(panel, /\{ id: 'seo', etiqueta: 'SEO', ruta: '\/seo'/);
-  assert.match(panel, /\{ id: 'pipeline', etiqueta: 'Pipeline', ruta: '\/pipeline'/);
+  assert.match(panel, /const menuMasGrupos=esCliente\?\[\]:gruposLaterales.map/);
+  assert.match(panel, /barraInterna\(perfil\)/);
   assert.match(panel, /aria-current=\{itemMovilActivo\(item\) \? 'page'/);
   assert.doesNotMatch(seo, /seo-barra-inferior/);
 });

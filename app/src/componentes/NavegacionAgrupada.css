@@ -1,0 +1,8 @@
+/* Solo subgrupos del menú: no modifica la barra inferior ni su pastilla. */
+.navegacion-subgrupo {min-width:0;margin:var(--esp-1) 0}
+.navegacion-subgrupo > summary {cursor:pointer;min-height:var(--tactil);display:flex;align-items:center;gap:var(--esp-2);padding:var(--esp-1) var(--esp-2);font:600 var(--t-minimo)/1.4 var(--fuente-cuerpo);color:var(--texto-apagado);list-style:none}
+.navegacion-subgrupo > summary::-webkit-details-marker {display:none}
+.navegacion-subgrupo > summary::after {content:'';width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin-left:auto}
+.navegacion-subgrupo[open] > summary::after {transform:rotate(45deg)}
+.navegacion-subgrupo > summary:focus-visible {outline:2px solid var(--borde-foco);outline-offset:-2px}
+.navegacion-directos {display:grid;min-width:0}

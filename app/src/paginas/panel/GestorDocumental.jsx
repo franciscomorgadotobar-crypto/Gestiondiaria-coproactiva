@@ -152,7 +152,7 @@ export default function GestorDocumental(){
        <div className="documentos-plantilla-acciones">
         <Link className={'boton '+(i?'boton-secundario':'')}
          to={t.id==='propuesta_comercial'?rutaNueva:rutaPlantilla(t.id)}>Crear +</Link>
-        <Link className="boton boton-secundario" to={'/documentos/plantillas/'+t.id}>Editar plantilla</Link>
+        <Link className="boton boton-secundario" to={'/documentos/plantillas/'+t.id}>Editar el modelo</Link>
        </div>
       </article>)}
      </div>

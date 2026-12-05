@@ -105,8 +105,8 @@ async function irPantalla(page,vista) {
   const raiz=esOperacion?'/inicio':esFinanzas?'/contabilidad'
     :esDocumental?'/documentos':esConocimiento?'/conocimientos':'/pipeline';
   await page.getByRole('button',{name:'Mostrar opciones de '+area}).click();
-  const primerDestino=esOperacion?'Panel de operaciones':esFinanzas?'Resumen financiero'
-    :esDocumental?'Gestor documental':esConocimiento?'Biblioteca de conocimientos':'Leads y prospectos';
+  const primerDestino=esOperacion?'Operaciones':esFinanzas?'Resumen financiero'
+    :esDocumental?'Gestor documental':esConocimiento?'Biblioteca de conocimientos':'Comercial';
   await page.getByRole('button',{name:primerDestino,exact:true}).click();
   await page.waitForURL(u=>u.pathname===raiz,{timeout:15000});
   if(ruta!==raiz){

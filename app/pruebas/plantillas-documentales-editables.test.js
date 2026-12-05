@@ -42,7 +42,7 @@ test('Tablas editadas respetan columnas para el generador PDF',()=>{
  assert.equal(interpolar('Honorarios {{comunidad}} · {{mesesContrato}} meses',{comunidad:'Edificio A',mesesContrato:12}), 'Honorarios Edificio A · 12 meses');
 });
 test('Gestor ofrece edición permanente separada del documento individual',()=>{
- assert.match(gestion,/Editar plantilla/);
+ assert.match(gestion,/Editar el modelo/);
  assert.match(gestion,/\/documentos\/plantillas\//);
  assert.match(routing,/Route path="\/documentos\/plantillas\/:tipo"/);
  assert.match(plantillaEditor,/guardar_plantilla_documental_app/);

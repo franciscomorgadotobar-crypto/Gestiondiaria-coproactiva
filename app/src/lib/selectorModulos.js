@@ -32,7 +32,7 @@ export function modulosDisponibles(perfil) {
   // (commit histórico c99a7bd). Los submódulos se navegan DENTRO de cada
   // módulo principal y no se presentan como tarjetas independientes.
   const destinos = [
-    { id:'crm', titulo:'Gestión comercial', etiqueta:'CRM',
+    { id:'crm', titulo:'Comercial', etiqueta:'COMERCIAL',
       descripcion:'Leads, pipeline y diagnóstico comercial de prospectos.',
       ruta:'/pipeline', area:'comercial', visible:comercial },
     { id:'documentos', titulo:'Gestor documental', etiqueta:'DOCUMENTOS',
@@ -97,7 +97,7 @@ export function areasDisponibles(perfil) {
       descripcion:'Leads, propiedades y herramientas comerciales.',
       ruta:'/pipeline',icono:'comercial',visible:comercial,
       enlaces:[
-        {ruta:'/pipeline',etiqueta:'Leads y prospectos',visible:true},
+        {ruta:'/pipeline',etiqueta:'Comercial',visible:true},
         {ruta:'/propiedades',etiqueta:'Arriendos y ventas',visible:true},
         {ruta:'/seo',etiqueta:'SEO y analítica',visible:administracion},
         {ruta:'/plantillas-correo',etiqueta:'Plantillas de correo',visible:configurar}
@@ -108,17 +108,17 @@ export function areasDisponibles(perfil) {
       descripcion:'Comunidades, seguimiento, levantamientos y mantenciones.',
       ruta:'/inicio',icono:'comunidades',visible:true,
       enlaces:[
-        {ruta:'/inicio',etiqueta:'Panel de operaciones',visible:true},
-        {ruta:'/comunidades',etiqueta:'Comunidades',visible:true},
-        {ruta:'/vista-cliente',etiqueta:'Vista Cliente',visible:configurar},
-        {ruta:'/bitacora',etiqueta:'Bitácora',visible:true},
-        {ruta:'/mantenciones',etiqueta:'Mantenciones',visible:true},
-        {ruta:'/nuevo',etiqueta:'Nuevo levantamiento',visible:configurar},
-        {ruta:'/plantillas',etiqueta:'Plantillas de levantamiento',visible:configurar},
-        {ruta:'/mapa',etiqueta:'Mapa de visitas',visible:true},
-        {ruta:'/proveedores',etiqueta:'Agenda',visible:administracion},
+        {ruta:'/inicio',etiqueta:'Operaciones',visible:true},
+        {ruta:'/comunidades',etiqueta:'Comunidades',seccion:'Comunidades',visible:true},
+        {ruta:'/vista-cliente',etiqueta:'Vista Cliente',seccion:'Comunidades',visible:configurar},
+        {ruta:'/bitacora',etiqueta:'Bitácora',seccion:'Comunidades',visible:true},
+        {ruta:'/mapa',etiqueta:'Mapa',seccion:'Comunidades',visible:true},
+        {ruta:'/nuevo',etiqueta:'Nuevo levantamiento',seccion:'Terreno',visible:configurar},
+        {ruta:'/plantillas',etiqueta:'Plantillas de levantamiento',seccion:'Terreno',visible:configurar},
+        {ruta:'/mantenciones',etiqueta:'Mantenciones',seccion:'Terreno',visible:true},
+        {ruta:'/proveedores',etiqueta:'Agenda',seccion:'Contactos',visible:administracion},
         // El bot de WhatsApp está en producción: su bandeja vuelve al menú.
-        {ruta:'/whatsapp',etiqueta:'Recepción y atención',visible:administracion}
+        {ruta:'/whatsapp',etiqueta:'Recepción y atención',seccion:'Contactos',visible:administracion}
       ]
     },
     {
@@ -169,4 +169,27 @@ export function enlacesAdministracion(perfil){
     ...(admin?[{ruta:'/equipo',etiqueta:'Equipo y permisos'}]:[]),
     ...(perfil.rol==='superadmin'?[{ruta:'/clientes',etiqueta:'Clientes y accesos'}]:[])
   ];
+}
+
+/** Los cuatro accesos internos se mantienen entre áreas; el quinto es Más. */
+export function barraInterna(perfil){
+  if(!perfil?.activo||perfil.rol==='cliente')return [];
+  const comercial=['superadmin','admin','jefatura'].includes(perfil.rol);
+  return [
+    {id:'inicio',etiqueta:'Inicio',ruta:'/'},
+    comercial?{id:'pipeline',etiqueta:'Comercial',ruta:'/pipeline'}:{id:'levantamientos',etiqueta:'Levantamientos',ruta:'/inicio#por-hacer'},
+    {id:'comunidades',etiqueta:'Comunidades',ruta:'/comunidades'},
+    {id:'notificaciones',etiqueta:'Avisos',ruta:'/notificaciones'}
+  ];
+}
+/** Agrupar exclusivamente las rutas disponibles del catálogo, sin duplicarlas. */
+export function agruparEnlaces(enlaces){
+  const grupos=[];
+  for(const enlace of enlaces){
+    const nombre=enlace.seccion||'';
+    let grupo=grupos.find(g=>g.nombre===nombre);
+    if(!grupo){grupo={nombre,enlaces:[]};grupos.push(grupo);}
+    grupo.enlaces.push(enlace);
+  }
+  return grupos;
 }
