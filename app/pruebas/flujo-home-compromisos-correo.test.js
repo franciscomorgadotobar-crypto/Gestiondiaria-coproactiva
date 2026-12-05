@@ -132,3 +132,10 @@ test('Catálogo completo: búsqueda por palabras, tildes, categorías y seguimie
   }
  }
 });
+
+import {fechaCalendarioCorreo,valoresCamposCorreo} from '../src/lib/plantillasCorreo.js';
+test('Calendario conserva día local y formato natural para el correo',()=>{
+ assert.equal(fechaCalendarioCorreo('2026-12-03'),'3 de diciembre de 2026');
+ assert.equal(fechaCalendarioCorreo('2026-02-30'),'');
+ assert.deepEqual(valoresCamposCorreo({fecha_envio:'2026-12-03',modalidad:'por videollamada',hora:'09:30'}),{fecha_envio:'3 de diciembre de 2026',modalidad:'por videollamada',hora:'09:30'});
+});

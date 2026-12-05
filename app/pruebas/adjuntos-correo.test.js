@@ -45,3 +45,12 @@ test('Pipeline soporta cargar desde teléfono, biblioteca y comunidad',()=>{
  assert.match(pipeline,/adjuntos:adjuntosCorreo/);
  assert.match(pipeline,/necesitaAdjunto&&!adjuntosCorreo\.length/);
 });
+
+test('Los adjuntos seleccionados aparecen antes del explorador y se quitan individualmente',()=>{
+ const ui=read('src/componentes/AdjuntosCorreo.jsx');
+ assert.ok(ui.indexOf('Archivos que se enviarán')<ui.indexOf('Elegir archivos existentes'));
+ assert.match(ui,/\{explorar&&<div className="correo-adjuntos-explorador">/);
+ assert.match(ui,/onClick=\{\(\)=>alternar\(ref\)\}/);
+ assert.match(ui,/Coincide con el nombre del prospecto/);
+ assert.match(ui,/Adjunto indicado por la plantilla/);
+});

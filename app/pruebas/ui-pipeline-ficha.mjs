@@ -37,7 +37,7 @@ try{
       return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([prospecto])});
     }
     if(path.includes('/functions/v1/correo-archivos')){
-      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,archivos:[]})});
+      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,archivos:[{id:'qa-pdf',nombre:'Propuesta comercial - Edificio de prueba.pdf',mime:'application/pdf',tamano:1048576,categoria:'Propuestas'}]})});
     }
     if(path.includes('/rest/v1/plantillas_correo_crm'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'qa-plantilla',nombre:'Seguimiento de propuesta',categoria:'Gestión y avances',asunto:'Seguimiento {{comunidad}}',cuerpo:'{{nombre}}, enviamos la propuesta el {{fecha_envio}}. Reunión: {{modalidad}}.',variantes:[]}])});
     if(path.includes('/rest/v1/prospecto_correos'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'qa-envio',estado:'enviado',asunto:'Propuesta comercial',enviado_en:'2026-11-28T14:00:00Z',mensaje:'Propuesta QA'}])});
@@ -89,9 +89,17 @@ try{
   const mensaje=page.locator('#pipeline-correo textarea').first();
   assert.match(await mensaje.inputValue(),/28 de noviembre de 2026/);
   assert.match(await mensaje.inputValue(),/Contacto, enviamos/);
-  await page.getByLabel('Modalidad',{exact:true}).fill('videollamada');
+  await page.getByLabel('Modalidad',{exact:true}).selectOption('por videollamada');
   await page.getByRole('button',{name:'Aplicar datos al correo'}).click();
-  assert.match(await mensaje.inputValue(),/Reunión: videollamada/);
+  assert.match(await mensaje.inputValue(),/Reunión: por videollamada/);
+  await page.getByRole('button',{name:'Elegir archivos existentes'}).click();
+  await page.getByRole('searchbox',{name:'Buscar adjuntos'}).fill('edificio de prueba');
+  await page.locator('.correo-adjuntos-elegible').getByRole('checkbox').check();
+  assert.match(await page.locator('.correo-adjuntos-resumen').innerText(),/Archivos que se enviarán \(1\)/);
+  await page.getByRole('button',{name:'Listo · 1 adjunto'}).click();
+  assert.equal(await page.locator('.correo-adjuntos-explorador').count(),0);
+  await page.getByRole('button',{name:'Quitar Propuesta comercial - Edificio de prueba.pdf'}).click();
+  assert.equal(await page.locator('.correo-adjuntos-resumen').count(),0);
   assert.doesNotMatch(await mensaje.inputValue(),/{{/);
   await page.getByRole('button',{name:'‹ Volver a la ficha'}).click();
   await page.waitForURL(u=>u.pathname==='/pipeline'&&!u.searchParams.has('accion'),{timeout:15000});

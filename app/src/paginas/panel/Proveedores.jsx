@@ -3,10 +3,11 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useSesion } from '../../lib/sesion';
 import { useVolverGlobal } from '../../lib/navegacion';
-import { validarBorradorCorreo, pendientesCorreo, rellenarVariablesCorreo } from '../../lib/plantillasCorreo';
+import { validarBorradorCorreo, pendientesCorreo, rellenarVariablesCorreo, valoresCamposCorreo } from '../../lib/plantillasCorreo';
 import { prepararCopias } from '../../lib/copiasCorreo';
 import CopiasCorreo from '../../componentes/CopiasCorreo';
 import SelectorPlantillaCorreo from '../../componentes/SelectorPlantillaCorreo';
+import CampoVariableCorreo from '../../componentes/CampoVariableCorreo';
 import AdjuntosCorreo from '../../componentes/AdjuntosCorreo';
 import Confirmar from '../../componentes/Confirmar';
 import ProveedoresNavegacion from '../../componentes/ProveedoresNavegacion';
@@ -1469,9 +1470,9 @@ function ComunicacionProveedores({
         {pendientesPlantilla.length>0&&<section className="tarjeta selector-plantilla-correo" aria-label="Datos pendientes de la plantilla">
           <strong>Completar datos de la plantilla</strong>
           <p className="chico apagado">Completa solo los datos comunes a todos los destinatarios de esta comunicación.</p>
-          {pendientesPlantilla.map(variable=><label key={variable} className="campo"><span className="etiqueta-campo">{variable.replaceAll('_',' ')}</span>
-            <input value={valoresPlantilla[variable]||''} onChange={e=>setValoresPlantilla(v=>({...v,[variable]:e.target.value}))}/></label>)}
-          <button type="button" className="boton boton-secundario" onClick={()=>{setAsunto(t=>rellenarVariablesCorreo(t,valoresPlantilla));setMensaje(t=>rellenarVariablesCorreo(t,valoresPlantilla));setValoresPlantilla({});}}>Aplicar datos al correo</button>
+          {pendientesPlantilla.map(variable=><CampoVariableCorreo key={variable} variable={variable}
+            value={valoresPlantilla[variable]||''} onChange={valor=>setValoresPlantilla(v=>({...v,[variable]:valor}))}/>)} 
+          <button type="button" className="boton boton-secundario" onClick={()=>{setAsunto(t=>rellenarVariablesCorreo(t,valoresCamposCorreo(valoresPlantilla)));setMensaje(t=>rellenarVariablesCorreo(t,valoresCamposCorreo(valoresPlantilla)));setValoresPlantilla({});}}>Aplicar datos al correo</button>
         </section>}
         <AdjuntosCorreo seleccion={adjuntosCorreo} onChange={setAdjuntosCorreo}
           usuarioId={perfil?.id} guardadosDrive={guardadosDriveCorreo}

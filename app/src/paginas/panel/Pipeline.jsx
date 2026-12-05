@@ -8,9 +8,10 @@ import { useVolverGlobal, volverPorJerarquia } from '../../lib/navegacion';
 import Confirmar from '../../componentes/Confirmar';
 import DialogoCampos from '../../componentes/DialogoCampos';
 import { prepararCarpetasDrive, sincronizarCarpetaProspecto } from '../../lib/drive';
-import {completarCorreo,validarBorradorCorreo,pendientesCorreo,fechaEnvioPropuesta,rellenarVariablesCorreo} from '../../lib/plantillasCorreo';
+import {completarCorreo,validarBorradorCorreo,pendientesCorreo,fechaEnvioPropuesta,rellenarVariablesCorreo,valoresCamposCorreo} from '../../lib/plantillasCorreo';
 import Icono from '../../componentes/Icono';
 import SelectorPlantillaCorreo from '../../componentes/SelectorPlantillaCorreo';
+import CampoVariableCorreo from '../../componentes/CampoVariableCorreo';
 import AdjuntosCorreo from '../../componentes/AdjuntosCorreo';
 import CopiasCorreo from '../../componentes/CopiasCorreo';
 import DocumentosVinculados from '../../componentes/DocumentosVinculados';
@@ -897,14 +898,11 @@ export default function Pipeline() {
             {pendientesPlantilla.variables.length>0&&<section className="pipeline-variables-pendientes" aria-label="Datos pendientes de la plantilla">
               <h3 className="h4">Completar datos de la plantilla</h3>
               <p className="chico apagado">Los datos que no están registrados requieren confirmación. Puedes completarlos aquí o editar el mensaje.</p>
-              {pendientesPlantilla.variables.map(variable=><label key={variable} className="campo">
-                <span className="etiqueta-campo">{({fecha_envio:'Fecha de envío de la propuesta',fecha:'Fecha',hora:'Hora',modalidad:'Modalidad',disponibilidad:'Disponibilidad'})[variable]||variable.replaceAll('_',' ')}</span>
-                <input value={valoresPendientes[variable]||''} onChange={e=>setValoresPendientes(v=>({...v,[variable]:e.target.value}))}
-                  placeholder={variable==='fecha_envio'?'Ej.: 2 de diciembre de 2026':'Completar dato'}/>
-              </label>)}
+              {pendientesPlantilla.variables.map(variable=><CampoVariableCorreo key={variable} variable={variable}
+                value={valoresPendientes[variable]||''} onChange={valor=>setValoresPendientes(v=>({...v,[variable]:valor}))}/>)} 
               <button type="button" className="boton boton-secundario" onClick={()=>{
-                setAsuntoCorreo(t=>rellenarVariablesCorreo(t,valoresPendientes));
-                setMensajeCorreo(t=>rellenarVariablesCorreo(t,valoresPendientes));
+                setAsuntoCorreo(t=>rellenarVariablesCorreo(t,valoresCamposCorreo(valoresPendientes)));
+                setMensajeCorreo(t=>rellenarVariablesCorreo(t,valoresCamposCorreo(valoresPendientes)));
                 setValoresPendientes({});
               }}>Aplicar datos al correo</button>
             </section>}
@@ -930,7 +928,7 @@ export default function Pipeline() {
               <Link to="/mi-cuenta#firma-correo" className="micro">Configurar mi firma y logo</Link>
             </div>
             <AdjuntosCorreo seleccion={adjuntosCorreo} onChange={setAdjuntosCorreo}
-              usuarioId={perfil?.id} prospectoId={correoProspecto?.id} guardadosDrive={guardadosDriveCorreo} onGuardarChange={setGuardadosDriveCorreo}
+              usuarioId={perfil?.id} prospectoId={correoProspecto?.id} prospectoNombre={correoProspecto?.nombre_condominio||''} adjuntoSugerido={plantillaActual?.adjunto_sugerido||''} guardadosDrive={guardadosDriveCorreo} onGuardarChange={setGuardadosDriveCorreo}
               onInsertarEnlace={url=>setMensajeCorreo(m=>[m.trim(),'Documento para descarga segura: '+url].filter(Boolean).join('\n\n'))}/>
             {validarBorradorCorreo(asuntoCorreo,mensajeCorreo).map((aviso,i)=><p className="chico pipeline-correo-error" key={i} role="alert">{aviso}</p>)}
             {necesitaAdjunto&&!adjuntosCorreo.length&&<p className="chico pipeline-correo-error">Esta plantilla requiere un adjunto físico.</p>}
