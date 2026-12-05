@@ -1,0 +1,18 @@
+.wa-consumo{display:grid;gap:var(--esp-3);min-width:0}
+.wa-consumo h2,.wa-consumo p{margin:0}
+.wa-consumo-cabecera{display:flex;justify-content:space-between;align-items:center;gap:var(--esp-2);flex-wrap:wrap}
+.wa-consumo label{margin:0}
+.wa-consumo :is(button,input){min-height:var(--tactil)}
+.wa-consumo-cupo{display:grid;gap:var(--esp-1);min-width:0}
+.wa-consumo-cupo strong{font-size:var(--t-titulo);font-weight:700}
+.wa-consumo-cupo progress{width:100%;height:12px;accent-color:var(--verde-marca)}
+.wa-consumo-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--esp-2)}
+.wa-consumo-kpis>div{border:1px solid var(--borde);border-radius:var(--radio-control);padding:var(--esp-2);display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.wa-consumo-kpis strong{font-size:var(--t-subtitulo)}
+.wa-consumo-detalle{margin:0;display:grid}
+.wa-consumo-detalle>div{display:flex;justify-content:space-between;align-items:center;gap:var(--esp-2);padding:8px 0;border-bottom:1px solid var(--borde-suave)}
+.wa-consumo-detalle dt{min-width:0;overflow-wrap:anywhere}.wa-consumo-detalle dd{margin:0;font-weight:600}
+.wa-consumo-presupuesto{display:grid;gap:var(--esp-2);align-items:end;grid-template-columns:minmax(0,1fr) auto}
+.wa-consumo-presupuesto input{display:block;width:100%;box-sizing:border-box}
+.wa-consumo summary{cursor:pointer;min-height:var(--tactil);display:flex;align-items:center}
+@media(max-width:480px){.wa-consumo-presupuesto{grid-template-columns:minmax(0,1fr)}}
