@@ -72,7 +72,7 @@ try {
       }
       if(url.includes('/rest/v1/whatsapp_messages?')){
         const ids=new URL(url).searchParams.get('conversation_id');assert.match(ids,/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/);assert.match(ids,/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/);
-        return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',conversation_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',direccion:'entrante',tipo:'imagen',contenido:'',estado:'recibido',creado_en:new Date().toISOString(),metadatos:{media_id:'12345678'},orden:123},{id:'11111111-1111-4111-8111-111111111111',conversation_id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',direccion:'entrante',tipo:'texto',contenido:'Mensaje de atención anterior',estado:'recibido',creado_en:'2026-12-01T10:00:00Z',orden:100}])});
+        return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',conversation_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',direccion:'entrante',tipo:'imagen',contenido:'',estado:'recibido',creado_en:new Date().toISOString(),metadatos:{media_id:'12345678'},orden:123},{id:'11111111-1111-4111-8111-111111111111',conversation_id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',direccion:'entrante',tipo:'texto',contenido:'Mensaje de atención anterior',estado:'recibido',creado_en:'2026-12-01T10:00:00Z',orden:100},...Array.from({length:18},(_,i)=>({id:'scroll-message-'+i,conversation_id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',direccion:'saliente',tipo:'texto',contenido:'Mensaje histórico '+i+' para comprobar desplazamiento en un chat extenso.',estado:'leido',creado_en:'2026-12-01T09:00:00Z',orden:50+i}))])});
       }
       if(url.includes('/functions/v1/whatsapp-media'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,url:'https://sin-configurar.supabase.co/qa-photo.png',nombre:'QA.png',mime:'image/png',bytes:68,vence_en:Date.now()+300000})});
       if(url.endsWith('/qa-photo.png'))return route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY0kAAAAASUVORK5CYII=','base64')});
@@ -188,6 +188,20 @@ try {
         assert.equal(marcadas,2,'El chat agrupa y marca las dos atenciones para el usuario actual');
         await page.getByRole('button',{name:'Cerrar',exact:true}).click();
         assert.equal(await page.getByRole('dialog',{name:'Fotografía ampliada'}).count(),0);
+        if(width<=390){
+          const hist=page.locator('.wa-history');
+          await page.waitForFunction(()=>{const h=document.querySelector('.wa-history');return h&&h.scrollHeight>h.clientHeight+200&&h.scrollTop>100;});
+          const bounds=await page.evaluate(()=>{const h=document.querySelector('.wa-history'),c=document.querySelector('.wa-compose'),n=document.querySelector('.barra-inferior-movil');return {height:h.clientHeight,content:h.scrollHeight,composer:c.getBoundingClientRect().bottom,viewport:window.visualViewport?.height||innerHeight,navHidden:!n||getComputedStyle(n).display==='none'};});
+          assert.ok(bounds.height>80&&bounds.content>bounds.height,'Historial con scroll real '+JSON.stringify(bounds));
+          assert.ok(bounds.composer<=bounds.viewport+2&&bounds.navHidden,'Compositor visible y sin navegación superpuesta '+JSON.stringify(bounds));
+          await hist.hover();await page.mouse.wheel(0,-500);
+          await page.waitForFunction(()=>{const h=document.querySelector('.wa-history');return h.scrollHeight-h.clientHeight-h.scrollTop>150;});
+          await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+          await page.waitForTimeout(400);
+          assert.ok(await hist.evaluate(h=>h.scrollHeight-h.clientHeight-h.scrollTop>150),'Actualizar no debe arrastrar al final mientras se lee');
+          await hist.hover();await page.mouse.wheel(0,2000);
+          await page.waitForFunction(()=>{const h=document.querySelector('.wa-history');return h.scrollHeight-h.clientHeight-h.scrollTop<5;});
+        }
         const clip=page.locator('.wa-compose').getByRole('button',{name:'Seleccionar mensaje automatizado'});
         await clip.click();
         const picker=page.getByRole('region',{name:'Seleccionar mensaje automatizado'});
