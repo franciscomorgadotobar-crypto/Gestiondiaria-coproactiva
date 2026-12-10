@@ -103,3 +103,17 @@
 
 /* Clip de automatizaciones junto al campo de mensaje, no en el historial. */
 .wa-compose{align-items:center;border-radius:28px;border:1px solid var(--borde);background:var(--tarjeta,#fff);padding:4px 5px 4px 10px;gap:3px}.wa-compose textarea{border:0!important;background:transparent!important;resize:none;box-shadow:none;min-width:0;padding:9px 2px;min-height:44px;height:44px;line-height:26px}.wa-compose .wa-send{display:grid;place-items:center;border-radius:50%;width:44px;height:44px;padding:0;flex:none}.wa-icon-button{display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;border:0;border-radius:50%;background:transparent;color:var(--azul-pizarra,#52636a);cursor:pointer}.wa-icon-button:disabled{opacity:.4;cursor:not-allowed}.wa-icon-button[aria-expanded=true]{background:var(--naranja-suave,#f7eee4);color:var(--enlace,#a95c20)}.wa-icon-button:focus-visible,.wa-template-option:focus-visible{outline:2px solid var(--borde-foco,#a95c20);outline-offset:1px}.wa-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.wa-template-option{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--borde,#ddd);padding:12px 4px;background:transparent;color:var(--texto-cuerpo);cursor:pointer}.wa-template-option>span{min-width:0;display:grid;gap:4px}.wa-template-option small{font-size:12px;line-height:1.4;color:var(--texto-apagado)}.wa-automation-picker{max-height:42dvh}.wa-chat-mobile .wa-compose{margin-bottom:4px}
+
+/* Mobile: give the message viewport a bounded height; do not let the row
+   inherit align-items:start (which sizes the chat to its entire history). */
+@media(max-width:899px){
+ .wa-page.modulo-unificado.wa-chat-mobile{inset:auto 0 auto 0!important;top:var(--wa-viewport-top,0px)!important;height:var(--wa-viewport-height,100dvh)!important;min-height:0!important;max-height:var(--wa-viewport-height,100dvh)!important;box-sizing:border-box;}
+ .wa-page.modulo-unificado.wa-chat-mobile>.wa-body{flex:1 1 0%;min-height:0!important;overflow:hidden;align-items:stretch;}
+ .wa-page.modulo-unificado.wa-chat-mobile .wa-layout{flex:1 1 0%;min-height:0!important;align-items:stretch!important;overflow:hidden;}
+ .wa-page.modulo-unificado.wa-chat-mobile .wa-layout>.wa-detail{align-self:stretch;box-sizing:border-box;height:100%;min-height:0!important;overflow:hidden;}
+ .wa-page.modulo-unificado.wa-chat-mobile .wa-detail>.wa-history{flex:1 1 0%;min-height:0!important;max-height:none;overflow-x:hidden;overflow-y:auto!important;touch-action:pan-y;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;}
+ .wa-chat-mobile .wa-history>.wa-message,.wa-chat-mobile .wa-history>button{flex-shrink:0;}
+ .wa-chat-mobile .wa-detail>.wa-bottom{flex:0 1 auto;min-height:0;overflow-y:auto;max-height:45%;}
+ .wa-chat-mobile .wa-compose{position:sticky;bottom:0;z-index:1;}
+ .wa-chat-mobile .wa-chat-info[open],.wa-chat-mobile .wa-more[open]{max-height:22dvh;overflow:auto;}
+}
