@@ -18,7 +18,7 @@ Implementado en la app, Supabase y las funciones. El canal queda deshabilitado h
 
 ## Bot, personas y archivos
 
-El bot se silencia desde la derivación. Tomar/reasignar/cerrar cancela respuestas pendientes. Si hay una petición de envío ya en curso, la acción pide esperar unos segundos antes de tomar control, para evitar que llegue una respuesta del bot después del cambio. Solo una persona tiene la asignación activa. No hay botón de devolución al bot en esta versión.
+El bot se silencia desde la derivación. Tomar/reasignar/cerrar cancela respuestas pendientes. Si hay una petición de envío ya en curso, la acción pide esperar unos segundos antes de tomar control, para evitar que llegue una respuesta del bot después del cambio. Solo una persona tiene la asignación activa. El botón Devolver al bot cierra únicamente la atención de WhatsApp y conserva su historial y vínculos. El siguiente mensaje inicia una nueva atención.
 
 Todos los envíos de texto, bot y humanos, requieren un mensaje entrante dentro de las últimas 24 horas; la comprobación se repite al despachar. Fuera de ese plazo se espera un nuevo mensaje. No se incorporaron plantillas de Meta para iniciar conversaciones.
 
@@ -26,7 +26,7 @@ La bandeja usa whatsapp-media para recuperar archivos por identificador de Meta,
 
 El sincronizador de Gmail deja de subir EML/adjuntos a Supabase, y no persiste HTML que pueda contener imágenes embebidas. Conserva texto y metadatos, con acceso al original en Gmail. Los archivos históricos existentes permanecen intactos.
 
-Cerrar atención no finaliza la Bitácora. Un mensaje posterior inicia una nueva atención con el menú inicial; las atenciones humanas pendientes reciben los mensajes en la misma conversación. Un saludo durante un flujo incompleto ofrece continuar o volver al menú.
+Cerrar atención no finaliza la Bitácora. Un mensaje posterior inicia una nueva atención con el menú inicial; las atenciones humanas pendientes reciben los mensajes en la misma conversación. Un saludo durante un flujo incompleto ofrece continuar o volver al menú. Un saludo en una atención derivada o un mensaje después de 24 horas sin actividad permite escoger continuar, iniciar una nueva consulta o hablar con administración, sin interferir con respuestas humanas recientes. El comando Menú en una conversación derivada o humana inicia una sesión independiente y conserva los registros anteriores. El menú de reentrada se encola con la misma ventana de Meta, no abre conversaciones de forma proactiva. Una atención humana activa no recibe respuestas automáticas ordinarias.
 
 ## Activación del número — pendiente
 
