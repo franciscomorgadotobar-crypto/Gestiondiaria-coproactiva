@@ -1,5 +1,5 @@
 import { flow, metaPayload } from './whatsapp-flow.mjs';
-import { classifyResident } from './whatsapp-ai.mjs';
+import { classifyResident, interpretReception } from './whatsapp-ai.mjs';
 export const requiredSecrets = ['WHATSAPP_APP_SECRET','WHATSAPP_VERIFY_TOKEN','WHATSAPP_ACCESS_TOKEN','WHATSAPP_PHONE_NUMBER_ID','WHATSAPP_GRAPH_VERSION'];
 export function ready() { return requiredSecrets.every(key=>Boolean(Deno.env.get(key))); }
 export async function rpc(db:any,name:string,args:any={}) {const {data,error}=await db.rpc(name,args);if(error)throw error;return data;}
@@ -64,8 +64,9 @@ export async function drain(db:any) {
         if(fast&&(contexts.length===0||/\b(?:proveedor|contratista|visitante|repartidor|tecnico)\b/.test(input))){const {data:list,error:communityError}=await db.from('comunidades').select('nombre').in('estado',['activo','marcha_blanca']).order('nombre').limit(10);if(!communityError)communities=(list??[]).map((x:any)=>x.nombre);}
       }
       const freeText=m.tipo==='texto'&&['bot','esperando_usuario'].includes(c.estado)&&((c.paso_actual==='res_libre')||(fast&&['inicio','motivo','res_menu','prueba_inicio','prov_motivo','aviso_externo_detalle'].includes(c.paso_actual)));
-      const category=fast&&aiEnabled&&freeText?await classifyResident(db,String(m.contenido??''),aiKey):undefined;
-      const plan=flow(c,m,contexts,{fast,natural:fast,category,communities,profileName:contact.nombre_whatsapp,contactPhone:contact.wa_id,testProfile});
+      const reception=fast&&freeText&&['inicio','motivo','res_libre'].includes(c.paso_actual)?await interpretReception(db,String(m.contenido??''),aiEnabled?aiKey:undefined):undefined;
+      const category=reception?.category??(fast&&aiEnabled&&freeText?await classifyResident(db,String(m.contenido??''),aiKey):undefined);
+      const plan=flow(c,m,contexts,{fast,natural:fast,category,intent:reception?.intent,communities,profileName:contact.nombre_whatsapp,contactPhone:contact.wa_id,testProfile});
       try {
         const committed=await rpc(db,'whatsapp_process_commit',{p_token:token,p_message:m.id,p_revision:c.revision,p_plan:plan});
         if(!committed)break;

@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.48.1';
 import { drain, requiredSecrets, rpc } from '../_shared/whatsapp-worker.ts';
-import { groqClassify, AI_MODEL } from '../_shared/whatsapp-ai.mjs';
+import { groqClassify, groqIntent, intentTokens, AI_MODEL } from '../_shared/whatsapp-ai.mjs';
 const headers={'Access-Control-Allow-Origin':'https://app.coproactiva.cl','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Content-Type':'application/json'};
 const response=(data:any,status=200)=>new Response(JSON.stringify(data),{status,headers});
 Deno.serve(async req=>{
@@ -18,6 +18,13 @@ Deno.serve(async req=>{
  if(!allowed)return response({error:'Sin permiso'},403);
  try {
    let body:any={};try{body=await req.json();}catch{}
+   if(body.action==='ia_intent_check') {
+     if(!internal)return response({error:'Solo verificación interna'},403);
+     const key=Deno.env.get('GROQ_API_KEY')?.trim();if(!key)return response({ok:false,reason:'secret_missing'},503);
+     const cases=['El portón no abre','Necesito información sobre un servicio','Queremos cambiar de administrador'];
+     const results=[];for(const sample of cases)results.push(await groqIntent(intentTokens(sample),key));
+     return response({model:AI_MODEL,results},results.every(x=>x.ok)?200:503);
+   }
    if(body.action==='ia_check') {
      if(!internal)return response({error:'Solo verificación interna'},403);
      const key=Deno.env.get('GROQ_API_KEY')?.trim();if(!key)return response({ok:false,reason:'secret_missing'},503);

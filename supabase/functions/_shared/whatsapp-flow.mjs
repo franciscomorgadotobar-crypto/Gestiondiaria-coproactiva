@@ -1,6 +1,6 @@
-import { CATEGORIES, validCategory, localCategory, parseIdentity, riskSignal, receptionIntent } from './whatsapp-ai.mjs';
+import { CATEGORIES, validCategory, localCategory, parseIdentity, riskSignal, receptionIntent, websiteIntent } from './whatsapp-ai.mjs';
 // Deterministic, versioned flows. Only text and attachment metadata enter here.
-export const FLOW_VERSION = '1.9.1';
+export const FLOW_VERSION = '2.0';
 export const FILE_REPLY = 'Por favor, envía los archivos a contacto@coproactiva.cl para que podamos revisarlos.';
 export const APPLICANT_REPLY = 'Gracias. Registramos tu postulación. Para completarla, envía tu currículum a contacto@coproactiva.cl.';
 export const PROVIDER_REPLY = 'Gracias. Quedaste registrado en nuestra base de proveedores. Para completar tu ficha, envía tu presentación de servicios a contacto@coproactiva.cl.';
@@ -210,13 +210,15 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     }
     return handoff();
   };
+  const interpretedIntent=v=>websiteIntent(v)||options.intent||receptionIntent(v);
   const naturalReception=(v,known=false)=>{
-    const intent=receptionIntent(v);
+    const intent=interpretedIntent(v);
     if(riskSignal(v)){d.descripcion=v;return fastUrgent();}
     if(intent==='saludo')return reply(WELCOME);
     if(intent==='cortesia')return reply(text('¡De nada! Si necesitas algo más, estamos para ayudarte.'));
     if(intent==='finalizar')return finish();
     if(intent==='humano'){d.descripcion=v;return handoff();}
+    if(intent==='propiedades'){d={nombre:profileName||undefined,descripcion:v,tema:'propiedades'};result.data=d;result.motive='otro';result.state='derivada';return go('humano',text('Gracias por tu interés en nuestras propiedades. Una persona de Coproactiva revisará tu consulta y te contactará para orientarte.'));}
     if(intent==='proveedor_aclarar'){
       d.relacion='proveedor';result.motive='proveedor';return go('prov_motivo',providerPrompt());
     }
@@ -229,7 +231,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
       return go('res_consulta_humana',menu(intent==='estado'?'Con gusto te ayudamos a revisar tu solicitud. Por ahora no puedo consultar su estado directamente. ¿Quieres que administración lo revise?':'Puedo recibir tu consulta, pero no dispongo de información verificada para responderla ahora. ¿Quieres que administración te ayude?',[['consulta_humano','Sí, por favor'],['consulta_volver','Otra consulta'],['finalizar','Finalizar']]));
     }
     if(intent==='residente'&&!known){d.relacion='residente';return askIdentity();}
-    if(intent==='detalle'||intent==='residente')return reply(text('Claro, cuéntanos un poco más sobre lo que necesitas.'));
+    if(intent==='detalle'||intent==='residente')return reply(text('Claro, ¿en qué podemos ayudarte? Cuéntanos un poco más.'));
     if(/\b(?:soy proveedor|somos proveedores|soy contratista|somos contratistas|soy tecnico)\b/.test(norm(v)))d.relacion='proveedor';
     else if(/\b(?:soy visitante|estoy de visita|soy repartidor)\b/.test(norm(v)))d.relacion='visitante';
     else if(/\b(?:soy residente|soy copropietario|vivo en|resido en)\b/.test(norm(v)))d.relacion='residente';
@@ -259,7 +261,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   if (['menu_general','menu general'].includes(norm(v)))return generalRoot();
   if (norm(v)==='menu'||(test&&norm(v)==='prueba residente')) return resetRoot();
   if(natural&&!test&&step==='inicio'){
-    const intent=receptionIntent(v);
+    const intent=interpretedIntent(v);
     if(intent==='saludo')return resetRoot();
     if(contexts.length===1){d={contexts,context:contexts[0],offset:0};result.data=d;result.motive='residente';result.step='res_libre';return naturalReception(v,true);}
     if(contexts.length>1&&['solicitud','residente'].includes(intent)&&!riskSignal(v)){d={contexts,offset:0};if(intent==='solicitud')d.pendiente_descripcion=v;result.data=d;result.motive='residente';return go('res_contexto',contextMenu(d));}
@@ -267,7 +269,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   }
   if(natural&&!test&&step==='motivo'&&incoming.tipo==='texto'&&!choice(v,QUICK_ROOT.choices.map(x=>[x.id,x.title]))&&!choice(v,INITIAL.choices.map(x=>[x.id,x.title]))){
     if(contexts.length===1){d={contexts,context:contexts[0],offset:0};result.data=d;result.motive='residente';result.step='res_libre';return naturalReception(v,true);}
-    if(contexts.length>1&&['solicitud','residente'].includes(receptionIntent(v))&&!riskSignal(v)){d={contexts,offset:0};if(receptionIntent(v)==='solicitud')d.pendiente_descripcion=v;result.data=d;result.motive='residente';return go('res_contexto',contextMenu(d));}
+    if(contexts.length>1&&['solicitud','residente'].includes(interpretedIntent(v))&&!riskSignal(v)){d={contexts,offset:0};if(interpretedIntent(v)==='solicitud')d.pendiente_descripcion=v;result.data=d;result.motive='residente';return go('res_contexto',contextMenu(d));}
     return naturalReception(v,false);
   }
   if(natural&&incoming.tipo==='texto'){
