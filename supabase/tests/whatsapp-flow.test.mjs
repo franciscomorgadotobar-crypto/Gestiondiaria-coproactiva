@@ -8,8 +8,8 @@ function session(contexts=[]) {
  let c={estado:'bot',paso_actual:'inicio',datos:{},motivo:null};
  return { get c(){return c;},say(v,tipo='texto'){const r=flow(c,{tipo,contenido:v},contexts);c={...c,estado:r.state,paso_actual:r.step,datos:r.data,motivo:r.motive};return r;} };
 }
-test('asks motive before matching phone; short WhatsApp list is valid',()=>{
- const s=session([context]),r=s.say('Soy del 405');assert.equal(r.step,'motivo');assert.equal(r.data.context,undefined);assert.equal(r.replies[0].choices.length,5);assert.equal(metaPayload('56912345678',r.replies[0]).interactive.type,'list');
+test('legacy motive menu renders ordinary text when more than three choices',()=>{
+ const s=session([context]),r=s.say('Soy del 405');assert.equal(r.step,'motivo');assert.equal(r.data.context,undefined);assert.equal(r.replies[0].choices.length,5);assert.equal(metaPayload('56912345678',r.replies[0]).type,'text');
 });
 test('normalizes Chilean numbers and rejects a stale 24h window',()=>{
  assert.equal(phone('+56 9 1234 5678'),'56912345678');assert.equal(phone('9 1234 5678'),'56912345678');
@@ -64,7 +64,7 @@ test('other motive receives brief reason and hands off',()=>{
 test('returning to an incomplete flow offers resume or menu',()=>{
  const s=session();s.say('Hola');s.say('cotizacion');assert.equal(s.say('Hola').step,'retomar');assert.equal(s.say('continuar').step,'cot_servicio');assert.equal(s.say('menu').step,'motivo');
 });
-test('all generated choice labels satisfy Meta list constraints',()=>{
+test('legacy choices remain valid and can be rendered as text',()=>{
  for(const values of [['hola'],['hola','residente','problema','comunes'],['hola','residente','problema','servicios'],['hola','cotizacion'],['hola','postulacion','Ana','Maipú']]) {
   const s=session([context]);for(const v of values)for(const r of s.say(v).replies)if(r.choices){assert.ok(r.choices.length<=10);for(const c of r.choices){assert.ok(c.title.length<=24,c.title);assert.ok((c.description?.length??0)<=72);}}
  }

@@ -54,6 +54,7 @@ export function receptionIntent(value){
  if(/^(cancelar|finalizar|terminar|eso es todo|hasta luego|no necesito nada mas|no gracias)$/.test(n))return 'finalizar';
  if(/^(?:hola )?(?:(?:quiero|necesito|quisiera|puedo|podria) )?(?:hablar|conversar|contactarme|comunicarme) con (?:un |una |el |la )?(?:persona|humano|administrador|administracion|ejecutivo|encargado|admin)(?: por favor)?$/.test(n)||/^(humano|atencion humana)$/.test(n))return 'humano';
  if(/^(?:hola )?(?:(?:quiero|quisiera|necesito) )?(?:cotizar|cotizacion|presupuesto)$/.test(n))return 'cotizacion';
+ if(/\b(?:primera administracion|primer administrador)\b/.test(n)||/\b(?:quiero|quisiera|necesito|busco|solicito|cotizar)\b.*\b(?:auditoria|asesoria)\b/.test(n))return 'cotizacion';
  if(/\b(?:cotizar|cotizacion|presupuesto|contratar|cambiar|buscamos|busco|oferta)\b.*\b(?:administracion|administrador|administrar|condominio|comunidad)\b|\b(?:administracion|administrador)\b.*\b(?:cotizacion|cotizar|presupuesto)\b/.test(n))return 'cotizacion';
  if(/\b(?:postular|postulacion|empleo|curriculum|vacante|vacantes|busco trabajo|quiero trabajar|trabajar con ustedes|trabajar en coproactiva)\b/.test(n))return 'postulacion';
  if(/\b(?:soy proveedor|somos proveedores|soy contratista|somos contratistas|soy tecnico|soy visitante|estoy de visita|soy repartidor)\b/.test(n)){
