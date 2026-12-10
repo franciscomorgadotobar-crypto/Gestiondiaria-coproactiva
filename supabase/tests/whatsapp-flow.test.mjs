@@ -53,10 +53,10 @@ test('quote validates email and units then confirms Prospectos intent',()=>{
  const s=session();for(const v of ['hola','cotizacion','administracion','Ana','Las Casas','Maipú'])s.say(v);
  assert.equal(s.say('cien').step,'cot_unidades');s.say('No sé');assert.equal(s.say('bad-address').step,'cot_email');s.say('No');s.say('No');const r=s.say('confirmar');assert.equal(r.action,'prospecto');assert.equal(r.data.unidades,null);assert.equal(r.data.email,null);
 });
-test('applicant only asks name, commune and area; vendor asks no questions',()=>{
+test('applicant and supplier register through deployed flows',()=>{
  const s=session();const all=[];for(const v of ['hola','postulacion','Ana','Maipú','area_1'])all.push(...s.say(v).replies);
  assert.equal(all.at(-1).text,APPLICANT_REPLY);assert.equal(s.c.estado,'cerrada');assert.doesNotMatch(JSON.stringify(all),/experiencia|disponibilidad|vacante|asunto|jornada/i);
- const p=session();p.say('hola');const r=p.say('proveedor');assert.equal(r.replies[0].text,PROVIDER_REPLY);assert.equal(r.state,'cerrada');
+ const p=session();p.say('hola');assert.equal(p.say('proveedor').step,'prov_empresa');p.say('Proveedor de prueba');const r=p.say('Mantención');assert.equal(r.replies[0].text,PROVIDER_REPLY);assert.equal(r.state,'cerrada');assert.equal(r.action,'proveedor');
 });
 test('other motive receives brief reason and hands off',()=>{
  const s=session();for(const v of ['Hola','otro','Ana'])s.say(v);const r=s.say('Quiero conversar');assert.equal(r.state,'derivada');assert.equal(r.action,null);
