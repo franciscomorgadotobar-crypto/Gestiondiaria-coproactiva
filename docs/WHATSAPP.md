@@ -102,3 +102,6 @@ El renderizador común nunca emite listas desplegables: hasta tres botones nativ
 ## Datos de contacto comercial (v1.9)
 
 Toda nueva solicitud de cotización solicita comunidad, comuna, dirección, nombre confirmado y correo de contacto; el teléfono se captura del remitente real de WhatsApp. La dirección y correo pueden quedar explícitamente pendientes si el contacto no los conoce o no tiene correo, sin perder el prospecto. Se reutilizan los datos ya entregados y el resumen antiguo exige completar los datos pendientes antes de registrar. El CRM usa las columnas existentes direccion, nombre_contacto, telefono y email. Al vincular prospectos existentes por teléfono y comunidad se actualizan los datos no vacíos confirmados, sin borrar los anteriores cuando se omiten. No se envían propuestas automáticamente. Worker v29 y webhook v30 publicados; persistencia de prospecto probada en transacción revertida, sin datos ficticios permanentes. Respaldo v28/v29.
+
+### v1.9.1
+La cantidad de unidades se solicita inmediatamente después de la dirección, antes del nombre y correo. Si ya se indicó, no se repite. Se mantiene la respuesta explícita «No sé» y se verifica que este dato fue tratado antes de confirmar.
