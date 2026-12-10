@@ -864,3 +864,12 @@
 /* Etiqueta de área: mismo patrón para cabeceras, sin alterar sus títulos ni rutas. */
 .modulo-etiqueta-area {display:block;color:var(--enlace);font:700 12px/1.4 var(--fuente-display);text-transform:uppercase;letter-spacing:.08em;margin-bottom:var(--esp-2)}
 .modulo-unificado .modulo-cabecera :is(.chico.apagado,.propiedades-descripcion),.wa-page.modulo-unificado .wa-header p {font-size:var(--t-chico)}
+
+/* Agenda: acciones compactas, sin columna vacía en teléfonos. */
+@media (max-width: 700px) {
+  .modulo-cabecera .acciones-proveedores-cabecera.ui-acciones { display:grid; grid-template-columns:minmax(0, 1fr); width:100%; max-width:none; gap:8px; }
+  .modulo-cabecera .acciones-proveedores-cabecera .agenda-acciones-adicionales { width:100%; min-width:0; }
+  .modulo-cabecera .agenda-acciones-lista { grid-template-columns:repeat(2,minmax(0,1fr)); padding:8px; gap:6px; }
+  .modulo-cabecera .agenda-acciones-lista .boton { min-width:0; min-height:44px; padding:8px 6px; font-size:0.85rem; line-height:1.25; }
+  .modulo-cabecera .agenda-acciones-adicionales > summary { min-height:44px; width:100%; }
+}

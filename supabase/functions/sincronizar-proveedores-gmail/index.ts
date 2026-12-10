@@ -56,6 +56,20 @@ function responder(cuerpo: unknown, estado = 200) {
   });
 }
 
+// Normalize JSON strings without damaging valid supplementary characters.
+function textoSeguro(valor: string): string {
+  return Array.from(valor.replace(/\u0000/g, '\uFFFD'), ch =>
+    ch.length === 1 && /[\uD800-\uDFFF]/.test(ch) ? '\uFFFD' : ch
+  ).join('');
+}
+function jsonSeguro<T>(valor: T): T {
+  return JSON.parse(JSON.stringify(valor, (_k, v) =>
+    typeof v === 'string' ? textoSeguro(v) : v
+  ));
+}
+function detalleError(e: any): string {
+  return textoSeguro(String(e?.message || e || 'Error desconocido')).slice(0, 300);
+}
 function unico<T>(valores: T[]) {
   return [...new Set(valores.filter(Boolean))];
 }
@@ -324,7 +338,7 @@ async function promoverPendientes(admin: any) {
           gmail_ultima_sincronizacion: new Date().toISOString(),
           fecha_contacto: correo.fecha_correo || new Date().toISOString()
         };
-        const creado = await admin.from('proveedores').insert(payload).select('*').single();
+        const creado = await admin.from('proveedores').insert(jsonSeguro(payload)).select('*').single();
         if (!creado.error && creado.data) {
           proveedor = creado.data;
           lista.push(proveedor);
@@ -356,7 +370,7 @@ async function promoverPendientes(admin: any) {
     if (!proveedor.rubro && datos.especialidades?.[0]) cambios.rubro = datos.especialidades[0];
     if (!proveedor.servicios && datos.especialidades?.length) cambios.servicios = datos.especialidades.join(', ');
 
-    await admin.from('proveedores').update(cambios).eq('id', proveedor.id);
+    await admin.from('proveedores').update(jsonSeguro(cambios)).eq('id', proveedor.id);
     Object.assign(proveedor, cambios);
 
     const clasificado = await admin.from('proveedor_correos').update({
@@ -410,7 +424,7 @@ async function abrirImap() {
 }
 
 async function procesarMensaje(admin: any, proveedor: any, msg: any, uidValidity: string) {
-  if (!msg?.source) return { nuevo: 0, actualizado: 0, adjuntos: 0 };
+  if (!msg?.source) throw new Error('No se recibió el contenido del correo');
 
   const raw = msg.source instanceof Uint8Array ? msg.source : new Uint8Array(msg.source);
   const parsed: any = await PostalMime.parse(raw, {
@@ -422,7 +436,7 @@ async function procesarMensaje(admin: any, proveedor: any, msg: any, uidValidity
   const remitente = correoDe(parsed.from);
   const texto = (parsed.text || textoPlano(parsed.html || '') || '').trim();
   const datos = extraer(texto, remitente);
-  const rfcId = parsed.messageId || null;
+  const rfcId = parsed.messageId ? textoSeguro(String(parsed.messageId)) : null;
   const gmailId = String(msg.emailId || rfcId || ('imap:' + uidValidity + ':' + msg.uid));
 
   let { data: ya, error: lookupError } = await admin.from('proveedor_correos')
@@ -471,7 +485,7 @@ async function procesarMensaje(admin: any, proveedor: any, msg: any, uidValidity
       datos_extraidos: datos,
       procesado_en: new Date().toISOString()
     };
-    const { error } = await admin.from('proveedor_correos').insert(fila);
+    const { error } = await admin.from('proveedor_correos').insert(jsonSeguro(fila));
     if (error) throw error;
   }
 
@@ -512,7 +526,7 @@ async function procesarMensaje(admin: any, proveedor: any, msg: any, uidValidity
   };
   if (!proveedor.servicios && especialidades.length) cambios.servicios = especialidades.join(', ');
 
-  const { error: errorProveedor } = await admin.from('proveedores').update(cambios).eq('id', proveedor.id);
+  const { error: errorProveedor } = await admin.from('proveedores').update(jsonSeguro(cambios)).eq('id', proveedor.id);
   if (errorProveedor) throw errorProveedor;
   Object.assign(proveedor, cambios);
 
@@ -525,7 +539,7 @@ async function sincronizarProveedor(admin: any, client: any, proveedor: any, uid
     const decimal = threadDecimal(proveedor.gmail_thread_id);
     uids = await client.search({ threadId: decimal }, { uid: true }) || [];
   } catch (e) {
-    const error = e instanceof Error ? e.message : String(e);
+    const error = detalleError(e);
     await admin.from('proveedores').update({
       gmail_ultima_sincronizacion: new Date().toISOString(),
       gmail_sync_error: error
@@ -573,7 +587,7 @@ async function sincronizarRecientes(admin: any, client: any, _proveedores: any[]
   const search = last ? { uid: String(last+1)+':*', not: { from: USUARIO } } : { gmraw: 'newer_than:7d -from:' + USUARIO };
   const found: any = await client.search(search,{uid:true}) || [];
   const uids = (Array.isArray(found) ? found : []).filter((uid:number)=>uid>last).sort((a:number,b:number)=>a-b).slice(0,100);
-  if (!Array.isArray(uids) || !uids.length) return { correos: 0, adjuntos: 0, proveedores: 0 };
+  if (!uids.length) return { correos: 0, adjuntos: 0, proveedores: 0, errores: [], pendientes: false };
   const metas = await client.fetchAll(uids, { envelope: true, emailId: true }, { uid: true });
   const ids = metas.map((m: any) => String(m.emailId || '')).filter(Boolean);
   const known = new Set();
@@ -584,18 +598,31 @@ async function sincronizarRecientes(admin: any, client: any, _proveedores: any[]
   }
   const pending=metas.filter((m: any)=>!m.emailId || !known.has(String(m.emailId))).map((m:any)=>m.uid).slice(0,40);
   if (!pending.length) {
-    await admin.from('proveedor_sync_estado').update({correo_cursor_uid:uids.at(-1),correo_uid_validity:uidValidity}).eq('clave','gmail_proveedores');
-    return { correos: 0, adjuntos: 0, proveedores: 0 };
+    const fetched = new Set(metas.map((m:any)=>m.uid));
+    let advanced=last;
+    for (const uid of uids) { if (!fetched.has(uid)) break; advanced=uid; }
+    const {error}=await admin.from('proveedor_sync_estado').update({correo_cursor_uid:advanced,correo_uid_validity:uidValidity}).eq('clave','gmail_proveedores');
+    if(error) throw error;
+    return { correos: 0, adjuntos: 0, proveedores: 0, errores: [], pendientes: advanced < uids.at(-1)! || found.length > uids.length };
   }
   const messages=await client.fetchAll(pending,{source:true,envelope:true,internalDate:true,threadId:true,emailId:true},{uid:true});
   let correos=0;
   const processed = new Set<number>(metas.filter((m:any)=>m.emailId&&known.has(String(m.emailId))).map((m:any)=>m.uid));
-  for (const msg of messages) {correos+=(await procesarMensaje(admin,null,msg,uidValidity)).nuevo;processed.add(msg.uid);}
+  const errores: {uid:number,error:string}[] = [];
+  for (const msg of messages) {
+    try {
+      correos += (await procesarMensaje(admin,null,msg,uidValidity)).nuevo;
+      processed.add(msg.uid);
+    } catch(e) {
+      errores.push({uid:msg.uid,error:detalleError(e)});
+      console.error('Correo pendiente de reintento', msg.uid, (e as any)?.code || 'ERROR');
+    }
+  }
   let advanced=last;
   for (const uid of uids) {if (!processed.has(uid))break;advanced=uid;}
   const {error:advanceError}=await admin.from('proveedor_sync_estado').update({correo_cursor_uid:advanced,correo_uid_validity:uidValidity}).eq('clave','gmail_proveedores');
   if(advanceError)throw advanceError;
-  return { correos, adjuntos: 0, proveedores: 0 };
+  return { correos, adjuntos: 0, proveedores: 0, errores, pendientes: advanced < uids.at(-1)! || found.length > uids.length };
 }
 
 Deno.serve(async (req) => {
@@ -639,7 +666,7 @@ Deno.serve(async (req) => {
     .is('gmail_ultima_sincronizacion', null);
 
   if (!manual && (pendientesGlobal ?? 0) === 0
-      && estado?.ultimo_exito
+      && estado?.ultimo_exito && !estado?.ultimo_error
       && ahora - new Date(estado.ultimo_exito).getTime() < 20 * 60 * 60 * 1000) {
     return responder({ ok: true, omitida: true, motivo: 'La sincronización diaria ya se ejecutó' });
   }
@@ -677,7 +704,7 @@ Deno.serve(async (req) => {
     }
 
     const recientes = cuerpo.solo_backfill
-      ? { correos: 0, adjuntos: 0, proveedores: 0 }
+      ? { correos: 0, adjuntos: 0, proveedores: 0, errores: [], pendientes: false }
       : await (async () => {
           const { data: todos } = await admin.from('proveedores').select('*').eq('origen', 'correo');
           return sincronizarRecientes(admin, imap.client, todos ?? [], uidValidity);
@@ -685,6 +712,7 @@ Deno.serve(async (req) => {
     correos += recientes.correos;
     adjuntos += recientes.adjuntos;
     actualizados += recientes.proveedores;
+    errores.push(...recientes.errores);
 
     imap.lock.release();
     await imap.client.logout();
@@ -702,22 +730,24 @@ Deno.serve(async (req) => {
       .not('gmail_thread_id', 'is', null)
       .is('gmail_ultima_sincronizacion', null);
 
-    if ((faltan ?? 0) === 0) {
+    if ((faltan ?? 0) === 0 && !recientes.pendientes && !errores.length) {
       await admin.rpc('programar_sync_proveedores_gmail', { p_modo: 'diario' });
     }
 
     const fin = new Date().toISOString();
-    await admin.from('proveedor_sync_estado').update({
-      ultimo_exito: fin,
-      ultimo_error: errores.length ? JSON.stringify(errores.slice(0, 10)) : null,
+    const {error: estadoError} = await admin.from('proveedor_sync_estado').update({
+      ...(errores.length || recientes.pendientes ? {} : { ultimo_exito: fin }),
+      ultimo_error: errores.length ? 'Hay correos pendientes de reintento (' + errores.length + ').' : recientes.pendientes ? 'Quedan correos por sincronizar.' : null,
       en_ejecucion_desde: null,
       correos_procesados: (estado?.correos_procesados ?? 0) + correos,
       proveedores_actualizados: (estado?.proveedores_actualizados ?? 0) + actualizados,
       editado_en: fin
     }).eq('clave', 'gmail_proveedores');
 
+    if (estadoError) throw estadoError;
     return responder({
       ok: true,
+      pendientes: recientes.pendientes || errores.length > 0,
       buzon: USUARIO,
       backfill_revisados: (pendientes ?? []).length,
       faltan_backfill: faltan ?? 0,
@@ -734,7 +764,7 @@ Deno.serve(async (req) => {
       imap?.lock?.release?.();
       await imap?.client?.logout?.();
     } catch {}
-    const error = e instanceof Error ? e.message : String(e);
+    const error = detalleError(e);
     await admin.from('proveedor_sync_estado').update({
       ultimo_error: error,
       en_ejecucion_desde: null,

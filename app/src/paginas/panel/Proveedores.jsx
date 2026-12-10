@@ -486,16 +486,19 @@ export default function Proveedores() {
     });
 
     if (e || !data?.ok) {
-      const mensajeTecnico = data?.error || e?.message || '';
+      let detalle = data?.error;
+      try { if (!detalle && e?.context?.json) detalle = (await e.context.json())?.error; } catch {}
+      const mensajeTecnico = String(detalle || e?.message || '');
       const falloConexion = /failed to send a request|fetch|network/i.test(mensajeTecnico);
       setError(falloConexion
         ? 'No se pudo conectar con la sincronización de Gmail. Intenta nuevamente en unos segundos.'
-        : (mensajeTecnico || 'No se pudo sincronizar Gmail.'));
+        : 'No se pudo completar la sincronización de Gmail. Los correos pendientes se conservan para reintentar.');
       setSincronizando(false);
       return;
     }
 
     await cargar({ mostrarResultado: true });
+    if (data.omitida) { setAviso(data.motivo || 'Ya hay una sincronización en curso.'); setSincronizando(false); return; }
     const partes = [];
     if (data.correos_nuevos) partes.push(`${data.correos_nuevos} correo${data.correos_nuevos === 1 ? '' : 's'} nuevo${data.correos_nuevos === 1 ? '' : 's'}`);
     if (data.proveedores_nuevos_automaticos) partes.push(`${data.proveedores_nuevos_automaticos} proveedor${data.proveedores_nuevos_automaticos === 1 ? '' : 'es'} nuevo${data.proveedores_nuevos_automaticos === 1 ? '' : 's'} detectado${data.proveedores_nuevos_automaticos === 1 ? '' : 's'}`);
@@ -511,7 +514,11 @@ export default function Proveedores() {
     if (Number.isFinite(data.faltan_backfill) && data.faltan_backfill > 0) {
       partes.push(`${data.faltan_backfill} proveedor${data.faltan_backfill === 1 ? '' : 'es'} pendiente${data.faltan_backfill === 1 ? '' : 's'} de reprocesar`);
     }
-    setAviso(partes.length ? 'Gmail actualizado: ' + partes.join(' · ') + '.' : 'Gmail revisado. Todo está al día.');
+    if (data.pendientes || data.errores?.length) {
+      setAviso('Sincronización parcial: ' + (partes.length ? partes.join(' · ') + '. ' : '') + 'Quedan correos pendientes; vuelve a sincronizar para continuar.');
+    } else {
+      setAviso(partes.length ? 'Gmail actualizado: ' + partes.join(' · ') + '.' : 'Gmail revisado. Todo está al día.');
+    }
     setSincronizando(false);
   }
 
@@ -622,7 +629,7 @@ export default function Proveedores() {
           </button>
           <details className="agenda-acciones-adicionales">
             <summary className="boton boton-secundario">Más acciones</summary>
-            <div className="agenda-acciones-lista">
+            <div className="agenda-acciones-lista" onClick={(event) => { if (event.target.closest("button")) event.currentTarget.closest("details").open = false; }}>
               <button type="button" className="boton boton-secundario" onClick={() => setFormulario({})}>
                 + Empresa o contacto
               </button>
@@ -646,7 +653,7 @@ export default function Proveedores() {
         <p className="micro apagado proveedores-ultima">
           Gmail automático · Última sincronización: {syncEstado?.ultimo_exito ? fechaHora(syncEstado.ultimo_exito) : 'pendiente'}
         </p>
-        {syncEstado?.ultimo_error && <p className="micro aviso-critico" role="alert">Último error de Gmail: {syncEstado.ultimo_error}</p>}
+        {syncEstado?.ultimo_error && <p className="micro aviso-critico" role="alert">Gmail: {syncEstado.ultimo_error === '[object Object]' ? 'La última sincronización no se completó.' : syncEstado.ultimo_error}</p>}
       </header>
 
       <div className="cuerpo">
