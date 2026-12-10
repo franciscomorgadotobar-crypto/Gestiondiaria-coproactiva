@@ -55,21 +55,24 @@ try {
     await ctx.addInitScript(({session})=>{
       localStorage.setItem('sb-sin-configurar-auth-token',JSON.stringify(session));
     },{session});
-    let noLeidos=2,marcadas=0,automatizaciones=0;
+    let noLeidos=2,anterioresNoLeidos=3,marcadas=0,automatizaciones=0;
     await ctx.route('https://sin-configurar.supabase.co/**',async route=>{
       const url=route.request().url();
-      if(url.includes('/rpc/whatsapp_no_leidos'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(noLeidos?[{conversation_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',total:noLeidos}]:[])});
-      if(url.includes('/rpc/whatsapp_marcar_leido')){const args=JSON.parse(route.request().postData());assert.equal(args.p_conv,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');assert.equal(args.p_orden,123);noLeidos=0;marcadas++;return route.fulfill({status:200,contentType:'application/json',body:'null'});}
+      if(url.includes('/rpc/whatsapp_no_leidos'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{conversation_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',total:noLeidos},{conversation_id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',total:anterioresNoLeidos}].filter(x=>x.total))});
+      if(url.includes('/rpc/whatsapp_marcar_leido')){const args=JSON.parse(route.request().postData());if(args.p_conv==='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'){assert.equal(args.p_orden,123);noLeidos=0;}else{assert.equal(args.p_conv,'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee');assert.equal(args.p_orden,100);anterioresNoLeidos=0;}marcadas++;return route.fulfill({status:200,contentType:'application/json',body:'null'});}
       if(url.includes('/rpc/whatsapp_iniciar_cotizacion')){automatizaciones++;return route.fulfill({status:200,contentType:'application/json',body:'null'});}
-      if(url.includes('/rpc/whatsapp_bandeja'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([
-        {id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',contacto:{nombre_whatsapp:'Contacto de prueba'},estado:'atencion_humana',asignado_a:userId,motivo:'residente',ultima_interaccion:new Date().toISOString(),total:2},
-        {id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',contacto:{nombre_whatsapp:'Otro contacto'},estado:'cerrada',motivo:'otro',ultima_interaccion:'2026-12-02T14:00:00Z',total:2}
-      ])});
-      if(url.includes('/rest/v1/whatsapp_conversations?'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([
-        {id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',ultimo_mensaje:[{tipo:'texto',direccion:'entrante',contenido:'Hola, necesito ayuda con la comunidad y tengo una consulta bastante larga.',creado_en:'2026-12-03T14:00:00Z'}]},
-        {id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',ultimo_mensaje:[{tipo:'audio',direccion:'entrante',contenido:'',creado_en:'2026-12-02T14:00:00Z'}]}
-      ])});
-      if(url.includes('/rest/v1/whatsapp_messages?'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',direccion:'entrante',tipo:'imagen',contenido:'',estado:'recibido',creado_en:new Date().toISOString(),metadatos:{media_id:'12345678'},orden:123}])});
+      if(url.includes('/rpc/whatsapp_chats')){
+        const args=JSON.parse(route.request().postData()), now=new Date().toISOString();
+        const chats=[
+          {id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',contacto_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',contacto:{nombre_whatsapp:'Contacto de prueba'},estado:'atencion_humana',asignado_a:userId,motivo:'residente',ultima_interaccion:now,actividad_chat:now,ultimo_entrante:now,total:2,atenciones:[{id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',estado:'cerrada',iniciada_en:'2026-12-01T10:00:00Z'},{id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',estado:'atencion_humana'}],ultimo_mensaje:{tipo:'texto',direccion:'entrante',contenido:'Hola, necesito ayuda con la comunidad y tengo una consulta bastante larga.',creado_en:now}},
+          {id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',contacto_id:'ffffffff-ffff-4fff-8fff-ffffffffffff',contacto:{nombre_whatsapp:'Otro contacto'},estado:'cerrada',motivo:'otro',ultima_interaccion:'2026-12-02T14:00:00Z',actividad_chat:'2026-12-02T14:00:00Z',total:2,atenciones:[{id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',estado:'cerrada'}],ultimo_mensaje:{tipo:'audio',direccion:'entrante',contenido:'',creado_en:'2026-12-02T14:00:00Z'}}
+        ];
+        return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(args.p_conv?chats.filter(x=>x.atenciones.some(a=>a.id===args.p_conv)):chats)});
+      }
+      if(url.includes('/rest/v1/whatsapp_messages?')){
+        const ids=new URL(url).searchParams.get('conversation_id');assert.match(ids,/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/);assert.match(ids,/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/);
+        return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',conversation_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',direccion:'entrante',tipo:'imagen',contenido:'',estado:'recibido',creado_en:new Date().toISOString(),metadatos:{media_id:'12345678'},orden:123},{id:'11111111-1111-4111-8111-111111111111',conversation_id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',direccion:'entrante',tipo:'texto',contenido:'Mensaje de atención anterior',estado:'recibido',creado_en:'2026-12-01T10:00:00Z',orden:100}])});
+      }
       if(url.includes('/functions/v1/whatsapp-media'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,url:'https://sin-configurar.supabase.co/qa-photo.png',nombre:'QA.png',mime:'image/png',bytes:68,vence_en:Date.now()+300000})});
       if(url.endsWith('/qa-photo.png'))return route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY0kAAAAASUVORK5CYII=','base64')});
       if(url.includes('/rpc/whatsapp_config_publica'))return route.fulfill({status:200,contentType:'application/json',body:'{"habilitado":true}'});
@@ -160,7 +163,7 @@ try {
         if(width<=390)assert.ok(Math.abs(layout.h-layout.status)<=1,'WhatsApp: estado desalineado');
         await page.locator('.wa-contact').first().waitFor();
         assert.equal(await page.locator('.wa-contact').count(),2);
-        await page.locator('.wa-globo-chat').getByText('2',{exact:true}).waitFor();
+        await page.locator('.wa-globo-chat').getByText('5',{exact:true}).waitFor();
         assert.match(await page.locator('.wa-contact-preview').first().innerText(),/Hola, necesito ayuda/);
         assert.equal(await page.locator('.wa-contact-preview').nth(1).innerText(),'Mensaje de voz');
         const filas=await page.locator('.wa-contact').evaluateAll(es=>es.map(e=>({height:e.getBoundingClientRect().height,overflow:e.scrollWidth-e.clientWidth})));
@@ -170,7 +173,8 @@ try {
         await page.getByRole('button',{name:'Ampliar fotografía'}).waitFor({timeout:15000});
         await page.getByRole('button',{name:'Ampliar fotografía'}).click();
         await page.getByRole('dialog',{name:'Fotografía ampliada'}).waitFor();
-        assert.equal(marcadas,1,'El chat visible debe marcar únicamente la lectura de ese usuario');
+        await page.getByText('Mensaje de atención anterior',{exact:true}).waitFor();
+        assert.equal(marcadas,2,'El chat agrupa y marca las dos atenciones para el usuario actual');
         await page.getByRole('button',{name:'Cerrar',exact:true}).click();
         assert.equal(await page.getByRole('dialog',{name:'Fotografía ampliada'}).count(),0);
         const clip=page.locator('.wa-compose').getByRole('button',{name:'Seleccionar mensaje automatizado'});

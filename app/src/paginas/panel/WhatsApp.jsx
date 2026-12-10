@@ -35,7 +35,8 @@ function WhatsAppInterno({perfil}) {
  const [historialId,setHistorialId]=useState(null);
  const seleccionadoRef=useRef(selected);seleccionadoRef.current=selected;
  const ultimoMarcado=useRef({});
- const [previewError,setPreviewError]=useState(false);
+ const [previewError,setPreviewError]=useState(false),[olderAvailable,setOlderAvailable]=useState(false),[olderBusy,setOlderBusy]=useState(false);
+ const historySequence=useRef(0),olderLoaded=useRef(false),olderRequest=useRef(0);
  const secuenciaCarga=useRef(0);
  const [filter,setFilter]=useState(()=>params.get('estado')==='derivada'?'derivada':'todas'),[query,setQuery]=useState(''),[answer,setAnswer]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
  const [config,setConfig]=useState(null),[missing,setMissing]=useState(null),[owner,setOwner]=useState(''),[enabled,setEnabled]=useState(false);
@@ -44,21 +45,12 @@ function WhatsAppInterno({perfil}) {
  useEffect(()=>{if(params.get('estado')==='derivada'){setFilter('derivada');setPage(0);}},[params]);
  const load=useCallback(async()=>{
    const turno=++secuenciaCarga.current;
-   const result=await supabase.rpc('whatsapp_bandeja',{p_estado:filter,p_busqueda:query,p_pagina:page});
+   const result=await supabase.rpc('whatsapp_chats',{p_estado:filter,p_busqueda:query,p_pagina:page});
    if(turno!==secuenciaCarga.current)return;
    if(result.error){setError(result.error.message);setLoading(false);return;}
    const filas=result.data??[];
    if(!filas.length){setItems([]);setPreviewError(false);setLoading(false);return;}
-   // Una consulta para toda la página: un mensaje por conversación, bajo las RLS existentes.
-   const ultimos=await supabase.from('whatsapp_conversations')
-     .select('id,ultimo_mensaje:whatsapp_messages(id,contenido,direccion,tipo,estado,es_bot,creado_en)')
-     .in('id',filas.map(x=>x.id))
-     .order('orden',{referencedTable:'ultimo_mensaje',ascending:false})
-     .limit(1,{referencedTable:'ultimo_mensaje'});
-   if(turno!==secuenciaCarga.current)return;
-   const mapa=new Map((ultimos.data??[]).map(x=>[x.id,x.ultimo_mensaje?.[0]??null]));
-   setPreviewError(Boolean(ultimos.error));
-   setItems(filas.map(x=>({...x,ultimo_mensaje:mapa.get(x.id)??null})));
+   setPreviewError(false);setItems(filas);
    setLoading(false);
  },[filter,query,page]);
  useEffect(()=>{const t=setTimeout(load,250);const timer=setInterval(load,10000);return()=>{clearTimeout(t);clearInterval(timer);secuenciaCarga.current++;};},[load]);
@@ -66,61 +58,92 @@ function WhatsAppInterno({perfil}) {
    supabase.from('perfiles').select('id,nombre').eq('activo',true).in('rol',['admin','superadmin']).order('nombre').then(r=>{if(r.error)setError(r.error.message);else setAdmins(Array.isArray(r.data)?r.data:[]);});
    supabase.rpc('whatsapp_config_publica').then(r=>{if(r.error)setError(r.error.message);else {setConfig(r.data);setOwner(r.data?.responsable_recepcion??'');setEnabled(Boolean(r.data?.habilitado));}});
  },[]);
- const current=items.find(x=>x.id===selected)||(chatDirecto?.id===selected?chatDirecto:null);
+ const listado=items.find(x=>x.id===selected||x.atenciones?.some(a=>a.id===selected));
+ const directo=chatDirecto?.atenciones?.some(a=>a.id===selected)?chatDirecto:null;
+ const current=listado&&directo?(new Date(listado.actividad_chat)>new Date(directo.actividad_chat)?listado:directo):listado||directo;
  const enlaceChat=params.get('conversacion');
  useEffect(()=>{
   if(!/^[0-9a-f-]{36}$/i.test(enlaceChat||'')){setSelected(null);setChatDirecto(null);return;}
-  let activo=true;setFilter('todas');setQuery('');setPage(0);
-  supabase.from('whatsapp_conversations').select('*,contacto:whatsapp_contacts(telefono,nombre_whatsapp),comunidad:comunidades(nombre),unidad:unidades(numero)').eq('id',enlaceChat).maybeSingle().then(r=>{
-   if(activo&&!r.error&&r.data?.id===enlaceChat){setChatDirecto(r.data);setSelected(enlaceChat);}
-  });
-  return()=>{activo=false;};
+  setSelected(enlaceChat);
  },[enlaceChat]);
  function abrirChat(id){setSelected(id);setChatDirecto(null);scrollBottom.current=true;const p=new URLSearchParams(params);p.set('conversacion',id);setParams(p);}
  function volverBandeja(){setSelected(null);setChatDirecto(null);setAutoOpen(false);const p=new URLSearchParams(params);p.delete('conversacion');setParams(p,{replace:true});}
- useEffect(()=>{setAutoOpen(false);setAutoService('');setAutoComuna('');setAutoIntro('Perfecto. Para continuar con la cotización, te enviaré unas preguntas para conocer mejor tu comunidad.');scrollBottom.current=true;},[selected]);
+ useEffect(()=>{setAutoOpen(false);setAutoService('');setAutoComuna('');setAutoIntro('Perfecto. Para continuar con la cotización, te enviaré unas preguntas para conocer mejor tu comunidad.');scrollBottom.current=true;setAnswer('');},[selected,current?.id]);
  const chatMobile=mobile&&Boolean(selected)&&!configView&&!flowsView;
  useEffect(()=>{if(!chatMobile)return;const old=document.body.style.overflow;document.body.style.overflow='hidden';const viewport=window.visualViewport;const size=()=>{if(viewportRef.current&&viewport)viewportRef.current.style.height=viewport.height+'px';};size();viewport?.addEventListener('resize',size);return()=>{document.body.style.overflow=old;viewport?.removeEventListener('resize',size);if(viewportRef.current)viewportRef.current.style.height='';};},[chatMobile]);
  useEffect(()=>{if(historialId===selected&&scrollBottom.current&&historyRef.current)historyRef.current.scrollTop=historyRef.current.scrollHeight;},[messages,historialId,selected]);
 
  const history=useCallback(async()=>{
    if(!selected)return;
+   const turno=++historySequence.current;
+   const detail=await supabase.rpc('whatsapp_chats',{p_conv:selected});
+   if(seleccionadoRef.current!==selected||turno!==historySequence.current)return;
+   if(detail.error||!detail.data?.[0]){setError(detail.error?.message||'No se encontró el chat.');return;}
+   const chat=detail.data[0],ids=chat.atenciones.map(a=>a.id);
+   setChatDirecto(chat);
    const results=await Promise.all([
-     supabase.from('whatsapp_messages').select('id,direccion,tipo,contenido,estado,creado_en,es_bot,metadatos,error_codigo,orden').eq('conversation_id',selected).order('orden',{ascending:false}).limit(500),
-     supabase.from('whatsapp_events').select('id,evento,detalle,creado_en,actor:perfiles(nombre)').eq('conversation_id',selected).order('creado_en',{ascending:false}).limit(80)
+     supabase.from('whatsapp_messages').select('id,conversation_id,direccion,tipo,contenido,estado,creado_en,es_bot,metadatos,error_codigo,orden').in('conversation_id',ids).order('orden',{ascending:false}).limit(500),
+     supabase.from('whatsapp_events').select('id,conversation_id,evento,detalle,creado_en,actor:perfiles(nombre)').in('conversation_id',ids).order('creado_en',{ascending:false}).limit(80)
    ]);
-   if(seleccionadoRef.current!==selected)return;
+   if(seleccionadoRef.current!==selected||turno!==historySequence.current)return;
    for(const r of results)if(r.error)setError(r.error.message);
-   if(!results[0].error){setMessages((Array.isArray(results[0].data)?results[0].data:[]).reverse());setHistorialId(selected);}if(!results[1].error)setEvents(results[1].data??[]);
+   if(!results[0].error){
+     const latest=results[0].data??[];
+     setMessages(prev=>{
+       const floor=latest.at(-1)?.orden;
+       const kept=olderLoaded.current&&floor!=null?prev.filter(m=>Number(m.orden)<Number(floor)):[];
+       return [...new Map([...kept,...latest].map(m=>[m.id,m])).values()].sort((a,b)=>Number(a.orden)-Number(b.orden));
+     });
+     if(!olderLoaded.current)setOlderAvailable(latest.length===500);
+     setHistorialId(selected);
+   }
+   if(!results[1].error)setEvents(results[1].data??[]);
  },[selected]);
- useEffect(()=>{setHistorialId(null);setMessages([]);setEvents([]);setAnswer('');setDraft('');setUnit('');setValidationNote('');history();const t=setInterval(history,7000);return()=>clearInterval(t);},[history]);
+ async function loadOlder(){
+   if(olderBusy||!olderAvailable||!current||!messages.length)return;
+   const anchor=selected,request=++olderRequest.current,ids=current.atenciones.map(a=>a.id);
+   setOlderBusy(true);scrollBottom.current=false;
+   try{
+     const r=await supabase.from('whatsapp_messages').select('id,conversation_id,direccion,tipo,contenido,estado,creado_en,es_bot,metadatos,error_codigo,orden').in('conversation_id',ids).lt('orden',messages[0].orden).order('orden',{ascending:false}).limit(500);
+     if(seleccionadoRef.current!==anchor||request!==olderRequest.current)return;
+     if(r.error){setError(r.error.message);return;}
+     olderLoaded.current=true;
+     setMessages(prev=>[...new Map([...(r.data??[]),...prev].map(m=>[m.id,m])).values()].sort((a,b)=>Number(a.orden)-Number(b.orden)));
+     setOlderAvailable((r.data??[]).length===500);
+   }finally{if(request===olderRequest.current)setOlderBusy(false);}
+ }
+ useEffect(()=>{historySequence.current++;olderRequest.current++;olderLoaded.current=false;setOlderAvailable(false);setOlderBusy(false);setHistorialId(null);setMessages([]);setEvents([]);setAnswer('');setDraft('');setUnit('');setValidationNote('');history();const t=setInterval(history,7000);return()=>{clearInterval(t);historySequence.current++;olderRequest.current++;};},[history]);
  useEffect(()=>{
   if(!current||historialId!==selected)return;
-  const orden=messages.filter(m=>m.direccion==='entrante').at(-1)?.orden;
-  if(!orden)return;
+  const ordenes={};
+  for(const m of messages)if(m.direccion==='entrante'&&m.conversation_id)ordenes[m.conversation_id]=Math.max(ordenes[m.conversation_id]||0,Number(m.orden));
   let activo=true;
   async function marcar(){
-   if(!activo||document.visibilityState!=='visible'||seleccionadoRef.current!==selected||ultimoMarcado.current[selected]===orden)return;
-   ultimoMarcado.current[selected]=orden;
-   const {error}=await supabase.rpc('whatsapp_marcar_leido',{p_conv:selected,p_orden:orden});
-   if(error){delete ultimoMarcado.current[selected];return;}
-   window.dispatchEvent(new Event('coproactiva:whatsapp-cambio'));
+   if(!activo||document.visibilityState!=='visible'||seleccionadoRef.current!==selected)return;
+   const pendientes=Object.entries(ordenes).filter(([id,orden])=>Number(ultimoMarcado.current[id]||0)<orden);
+   await Promise.all(pendientes.map(async([id,orden])=>{
+     ultimoMarcado.current[id]=orden;
+     const {error}=await supabase.rpc('whatsapp_marcar_leido',{p_conv:id,p_orden:orden});
+     if(error&&ultimoMarcado.current[id]===orden)delete ultimoMarcado.current[id];
+   }));
+   if(pendientes.length)window.dispatchEvent(new Event('coproactiva:whatsapp-cambio'));
   }
   marcar();document.addEventListener('visibilitychange',marcar);
   return()=>{activo=false;document.removeEventListener('visibilitychange',marcar);};
  },[current?.id,historialId,selected,messages]);
  useEffect(()=>{if(!selected)return;setDraft(current?.datos?.descripcion??'');},[selected,current?.datos?.descripcion]);
  async function action(name,value) {
+   if(!current?.id)return;
    setBusy(true);setError('');
-   const {error}=await supabase.rpc('whatsapp_accion',{p_conv:selected,p_accion:name,p_valor:value??null});
+   const {error}=await supabase.rpc('whatsapp_accion',{p_conv:current.id,p_accion:name,p_valor:value??null});
    if(error)setError(error.message);else {if(name==='responder')setAnswer('');await Promise.all([load(),history()]);window.dispatchEvent(new CustomEvent('coproactiva:whatsapp-cambio'));if(name==='responder')supabase.functions.invoke('whatsapp-worker').then(r=>{if(r.error)setError('Mensaje en cola. Revisa su estado de envío.');});}
    setBusy(false);
  }
  async function iniciarCotizacion(){
-   if(busy||!selected||!autoService||!autoIntro.trim())return;
+   if(busy||!current?.id||!autoService||!autoIntro.trim())return;
    setBusy(true);setError('');
    try{
-     const r=await supabase.rpc('whatsapp_iniciar_cotizacion',{p_conv:selected,p_servicio:autoService,p_comuna:autoComuna.trim()||null,p_intro:autoIntro.trim()});
+     const r=await supabase.rpc('whatsapp_iniciar_cotizacion',{p_conv:current.id,p_servicio:autoService,p_comuna:autoComuna.trim()||null,p_intro:autoIntro.trim()});
      if(r.error){setError(r.error.message);return;}
      setAutoOpen(false);scrollBottom.current=true;await Promise.all([load(),history()]);window.dispatchEvent(new CustomEvent('coproactiva:whatsapp-cambio'));
      const envio=await supabase.functions.invoke('whatsapp-worker');if(envio.error)setError('Automatización iniciada. El mensaje quedó en cola; revisa su estado.');
@@ -131,19 +154,21 @@ function WhatsAppInterno({perfil}) {
  async function saveConfig(){setBusy(true);const r=await supabase.rpc('whatsapp_configurar',{p_habilitado:enabled,p_responsable:owner||null});if(r.error)setError(r.error.message);else {setConfig({habilitado:enabled,responsable_recepcion:owner});await readiness();}setBusy(false);}
  async function loadUnits(){const r=await supabase.from('comunidades').select('id,nombre').in('estado',['activo','marcha_blanca']).order('nombre');if(r.error)setError(r.error.message);else setCommunities(r.data??[]);}
  async function selectCommunity(id){setCommunity(id);setUnit('');const r=await supabase.from('unidades').select('id,numero').eq('comunidad_id',id).order('numero');if(r.error)setError(r.error.message);else setUnits(r.data??[]);}
- async function validate(){setBusy(true);const r=await supabase.rpc('whatsapp_validar',{p_conv:selected,p_unidad:unit,p_nota:validationNote});if(r.error)setError(r.error.message);else await Promise.all([load(),history()]);setBusy(false);}
+ async function validate(){setBusy(true);const r=await supabase.rpc('whatsapp_validar',{p_conv:current.id,p_unidad:unit,p_nota:validationNote});if(r.error)setError(r.error.message);else await Promise.all([load(),history()]);setBusy(false);}
  async function createCase(){
    if(!window.confirm('¿Confirmas registrar esta solicitud en Bitácora?'))return;
    setBusy(true);setError('');
-   const p=await supabase.rpc('whatsapp_preparar_solicitud',{p_conv:selected,p_descripcion:draft});
+   const p=await supabase.rpc('whatsapp_preparar_solicitud',{p_conv:current.id,p_descripcion:draft});
    if(p.error){setError(p.error.message);setBusy(false);return;}
    await action('crear_bitacora');setBusy(false);
  }
  if((configView||flowsView)&&perfil.rol!=='superadmin')return <Navigate to="/whatsapp" replace/>;
- const lastIncoming=messages.filter(x=>x.direccion==='entrante').at(-1)?.creado_en;
+ const lastIncoming=current?.ultimo_entrante||messages.filter(x=>x.direccion==='entrante'&&x.conversation_id===current?.id).at(-1)?.creado_en;
  const openWindow=lastIncoming&&Date.now()-new Date(lastIncoming).getTime()<86400000;
  const isOwner=current?.estado==='atencion_humana'&&current?.asignado_a===perfil.id;
- const visible=items.filter(x=>(filter==='todas'||(filter==='bot'?['bot','esperando_usuario'].includes(x.estado):x.estado===filter))&&`${x.contacto?.nombre_whatsapp??''} ${x.contacto?.telefono??''} ${x.comunidad?.nombre??''}`.toLowerCase().includes(query.toLowerCase()));
+ const visible=items;
+ const unreadFor=x=>(x.atenciones??[{id:x.id}]).reduce((n,a)=>n+Number(lecturas[a.id]||0),0);
+ const activeIds=new Map((current?.atenciones??[]).map(a=>[a.id,a]));
  const canAutomate=isOwner&&openWindow&&config?.habilitado&&!current?.bitacora_id&&!current?.prospecto_id&&!current?.postulante_id&&!current?.proveedor_id;
  return <div ref={viewportRef} className={'pantalla wa-page modulo-unificado'+(chatMobile?' wa-chat-mobile':'')}>
    {!chatMobile&&<header className="encabezado modulo-cabecera wa-header"><div className="wa-header-intro"><span className="modulo-etiqueta-area">Operaciones de comunidades</span><h1 className="h3">WhatsApp</h1><p className="chico apagado">Recepción de solicitudes y atención de administración.</p></div><span className={'wa-status '+(config?.habilitado?'habilitado':'pendiente')}><span className="wa-status-dot" aria-hidden="true"/>{config?.habilitado?'Canal habilitado':'Pendiente de conexión'}</span></header>}
@@ -157,8 +182,8 @@ function WhatsAppInterno({perfil}) {
    <div className={'wa-layout'+(current?' wa-layout-conversacion':'')}>
     {!chatMobile&&<aside className="wa-list" aria-label="Conversaciones">
      {loading?<p>Cargando…</p>:visible.length===0?<p className="apagado">{config?.habilitado?'No hay conversaciones en este filtro.':'La bandeja recibirá mensajes al conectar el número a Meta.'}</p>:visible.map(x=>{
-       const nombre=nombreChat(x),iniciales=inicialesChat(nombre),m=x.ultimo_mensaje;
-       return <button type="button" key={x.id} className={'wa-contact '+(selected===x.id?'selected':'')+(lecturas[x.id]?' wa-no-leido':'')} aria-pressed={selected===x.id} onClick={()=>abrirChat(x.id)}>
+       const nombre=nombreChat(x),iniciales=inicialesChat(nombre),m=x.ultimo_mensaje,noLeidos=unreadFor(x),activo=current?.contacto_id===x.contacto_id;
+       return <button type="button" key={x.contacto_id} className={'wa-contact '+(activo?'selected':'')+(noLeidos?' wa-no-leido':'')} aria-pressed={activo} onClick={()=>abrirChat(x.id)}>
          <span className="wa-avatar" aria-hidden="true">{iniciales||<Icono nombre="telefono" size={20}/>}</span>
          <span className="wa-contact-main">
           <strong className="wa-contact-name">{nombre}</strong>
@@ -166,16 +191,16 @@ function WhatsAppInterno({perfil}) {
          </span>
          <span className="wa-contact-side">
           <time dateTime={m?.creado_en||x.ultima_interaccion}>{horaChat(m?.creado_en||x.ultima_interaccion)}</time>
-          <span className={'wa-contact-estado estado-'+x.estado}>{STATES[x.estado]}</span>{lecturas[x.id]>0&&<span className="wa-globo-chat" aria-label={lecturas[x.id]+' mensajes sin leer'}>{lecturas[x.id]>99?'99+':lecturas[x.id]}</span>}
+          <span className={'wa-contact-estado estado-'+x.estado}>{STATES[x.estado]}</span>{noLeidos>0&&<span className="wa-globo-chat" aria-label={noLeidos+' mensajes sin leer'}>{noLeidos>99?'99+':noLeidos}</span>}
          </span>
        </button>;
      })}
      <div className="wa-pagination" aria-label="Paginación de conversaciones">
-      {Number(items[0]?.total??0)>50||page>0?<><button className="boton boton-texto" disabled={page===0} onClick={()=>setPage(page-1)}>Anterior</button><span>Página {page+1} · {items[0]?.total??0} chats</span><button className="boton boton-texto" disabled={(page+1)*50>=Number(items[0]?.total??0)} onClick={()=>setPage(page+1)}>Siguiente</button></>:<span>{items[0]?.total??0} conversaciones</span>}
+      {Number(items[0]?.total??0)>50||page>0?<><button className="boton boton-texto" disabled={page===0} onClick={()=>setPage(page-1)}>Anterior</button><span>Página {page+1} · {items[0]?.total??0} chats</span><button className="boton boton-texto" disabled={(page+1)*50>=Number(items[0]?.total??0)} onClick={()=>setPage(page+1)}>Siguiente</button></>:<span>{items[0]?.total??0} chats</span>}
      </div>
     </aside>}
    <section className="wa-detail" aria-label="Detalle de conversación">{!current?<div><button type="button" className="boton boton-texto wa-volver-bandeja" onClick={volverBandeja}>‹ Volver</button><p className="apagado">{selected?'Cargando conversación…':'Selecciona una conversación para atenderla.'}</p></div>:<><header className="wa-chat-header"><div className="wa-chat-title"><button type="button" className="wa-back" aria-label="Volver a conversaciones" onClick={volverBandeja}>‹</button><span className="wa-avatar" aria-hidden="true">{inicialesChat(nombreChat(current))}</span><div><h2>{nombreChat(current)}</h2><p>{STATES[current.estado]} · {MOTIVES[current.motivo]??'Sin motivo'}</p></div></div><details className="wa-chat-info"><summary>Datos y acciones de la conversación</summary><p>{current.contacto?.telefono}</p><p>{current.comunidad?.nombre??current.datos?.comunidad??''}{(current.unidad?.numero??current.datos?.unidad)?` · Casa ${current.unidad?.numero??current.datos?.unidad}`:''} · {current.validacion==='pendiente'?'Identidad pendiente de revisión':current.validacion==='humana'?'Identidad validada por administración':'Teléfono asociado'}</p><div className="wa-controls">{current.estado!=='cerrada'&&<><button className="boton" disabled={busy||Boolean(current.asignado_a&&current.asignado_a!==perfil.id)} onClick={()=>action('tomar')}>{isOwner?'Conversación tomada':'Tomar conversación'}</button><select aria-label="Reasignar conversación" value={current.asignado_a??''} disabled={busy} onChange={e=>e.target.value&&action('reasignar',e.target.value)}><option value="">Reasignar a…</option>{admins.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select><button className="boton boton-texto" disabled={busy} onClick={()=>window.confirm('¿Cerrar esta atención? La Bitácora seguirá abierta.')&&action('cerrar')}>Cerrar atención</button>{['derivada','atencion_humana'].includes(current.estado)&&<button className="boton boton-texto" disabled={busy} onClick={()=>window.confirm('¿Devolver al bot? Se conservará esta atención y sus registros. El próximo mensaje del contacto iniciará una nueva consulta.')&&action('cerrar')}>Devolver al bot</button>}</>}{current.bitacora_id&&<Link to={`/bitacora/${current.bitacora_id}`}>Ver Bitácora</Link>}{current.prospecto_id&&<Link to="/pipeline">Ver Prospectos</Link>}{current.postulante_id&&<Link to="/proveedores/postulantes">Ver Postulantes</Link>}{current.proveedor_id&&<Link to={`/proveedores/${current.proveedor_id}`}>Ver proveedor</Link>}</div></details></header>
-   <div ref={historyRef} onScroll={e=>{const el=e.currentTarget;scrollBottom.current=el.scrollHeight-el.clientHeight-el.scrollTop<120;}} className="wa-history" aria-label="Historial de mensajes">{messages.map(m=><article key={m.id} className={'wa-message '+m.direccion}>{m.contenido&&<p>{m.contenido}</p>}{['imagen','documento','audio','video','sticker'].includes(m.tipo)?<WhatsAppMedia mensaje={m} bitacoraId={current.bitacora_id} validacion={current.validacion}/>:m.tipo==='otro'&&<small>Tipo de mensaje no compatible.</small>}<small>{date(m.creado_en)} · {m.direccion==='saliente'?`${m.es_bot?'Bot':'Administración'} · ${m.estado}`:'Recibido'}{m.error_codigo?` · ${m.error_codigo}`:''}</small></article>)}</div>
+   <div ref={historyRef} onScroll={e=>{const el=e.currentTarget;scrollBottom.current=el.scrollHeight-el.clientHeight-el.scrollTop<120;}} className="wa-history" aria-label="Historial de mensajes">{olderAvailable&&<button type="button" className="boton boton-texto" disabled={olderBusy} onClick={loadOlder}>{olderBusy?'Cargando…':'Cargar mensajes anteriores'}</button>}{messages.map(m=><article key={m.id} className={'wa-message '+m.direccion}>{m.contenido&&<p>{m.contenido}</p>}{['imagen','documento','audio','video','sticker'].includes(m.tipo)?<WhatsAppMedia mensaje={m} bitacoraId={activeIds.get(m.conversation_id)?.bitacora_id} validacion={activeIds.get(m.conversation_id)?.validacion}/>:m.tipo==='otro'&&<small>Tipo de mensaje no compatible.</small>}<small>{date(m.creado_en)} · {m.direccion==='saliente'?`${m.es_bot?'Bot':'Administración'} · ${m.estado}`:'Recibido'}{m.error_codigo?` · ${m.error_codigo}`:''}</small></article>)}</div>
    <div className="wa-bottom"><p className="sr-only">Este canal recibe solicitudes. No compartir información privada, financiera ni gastos.</p>
    {isOwner&&!openWindow&&<p className="aviso">Pasaron 24 horas desde el último mensaje. Espera a que la persona vuelva a escribir para responder por aquí.</p>}
    {current.datos?.automatizacion_manual&&['bot','esperando_usuario'].includes(current.estado)&&<div className="wa-automation-active"><span>Automatización comercial activa</span><button type="button" className="boton boton-texto" disabled={busy||Boolean(current.asignado_a&&current.asignado_a!==perfil.id)} onClick={()=>action('tomar')}>Retomar atención</button></div>}
@@ -195,6 +220,6 @@ function WhatsAppInterno({perfil}) {
    </form>}
    <form onSubmit={e=>{e.preventDefault();if(isOwner&&openWindow&&answer.trim())action('responder',answer);}} className="wa-compose"><label className="sr-only" htmlFor="wa-answer">Respuesta de administración</label><textarea id="wa-answer" value={answer} maxLength={3500} disabled={!isOwner||!openWindow} onChange={e=>setAnswer(e.target.value)} placeholder={isOwner?'Mensaje':'Toma la conversación para responder'}/><button type="button" className="wa-icon-button wa-clip" aria-label="Seleccionar mensaje automatizado" title="Mensajes automatizados" aria-expanded={canAutomate&&autoOpen} aria-controls={canAutomate&&autoOpen?'wa-automation-picker':undefined} disabled={busy||!canAutomate} onClick={()=>{setAutoService('');setAutoOpen(!autoOpen);}}><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21.4 11.6l-8.9 8.9a5.5 5.5 0 0 1-7.8-7.8L15 2.4a3.5 3.5 0 0 1 4.9 4.9L9.7 17.5a1.5 1.5 0 0 1-2.1-2.1l9.2-9.2"/></svg></button><button className="boton wa-send" aria-label="Enviar mensaje" title="Enviar" disabled={busy||!isOwner||!openWindow||!answer.trim()||!config?.habilitado}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg></button></form></div><details className="wa-more"><summary>Validación, registros y trazabilidad</summary>
    {isOwner&&current.motivo==='residente'&&<details className="wa-box"><summary>Validación y registro de solicitud</summary>{current.validacion==='pendiente'&&<><p>Confirma la identidad por un canal confiable conocido. Declarar una casa o un RUT no basta.</p><button className="boton boton-texto" onClick={loadUnits}>Elegir comunidad y casa</button><select aria-label="Comunidad validada" value={community} onChange={e=>selectCommunity(e.target.value)}><option value="">Seleccionar comunidad</option>{communities.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select><select aria-label="Comunidad y casa validada" value={unit} onChange={e=>setUnit(e.target.value)}><option value="">Seleccionar casa</option>{units.map(x=><option key={x.id} value={x.id}>Casa {x.numero}</option>)}</select><label>Cómo se verificó la identidad<textarea value={validationNote} maxLength={1000} onChange={e=>setValidationNote(e.target.value)}/></label><button className="boton" disabled={busy||!unit||validationNote.trim().length<10} onClick={validate}>Registrar validación</button></>}{!current.bitacora_id&&<><label>Descripción de la solicitud<textarea value={draft} maxLength={3500} onChange={e=>setDraft(e.target.value)}/></label><button className="boton" disabled={busy||current.validacion==='pendiente'||!draft.trim()} onClick={createCase}>Confirmar y crear Bitácora</button></>}</details>}
-   <details className="wa-box"><summary>Trazabilidad</summary>{events.map(e=><p className="chico" key={e.id}>{date(e.creado_en)} · {e.evento.replaceAll('_',' ')} · {e.actor?.nombre??'Sistema'}</p>)}</details></details></>}</section></div></>}
+   <details className="wa-box"><summary>Atenciones anteriores</summary>{(current.atenciones??[]).filter(a=>a.id!==current.id).slice().reverse().map(a=><div key={a.id} className="wa-controls"><span>{date(a.iniciada_en)} · {STATES[a.estado]} · {MOTIVES[a.motivo]??'Sin motivo'}</span>{a.bitacora_id&&<Link to={`/bitacora/${a.bitacora_id}`}>Bitácora</Link>}{a.prospecto_id&&<Link to="/pipeline">Prospecto</Link>}{a.proveedor_id&&<Link to={`/proveedores/${a.proveedor_id}`}>Proveedor</Link>}{a.postulante_id&&<Link to="/proveedores/postulantes">Postulante</Link>}</div>)}</details><details className="wa-box"><summary>Trazabilidad</summary>{events.map(e=><p className="chico" key={e.id}>{date(e.creado_en)} · {e.evento.replaceAll('_',' ')} · {e.actor?.nombre??'Sistema'}</p>)}</details></details></>}</section></div></>}
  </div></div>;
 }
