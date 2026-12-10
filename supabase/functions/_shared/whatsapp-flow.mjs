@@ -1,6 +1,6 @@
 import { CATEGORIES, validCategory, localCategory, parseIdentity, riskSignal, receptionIntent, websiteIntent } from './whatsapp-ai.mjs';
 // Deterministic, versioned flows. Only text and attachment metadata enter here.
-export const FLOW_VERSION = '2.1';
+export const FLOW_VERSION = '2.2';
 export const FILE_REPLY = 'Por favor, envía los archivos a contacto@coproactiva.cl para que podamos revisarlos.';
 export const APPLICANT_REPLY = 'Gracias. Registramos tu postulación. Para completarla, envía tu currículum a contacto@coproactiva.cl.';
 export const PROVIDER_REPLY = 'Gracias. Quedaste registrado en nuestra base de proveedores. Para completar tu ficha, envía tu presentación de servicios a contacto@coproactiva.cl.';
@@ -232,11 +232,31 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   };
   const postAreaPrompt=()=>text('¿En qué área te gustaría trabajar? Por ejemplo, conserjería, aseo, mantención o administración.');
   const finishPost=()=>{result.state='cerrada';result.action='postulante';return go('fin',text(APPLICANT_REPLY));};
+  const supplierFacts=(value)=>{
+    const raw=String(value??'').trim().slice(0,3500);
+    const explicit=raw.match(/(?:^|[,;\n])\s*(?:empresa|raz[oó]n social)\s*:\s*([^,;\n]+)/i);
+    const intro=raw.match(/\b(?:mi nombre es|soy|me llamo)\s+[\p{L}.' -]{2,70}?,?\s+de\s+([^,.;(!\n]{2,100})(?=[,.;(!\n]|$)/iu);
+    const company=(explicit?.[1]||intro?.[1]||'').trim();
+    if(!d.empresa&&company&&!/\b(?:la comunidad|el condominio|la empresa|una empresa|mi empresa|mi casa|mi departamento)\b/i.test(company))d.empresa=company.slice(0,200);
+    const industry=raw.match(/\bempresa\s+(?:dedicada\s+a|de)\s+([^.!?\n]{4,250})/i);
+    const offered=raw.match(/\b(?:ofrezco|ofrecemos|ofertamos|brindamos|prestamos|realizamos|ejecutamos|nos dedicamos a)\s+(?:mis |nuestros |los )?(?:servicios de\s+|servicios\s+|servicio de\s+)?([^.!?\n]{4,250})/i);
+    const trades=raw.match(/\b(?:pintura|reparaci[oó]n(?:es)?|mantenimiento|mantenci[oó]n|obras? civiles?|infraestructura|construcci[oó]n|remodelaci[oó]n(?:es)?|electricidad|gasfiter[ií]a|climatizaci[oó]n|jardiner[ií]a|limpieza|aseo|ascensores|seguridad)\b/giu);
+    const service=(industry?.[1]||offered?.[1]||[...new Set(trades||[])].join(', ')).trim();
+    if(!d.servicio&&service&&!/^(?:servicios|servicio|mis servicios|nuestros servicios|a ustedes|para ustedes|para coproactiva)$/i.test(service))d.servicio=service.slice(0,1000);
+  };
+  const supplierEmail='Gracias por contactarnos. Para incorporar tu empresa a nuestro registro de proveedores, envía tu presentación de servicios a contacto@coproactiva.cl.';
+  const supplierNext=()=>{
+    result.motive='proveedor';d.relacion='proveedor';
+    if(d.empresa&&d.servicio){result.state='cerrada';result.action='proveedor';return go('fin',text(PROVIDER_REPLY));}
+    if(!d.empresa)return go('prov_empresa',text(supplierEmail+'\n\n¿Cómo se llama tu empresa?'));
+    return go('prov_servicio',text(supplierEmail+'\n\n¿Qué servicios ofrecen?'));
+  };
   const publicIntent=(intent,v)=>{
     result.motive=intent;
     if(intent==='cotizacion'){if(natural)return startQuote(v);d.comentario=v;return go('cot_servicio',menu('Con gusto te ayudamos a cotizar. ¿Qué servicio necesitas?',SERVICES));}
     if(intent==='postulacion'){if(natural){d={nombre:profileName||undefined,area:areaIntent(v)||undefined};result.data=d;}if(profileName){d.nombre=profileName;return go('post_comuna',text('Gracias por tu interés en trabajar con nosotros. ¿En qué comuna vives?'));}return go('post_nombre',text('Gracias por tu interés. ¿Cuál es tu nombre?'));}
     if(intent==='proveedor'){
+      if(natural){supplierFacts(d.recepcion_contexto);supplierFacts(v);return supplierNext();}
       const raw=String(v??'').trim();
       const offered=norm(raw).match(/\b(?:ofrezco|ofrecemos|ofertamos|presentar nuestros servicios de|presentar mis servicios de)\s+(?:mis |nuestros |los )?(?:servicios de\s+|servicios\s+|servicio de\s+)?(.+)/);
       if(offered&&offered[1].replace(/[.!?,;:]/g,'').trim().length>=4&&!/^(?:servicios|servicio|mis servicios|nuestros servicios|a ustedes|para ustedes|para coproactiva)$/.test(offered[1].replace(/[.!?,;:]/g,'').trim()))d.servicio=raw.slice(0,1000);
@@ -624,8 +644,19 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     const pick=choice(v,AREAS);if(!pick)return reply(menu('¿En qué área te interesa trabajar?',AREAS));
     d.area=AREAS.find(x=>x[0]===pick)[1];result.state='cerrada';result.action='postulante';return go('fin',text(APPLICANT_REPLY));
   }
-  if(step==='prov_empresa'){d.empresa=v.slice(0,200);if(d.servicio){result.state='cerrada';result.action='proveedor';return go('fin',text(PROVIDER_REPLY));}return go('prov_servicio',text('¿Qué servicio ofreces? Cuéntanos brevemente.'));}
-  if(step==='prov_servicio'){d.servicio=v.slice(0,1000);result.state='cerrada';result.action='proveedor';return go('fin',text(PROVIDER_REPLY));}
+  if(step==='prov_empresa'){
+    if(natural){
+      supplierFacts(v);
+      if(!d.empresa&&v.length>=2&&v.length<=200&&!/@|\b(?:gracias|correo|enviar|envi[oó]|perfecto|de acuerdo|ok|si|no)\b/i.test(v))d.empresa=v;
+      if(!d.empresa&&/\b(?:gracias|enviar|envio|enviar[eé]|perfecto|de acuerdo|ok)\b/i.test(v)){d.descripcion=v;return handoff();}
+      return supplierNext();
+    }
+    d.empresa=v.slice(0,200);if(d.servicio){result.state='cerrada';result.action='proveedor';return go('fin',text(PROVIDER_REPLY));}return go('prov_servicio',text('¿Qué servicio ofreces? Cuéntanos brevemente.'));
+  }
+  if(step==='prov_servicio'){
+    if(natural){supplierFacts(v);if(!d.servicio&&v.length>=3&&!/^(?:ok|si|no|gracias|perfecto|de acuerdo)$/i.test(norm(v)))d.servicio=v.slice(0,1000);if(!d.servicio){d.descripcion=v;return handoff();}return supplierNext();}
+    d.servicio=v.slice(0,1000);result.state='cerrada';result.action='proveedor';return go('fin',text(PROVIDER_REPLY));
+  }
   if(step==='otro_nombre'){d.nombre=v;return go('otro_descripcion',text('Cuéntanos brevemente el motivo de tu contacto.'));}
   if(step==='otro_descripcion'){d.descripcion=v;return handoff();}
   return handoff();
