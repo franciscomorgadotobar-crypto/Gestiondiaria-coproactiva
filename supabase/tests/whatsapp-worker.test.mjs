@@ -17,6 +17,7 @@ function database({incoming=[],outgoing=[],busy=false,commitFailure=false}={}) {
   from(table) {
    const q={select(){return q;},eq(){return q;},is(){return q;},order(){return q;},
     async limit(){return {data:table==='whatsapp_messages'?(state.incoming.length?state.incoming:[...(state.outgoing.length?[{id:state.outgoing[0].id}]:[])]):[]};},
+    async maybeSingle(){return {data:null,error:null};},
     async single(){return {data:table==='whatsapp_conversations'?{id:'conv',revision:0,estado:'bot',paso_actual:'inicio',datos:{},contacto_id:'contact'}:{wa_id:'56900000000'}};}
    };return q;
   }

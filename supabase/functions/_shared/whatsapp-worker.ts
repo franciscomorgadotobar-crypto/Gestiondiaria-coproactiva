@@ -51,12 +51,18 @@ export async function drain(db:any) {
       const {data:messages,error}=await db.from('whatsapp_messages').select('*').eq('direccion','entrante').is('procesado_en',null).order('orden').limit(1);
       if(error)throw error;const m=messages?.[0];if(!m)break;
       const {data:c,error:ce}=await db.from('whatsapp_conversations').select('*').eq('id',m.conversation_id).single();if(ce)throw ce;
-      const {data:contact,error:te}=await db.from('whatsapp_contacts').select('wa_id').eq('id',c.contacto_id).single();if(te)throw te;
-      let contexts=[];
-      if(c.paso_actual==='motivo'&&['residente','residente/copropietario','1'].includes(String(m.contenido).trim().toLowerCase()))contexts=await rpc(db,'whatsapp_contextos',{p_telefono:contact.wa_id});
-      const freeText=m.tipo==='texto'&&['bot','esperando_usuario'].includes(c.estado)&&((c.paso_actual==='res_libre')||(fast&&c.paso_actual==='res_menu'));
+      const {data:contact,error:te}=await db.from('whatsapp_contacts').select('wa_id,nombre_whatsapp').eq('id',c.contacto_id).single();if(te)throw te;
+      let contexts=[],communities=[];
+      const {data:testProfile,error:testError}=await db.from('whatsapp_contactos_prueba').select('activo,nombre,comunidad,unidad').eq('contacto_id',c.contacto_id).maybeSingle();
+      if(testError)throw testError;
+      const residentPick=c.paso_actual==='motivo'&&['residente','soy residente','residente/copropietario','1'].includes(String(m.contenido).trim().toLowerCase());
+      if(residentPick){
+        if(!testProfile?.activo)contexts=await rpc(db,'whatsapp_contextos',{p_telefono:contact.wa_id});
+        if(fast&&contexts.length===0){const {data:list,error:communityError}=await db.from('comunidades').select('nombre').in('estado',['activo','marcha_blanca']).order('nombre').limit(10);if(!communityError)communities=(list??[]).map((x:any)=>x.nombre);}
+      }
+      const freeText=m.tipo==='texto'&&['bot','esperando_usuario'].includes(c.estado)&&((c.paso_actual==='res_libre')||(fast&&['res_menu','prueba_inicio'].includes(c.paso_actual)));
       const category=fast&&aiEnabled&&freeText?await classifyResident(db,String(m.contenido??''),aiKey):undefined;
-      const plan=flow(c,m,contexts,{fast,category});
+      const plan=flow(c,m,contexts,{fast,category,communities,profileName:contact.nombre_whatsapp,testProfile});
       try {
         const committed=await rpc(db,'whatsapp_process_commit',{p_token:token,p_message:m.id,p_revision:c.revision,p_plan:plan});
         if(!committed)break;

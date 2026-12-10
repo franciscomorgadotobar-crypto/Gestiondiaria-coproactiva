@@ -1,6 +1,6 @@
 import { CATEGORIES, validCategory, localCategory, parseIdentity, riskSignal } from './whatsapp-ai.mjs';
 // Deterministic, versioned flows. Only text and attachment metadata enter here.
-export const FLOW_VERSION = '1.2';
+export const FLOW_VERSION = '1.3';
 export const FILE_REPLY = 'Por favor, envía los archivos a contacto@coproactiva.cl para que podamos revisarlos.';
 export const APPLICANT_REPLY = 'Gracias. Registramos tu postulación. Para completarla, envía tu currículum a contacto@coproactiva.cl.';
 export const PROVIDER_REPLY = 'Gracias. Quedaste registrado en nuestra base de proveedores. Para completar tu ficha, envía tu presentación de servicios a contacto@coproactiva.cl.';
@@ -16,6 +16,9 @@ const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '
 const text = body => ({ text: body });
 const menu = (body, choices) => ({ text: body, choices: choices.map(([id, title]) => ({ id, title })) });
 const INITIAL = menu('Hola 👋 Bienvenido a Coproactiva.\nSelecciona el motivo de tu contacto:', [['residente','Residente/copropietario'],['cotizacion','Cotizar administración'],['postulacion','Trabajar en Coproactiva'],['proveedor','Proveedor'],['otro','Otro motivo']]);
+const QUICK_ROOT=menu('¡Hola! 👋 Bienvenido a Coproactiva. ¿Cómo podemos ayudarte?', [['residente','Soy residente'],['cotizacion','Cotizar admin.'],['mas_consultas','Otras consultas']]);
+const QUICK_OTHER=menu('Selecciona una opción:', [['postulacion','Quiero trabajar'],['proveedor','Soy proveedor'],['otro','Hablar con admin.']]);
+const TEST_ROOT=menu('MODO PRUEBA · Residente reconocido. Elige una opción o escribe directamente lo que necesitas. No se crearán registros reales.', [['problema','Informar problema'],['gestion','Solicitar gestión'],['prueba_sin_registro','Probar sin registro']]);
 const RESIDENT = menu('¿Qué necesitas?', [['problema','Informar un problema'],['gestion','Solicitar una gestión'],['reclamo','Presentar un reclamo'],['humano','Hablar con admin.'],['finalizar','Finalizar']]);
 const GROUPS = menu('¿Dónde está el problema?', [['accesos','Accesos y seguridad'],['comunes','Aseo y espacios comunes'],['servicios','Agua y electricidad'],['otro','Otro asunto']]);
 const GROUP = {
@@ -52,13 +55,31 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   const go = (next,r) => { result.step=next;d.last_prompt=r; return reply(r); };
   const handoff = () => { result.state='derivada'; result.step='humano'; return reply(text(HANDOFF_REPLY)); };
   const fast=options.fast===true;
+  const test=options.testProfile?.activo===true?options.testProfile:null;
+  const profileName=String(options.profileName??'').trim().slice(0,100);
+  const currentRoot=fast?(test?{...QUICK_ROOT,text:'MODO PRUEBA · Sin registro. '+QUICK_ROOT.text}:QUICK_ROOT):INITIAL;
   const freePrompt=menu('Cuéntanos en un mensaje qué necesitas, dónde ocurre y desde cuándo si lo sabes. Puedes adjuntar hasta 3 fotos o PDF.',[['humano','Hablar con admin.'],['finalizar','Finalizar']]);
   const identityPrompt=text('En un solo mensaje indica tu nombre, comunidad y número de casa o departamento, separados por comas. Ejemplo: Ana Pérez, Los Aromos, casa 405.');
-  const fastConfirm=()=>menu('Revisa tu solicitud:\n'+(d.context?d.context.comunidad_nombre+' · '+d.context.numero:d.comunidad+' · '+d.unidad).slice(0,130)+'\n'+String(d.categoria_nombre||'Solicitud')+'\n'+String(d.descripcion||'').slice(0,620)+(String(d.descripcion||'').length>620?'… (se conservará el texto completo)':'')+(Array.isArray(d.adjuntos)&&d.adjuntos.length?'\nAdjuntos: '+d.adjuntos.length:'')+'\nConfirma solo si NO hay peligro inmediato para personas.',[['confirmar_sin_riesgo','Confirmar sin riesgo'],['hay_riesgo','Hay riesgo / no sé'],['corregir','Corregir']]);
+  const fastConfirm=()=>menu((test?'MODO PRUEBA · ':'')+'Revisa tu solicitud:\n'+(d.context?d.context.comunidad_nombre+' · '+d.context.numero:d.comunidad+' · '+d.unidad).slice(0,130)+'\n'+String(d.categoria_nombre||'Solicitud')+'\n'+String(d.descripcion||'').slice(0,620)+(String(d.descripcion||'').length>620?'… (se conservará el texto completo)':'')+(Array.isArray(d.adjuntos)&&d.adjuntos.length?'\nAdjuntos: '+d.adjuntos.length:'')+'\nConfirma solo si NO hay peligro inmediato para personas.',[['confirmar_sin_riesgo','Confirmar sin riesgo'],['hay_riesgo','Hay riesgo / no sé'],['corregir','Corregir']]);
+  const unitPrompt=()=>text('¿Cuál es tu casa o departamento? '+(d.nombre?'Escribe solo el número (por ejemplo, 405). Si tu nombre no es '+d.nombre+', escribe nombre y número separados por coma.':'Escribe tu nombre y número separados por coma. Ejemplo: Ana Pérez, 405.'));
+  const communityChoices=()=>{
+    const names=Array.isArray(d.comunidades_opciones)?d.comunidades_opciones:[];
+    const labels=names.map(n=>n.replace(/^Condominio\s+/i,'').replace(/\s*\([^)]*\)\s*$/,'').trim().slice(0,20));
+    return [...names.map((n,i)=>['comunidad_'+i,labels[i]||('Comunidad '+(i+1))]),['otra_comunidad','Otra comunidad']];
+  };
+  const selectCommunity=()=>menu('¿En qué comunidad vives?',communityChoices());
+  const startTest=()=>{
+    d={modo_prueba:true,prueba_modo:'reconocido',nombre:test.nombre,comunidad:test.comunidad,unidad:test.unidad,validacion:'pendiente'};result.data=d;result.motive='residente';
+    return go('prueba_inicio',TEST_ROOT);
+  };
+  const resetRoot=()=>{
+    if(test)return startTest();
+    d={};result.data=d;result.motive=null;return go('motivo',currentRoot);
+  };
   const fastUrgent=()=>{d.riesgo='duda';d.urgente=true;result.replies.push(text('Si hay peligro inmediato para personas, contacta a los servicios de emergencia. Este WhatsApp no es un canal de emergencias.'));return handoff();};
   const freeDescription=v=>{
-    d.descripcion=v;d.tipo='problema';
-    d.categoria=validCategory(options.category)?options.category:localCategory(v);
+    d.descripcion=v;d.tipo=d.tipo||'problema';
+    d.categoria=d.tipo==='gestion'?'administracion':validCategory(options.category)?options.category:localCategory(v);
     d.categoria_nombre=CATEGORIES[d.categoria];
     d.lugar=/\b(mi casa|mi departamento|mi depto)\b/i.test(v)?'Mi unidad (ver descripción)':'Por precisar (ver descripción)';
     d.desde='Ver descripción';d.riesgo=null;d.urgente=false;
@@ -84,27 +105,48 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   }
   const v = String(incoming.contenido ?? '').trim().slice(0,3500);
   if (!v) return reply(text('Escribe tu respuesta o selecciona una opción.'));
-  if (step !== 'inicio' && norm(v) === 'menu') return {...result,step:'motivo',data:{},motive:null,replies:[INITIAL]};
+  if (norm(v)==='menu'||(test&&norm(v)==='prueba residente')) return resetRoot();
   if (step !== 'inicio' && step !== 'retomar' && ['hola','buenos dias','buenas tardes','buenas noches'].includes(norm(v))) {
     d.resume_step=step;return go('retomar',menu('Tienes una atención en curso.',[['continuar','Continuar'],['menu','Menú inicial']]));
   }
   if(step==='retomar') {
     if(['continuar','1'].includes(norm(v))) {result.step=d.resume_step;return reply(text('Responde la pregunta anterior para continuar, o escribe “Menú”.'));}
-    return {...result,step:'motivo',data:{},motive:null,replies:[INITIAL]};
+    return resetRoot();
   }
-  if (step === 'inicio') return go('motivo',INITIAL);
+  if (step === 'inicio') return resetRoot();
+  if(test&&step==='prueba_inicio'){
+    if(norm(v)==='prueba_sin_registro'||norm(v)==='probar sin registro'||norm(v)==='3'){
+      d={modo_prueba:true,prueba_modo:'sin_registro'};result.data=d;result.motive=null;return go('motivo',currentRoot);
+    }
+    if(['problema','informar problema','1','gestion','solicitar gestion','2'].includes(norm(v))){d.tipo=['gestion','solicitar gestion','2'].includes(norm(v))?'gestion':'problema';return go('res_libre',freePrompt);}
+    if(['administracion','humano','hablar con admin.'].includes(norm(v)))return handoff();
+    if(v.length>=5)return freeDescription(v);
+    return reply(TEST_ROOT);
+  }
+  if(step==='otras_consultas'){
+    const p=choice(v,QUICK_OTHER.choices.map(x=>[x.id,x.title]));if(!p)return reply(QUICK_OTHER);
+    result.motive=p;
+    if(p==='proveedor')return go('prov_empresa',text('¿Cuál es el nombre de tu empresa?'));
+    if(p==='postulacion')return go('post_nombre',text('¿Cuál es tu nombre?'));
+    if(profileName){d.nombre=profileName;return go('otro_descripcion',text('Cuéntanos brevemente el motivo de tu contacto.'));}
+    return go('otro_nombre',text('¿Cuál es tu nombre?'));
+  }
   if (step === 'motivo') {
-    motive = choice(v, INITIAL.choices.map(x=>[x.id,x.title])); result.motive=motive;
-    if (!motive) return reply(INITIAL);
+    motive = choice(v,currentRoot.choices.map(x=>[x.id,x.title]))||choice(v,INITIAL.choices.map(x=>[x.id,x.title])); result.motive=motive;
+    if (!motive) return reply(currentRoot);
+    if(motive==='mas_consultas'){result.motive=null;return go('otras_consultas',QUICK_OTHER);}
     if (motive === 'proveedor') return go('prov_empresa',text('¿Cuál es el nombre de tu empresa?'));
     if (motive === 'cotizacion') return go('cot_servicio',menu('¿Qué servicio necesitas?',SERVICES));
     if (motive === 'postulacion') return go('post_nombre',text('¿Cuál es tu nombre?'));
     if (motive === 'otro') return go('otro_nombre',text('¿Cuál es tu nombre?'));
     // Phone recognition happens only after the user chooses resident.
+    if(test&&d.prueba_modo==='sin_registro')contexts=[];
     d.contexts=contexts; d.offset=0;
     if (contexts.length === 1) { d.context=contexts[0]; return fast?go('res_libre',freePrompt):go('res_menu',RESIDENT); }
     if (contexts.length > 1) return go('res_contexto',contextMenu(d));
-    d.validacion='pendiente'; return fast?go('res_identificacion',identityPrompt):go('res_nombre',text('¿Cuál es tu nombre?'));
+    d.validacion='pendiente';
+    if(fast&&Array.isArray(options.communities)&&options.communities.length>0&&options.communities.length<=9){d.comunidades_opciones=options.communities.map(n=>String(n).slice(0,120));d.nombre=profileName||undefined;return go('res_comunidad_rapida',selectCommunity());}
+    return fast?go('res_identificacion',identityPrompt):go('res_nombre',text('¿Cuál es tu nombre?'));
   }
   if (step === 'res_contexto') {
     const options=contextMenu(d).choices.map(x=>[x.id,x.title]); const pick=choice(v,options);
@@ -112,6 +154,20 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if (pick==='inicio') {d.offset=0; return reply(contextMenu(d));}
     if (!pick) return reply(contextMenu(d));
     d.context=d.contexts[Number(pick.split('_')[1])]; return fast?go('res_libre',freePrompt):go('res_menu',RESIDENT);
+  }
+  if(step==='res_comunidad_rapida'){
+    const p=choice(v,communityChoices());
+    if(p==='otra_comunidad')return go('res_identificacion',identityPrompt);
+    if(!p)return reply(selectCommunity());
+    const n=Number(p.split('_')[1]);if(!Number.isInteger(n)||!d.comunidades_opciones?.[n])return reply(selectCommunity());
+    d.comunidad=d.comunidades_opciones[n];delete d.comunidades_opciones;return go('res_unidad_rapida',unitPrompt());
+  }
+  if(step==='res_unidad_rapida'){
+    const parts=v.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
+    let name=parts.length===2?parts[0]:d.nombre, unit=parts.length===2?parts[1]:parts.length===1?parts[0]:'';
+    unit=String(unit??'').replace(/^(?:(?:unidad|casa|departamento|depto\.?|dpto\.?)\s*[:#-]?\s*)/i,'').trim();
+    if(!name||name.length>100||!/^\p{L}.*$/u.test(name)||unit.length>30||!(/\d/.test(unit))||!/^[\p{L}\p{N}\s./-]+$/u.test(unit))return reply(unitPrompt());
+    d.nombre=name;d.unidad=unit;d.validacion='pendiente';return go('res_libre',freePrompt);
   }
   if(step==='res_identificacion'){
     const parsed=parseIdentity(v);
