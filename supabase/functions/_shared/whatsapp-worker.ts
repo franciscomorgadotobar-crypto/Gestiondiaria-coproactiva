@@ -60,10 +60,10 @@ export async function drain(db:any) {
       const active=['bot','esperando_usuario'].includes(c.estado);
       const checkPhone=residentPick||(fast&&active&&(['inicio','retomar','motivo'].includes(c.paso_actual)||input==='menu'));
       if(checkPhone&&!testProfile?.activo)contexts=await rpc(db,'whatsapp_contextos',{p_telefono:contact.wa_id});
-      if(residentPick||(fast&&active&&['inicio','motivo'].includes(c.paso_actual))){
-        if(fast&&contexts.length===0){const {data:list,error:communityError}=await db.from('comunidades').select('nombre').in('estado',['activo','marcha_blanca']).order('nombre').limit(10);if(!communityError)communities=(list??[]).map((x:any)=>x.nombre);}
+      if(residentPick||(fast&&active&&['inicio','motivo','prov_motivo','aviso_externo_detalle','res_libre'].includes(c.paso_actual))){
+        if(fast&&(contexts.length===0||/\b(?:proveedor|contratista|visitante|repartidor|tecnico)\b/.test(input))){const {data:list,error:communityError}=await db.from('comunidades').select('nombre').in('estado',['activo','marcha_blanca']).order('nombre').limit(10);if(!communityError)communities=(list??[]).map((x:any)=>x.nombre);}
       }
-      const freeText=m.tipo==='texto'&&['bot','esperando_usuario'].includes(c.estado)&&((c.paso_actual==='res_libre')||(fast&&['inicio','motivo','res_menu','prueba_inicio'].includes(c.paso_actual)));
+      const freeText=m.tipo==='texto'&&['bot','esperando_usuario'].includes(c.estado)&&((c.paso_actual==='res_libre')||(fast&&['inicio','motivo','res_menu','prueba_inicio','prov_motivo','aviso_externo_detalle'].includes(c.paso_actual)));
       const category=fast&&aiEnabled&&freeText?await classifyResident(db,String(m.contenido??''),aiKey):undefined;
       const plan=flow(c,m,contexts,{fast,natural:fast,category,communities,profileName:contact.nombre_whatsapp,testProfile});
       try {

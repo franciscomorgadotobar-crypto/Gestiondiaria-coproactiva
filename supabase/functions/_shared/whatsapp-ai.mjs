@@ -56,7 +56,14 @@ export function receptionIntent(value){
  if(/^(?:hola )?(?:(?:quiero|quisiera|necesito) )?(?:cotizar|cotizacion|presupuesto)$/.test(n))return 'cotizacion';
  if(/\b(?:cotizar|cotizacion|presupuesto|contratar|cambiar|buscamos|busco|oferta)\b.*\b(?:administracion|administrador|administrar|condominio|comunidad)\b|\b(?:administracion|administrador)\b.*\b(?:cotizacion|cotizar|presupuesto)\b/.test(n))return 'cotizacion';
  if(/\b(?:postular|postulacion|empleo|curriculum|vacante|vacantes|busco trabajo|quiero trabajar|trabajar con ustedes|trabajar en coproactiva)\b/.test(n))return 'postulacion';
- if(/\b(?:soy proveedor|somos proveedores|ofrezco servicios|ofrecemos servicios|presentacion de servicios|ofrezco mis servicios)\b/.test(n))return 'proveedor';
+ if(/\b(?:soy proveedor|somos proveedores|soy contratista|somos contratistas|soy tecnico|soy visitante|estoy de visita|soy repartidor)\b/.test(n)){
+   if(/\b(?:no funciona|no abre|no cierra|no puedo entrar|no puedo ingresar|no me dejan entrar|esta malo|esta mala|esta roto|esta rota|falla|fallando|averia|desperfecto|problema|incidencia|reclamo|reportar|informar|fuga|filtracion|sin luz)\b/.test(n))return 'solicitud';
+   if(/\b(?:factura|facturas|pago|pagos|orden de compra|ordenes de compra|coordinar|coordinacion|horario|acceso|visita tecnica|trabajo pendiente|servicio pendiente)\b/.test(n))return 'proveedor_consulta';
+   if(/\b(?:ofrezco|ofrecemos|presentacion de servicios|presentar nuestros servicios|presentar mis servicios|ofertar)\b/.test(n))return 'proveedor';
+   if(/\b(?:proveedor|proveedores|contratista|contratistas|tecnico)\b/.test(n))return 'proveedor_aclarar';
+   return 'detalle';
+ }
+ if(/\b(?:ofrezco servicios|ofrecemos servicios|presentacion de servicios|ofrezco mis servicios)\b/.test(n))return 'proveedor';
  if(/^(?:hola )?(?:soy|vivo|resido) (?:un |una )?(?:residente|copropietario|en la comunidad|en el condominio)\b/.test(n)&&n.split(' ').length<=8)return 'residente';
  if(/\b(?:estado|avance|seguimiento)\b.*\b(?:solicitud|solicitudes|caso|reclamo|ticket)\b|\b(?:mi|la) (?:solicitud|reclamo|caso) (?:anterior|pendiente)\b|\b(?:que paso|como va|en que quedo|cuando van a responder)\b.*\b(?:solicitud|reclamo|caso|reporte)\b/.test(n))return 'estado';
  if(/^(?:hola )?(?:quisiera |quiero |necesito |tengo )?(?:hacer |informar |reportar |presentar |solicitar )?(?:un |una )?(?:problema|gestion|reclamo|consulta|solicitud|pregunta|duda|ayuda)(?: por favor)?$/.test(n)||/^(?:hola )?(?:me pueden ayudar|puedes ayudarme|necesito ayuda|tengo un problema|tengo una consulta|tengo una duda)$/.test(n))return 'detalle';

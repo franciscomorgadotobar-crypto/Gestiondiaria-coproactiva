@@ -1,6 +1,6 @@
 import { CATEGORIES, validCategory, localCategory, parseIdentity, riskSignal, receptionIntent } from './whatsapp-ai.mjs';
 // Deterministic, versioned flows. Only text and attachment metadata enter here.
-export const FLOW_VERSION = '1.5';
+export const FLOW_VERSION = '1.7';
 export const FILE_REPLY = 'Por favor, envía los archivos a contacto@coproactiva.cl para que podamos revisarlos.';
 export const APPLICANT_REPLY = 'Gracias. Registramos tu postulación. Para completarla, envía tu currículum a contacto@coproactiva.cl.';
 export const PROVIDER_REPLY = 'Gracias. Quedaste registrado en nuestra base de proveedores. Para completar tu ficha, envía tu presentación de servicios a contacto@coproactiva.cl.';
@@ -69,7 +69,11 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     const labels=names.map(n=>n.replace(/^Condominio\s+/i,'').replace(/\s*\([^)]*\)\s*$/,'').trim().slice(0,20));
     return [...names.map((n,i)=>['comunidad_'+i,labels[i]||('Comunidad '+(i+1))]),['otra_comunidad','Otra comunidad']];
   };
-  const selectCommunity=()=>menu('¿En qué comunidad vives?',communityChoices());
+  const selectCommunity=()=>menu(natural&&d.pendiente_descripcion?'Gracias por avisarnos. ¿En qué comunidad ocurre?':'¿En qué comunidad vives?',communityChoices());
+  const roleChoices=[['rel_residente','Residente'],['rel_proveedor','Proveedor'],['rel_visitante','Visitante u otro']];
+  const rolePrompt=()=>menu('¿Nos contactas como residente, proveedor o visitante?',roleChoices);
+  const providerChoices=[['prov_oferta','Ofrecer servicios'],['prov_aviso','Informar problema'],['prov_consulta','Otra consulta']];
+  const providerPrompt=()=>menu('¿Qué necesitas gestionar con nosotros?',providerChoices);
   const startTest=()=>{
     d={modo_prueba:true,prueba_modo:'reconocido',nombre:test.nombre,comunidad:test.comunidad,unidad:test.unidad,validacion:'pendiente'};result.data=d;result.motive='residente';
     return go('prueba_inicio',TEST_ROOT);
@@ -105,14 +109,37 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   const askIdentity=()=>{
     result.motive='residente';d.validacion='pendiente';d.nombre=profileName||undefined;
     if(Array.isArray(options.communities)&&options.communities.length>0&&options.communities.length<=9){d.comunidades_opciones=options.communities.map(n=>String(n).slice(0,120));return go('res_comunidad_rapida',selectCommunity());}
+    if(natural&&d.pendiente_descripcion)return go('aviso_comunidad_texto',text('¿En qué comunidad ocurre? Escribe su nombre.'));
     return go('res_identificacion',identityPrompt);
   };
   const afterIdentity=()=>{const pending=d.pendiente_descripcion;delete d.pendiente_descripcion;return pending?freeDescription(pending):go('res_libre',freePrompt);};
+  const externalReport=()=>{
+    const pending=d.pendiente_descripcion;
+    delete d.pendiente_descripcion;
+    delete d.context;delete d.contexts;delete d.unidad;
+    d.validacion='pendiente';d.tipo='problema';
+    result.motive='otro';
+    if(!pending)return go('aviso_externo_detalle',text('Cuéntanos qué sucede. Puedes adjuntar fotografías.'));
+    d.descripcion=pending;d.categoria=localCategory(pending);d.categoria_nombre=CATEGORIES[d.categoria];
+    if(riskSignal(pending))return fastUrgent();
+    result.state='derivada';result.step='humano';
+    return reply(text('Gracias por avisarnos. Enviaremos tu reporte a administración para que lo revise.'));
+  };
+  const afterCommunity=()=>{
+    if(!natural||!d.pendiente_descripcion||d.relacion==='residente')return go('res_unidad_rapida',unitPrompt());
+    if(['proveedor','visitante'].includes(d.relacion))return externalReport();
+    return go('aviso_relacion',rolePrompt());
+  };
   const publicIntent=(intent,v)=>{
     result.motive=intent;
     if(intent==='cotizacion'){d.comentario=v;return go('cot_servicio',menu('Con gusto te ayudamos a cotizar. ¿Qué servicio necesitas?',SERVICES));}
     if(intent==='postulacion'){if(profileName){d.nombre=profileName;return go('post_comuna',text('Gracias por tu interés en trabajar con nosotros. ¿En qué comuna vives?'));}return go('post_nombre',text('Gracias por tu interés. ¿Cuál es tu nombre?'));}
-    if(intent==='proveedor'){return go('prov_empresa',text('Gracias por contactarnos. ¿Cómo se llama tu empresa?'));}
+    if(intent==='proveedor'){
+      const raw=String(v??'').trim();
+      const offered=norm(raw).match(/\b(?:ofrezco|ofrecemos|ofertamos|presentar nuestros servicios de|presentar mis servicios de)\s+(?:mis |nuestros |los )?(?:servicios de\s+|servicios\s+|servicio de\s+)?(.+)/);
+      if(offered&&offered[1].replace(/[.!?,;:]/g,'').trim().length>=4&&!/^(?:servicios|servicio|mis servicios|nuestros servicios|a ustedes|para ustedes|para coproactiva)$/.test(offered[1].replace(/[.!?,;:]/g,'').trim()))d.servicio=raw.slice(0,1000);
+      return go('prov_empresa',text('Gracias por contactarnos. ¿Cómo se llama tu empresa?'));
+    }
     return handoff();
   };
   const naturalReception=(v,known=false)=>{
@@ -122,14 +149,24 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(intent==='cortesia')return reply(text('¡De nada! Si necesitas algo más, estamos para ayudarte.'));
     if(intent==='finalizar')return finish();
     if(intent==='humano'){d.descripcion=v;return handoff();}
+    if(intent==='proveedor_aclarar'){
+      d.relacion='proveedor';result.motive='proveedor';return go('prov_motivo',providerPrompt());
+    }
+    if(intent==='proveedor_consulta'){
+      d.descripcion=v;d.relacion='proveedor';result.motive='otro';return handoff();
+    }
     if(['cotizacion','postulacion','proveedor'].includes(intent))return publicIntent(intent,v);
     if(intent==='estado'||intent==='consulta'){
       d.descripcion=v;
       return go('res_consulta_humana',menu(intent==='estado'?'Con gusto te ayudamos a revisar tu solicitud. Por ahora no puedo consultar su estado directamente. ¿Quieres que administración lo revise?':'Puedo recibir tu consulta, pero no dispongo de información verificada para responderla ahora. ¿Quieres que administración te ayude?',[['consulta_humano','Sí, por favor'],['consulta_volver','Otra consulta'],['finalizar','Finalizar']]));
     }
-    if(intent==='residente'&&!known)return askIdentity();
+    if(intent==='residente'&&!known){d.relacion='residente';return askIdentity();}
     if(intent==='detalle'||intent==='residente')return reply(text('Claro, cuéntanos un poco más sobre lo que necesitas.'));
-    if(known||d.context||(d.comunidad&&d.unidad))return freeDescription(v);
+    if(/\b(?:soy proveedor|somos proveedores|soy contratista|somos contratistas|soy tecnico)\b/.test(norm(v)))d.relacion='proveedor';
+    else if(/\b(?:soy visitante|estoy de visita|soy repartidor)\b/.test(norm(v)))d.relacion='visitante';
+    else if(/\b(?:soy residente|soy copropietario|vivo en|resido en)\b/.test(norm(v)))d.relacion='residente';
+    if(!['proveedor','visitante'].includes(d.relacion)&&(known||d.context||(d.comunidad&&d.unidad)))return freeDescription(v);
+    if(['proveedor','visitante'].includes(d.relacion)){delete d.context;delete d.contexts;delete d.unidad;delete d.comunidad;}
     d.pendiente_descripcion=v;return askIdentity();
   };
   if (['derivada','atencion_humana','cerrada'].includes(conversation.estado)) return {...result,state:conversation.estado};
@@ -187,7 +224,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   if(step==='otras_consultas'){
     const p=choice(v,QUICK_OTHER.choices.map(x=>[x.id,x.title]));if(!p)return reply(QUICK_OTHER);
     result.motive=p;
-    if(p==='proveedor')return go('prov_empresa',text('¿Cuál es el nombre de tu empresa?'));
+    if(p==='proveedor'){if(natural){d.relacion='proveedor';return go('prov_motivo',providerPrompt());}return go('prov_empresa',text('¿Cuál es el nombre de tu empresa?'));}
     if(p==='postulacion')return go('post_nombre',text('¿Cuál es tu nombre?'));
     if(profileName){d.nombre=profileName;return go('otro_descripcion',text('Cuéntanos brevemente el motivo de tu contacto.'));}
     return go('otro_nombre',text('¿Cuál es tu nombre?'));
@@ -196,7 +233,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     motive = choice(v,currentRoot.choices.map(x=>[x.id,x.title]))||choice(v,INITIAL.choices.map(x=>[x.id,x.title])); result.motive=motive;
     if (!motive) return reply(currentRoot);
     if(motive==='mas_consultas'){result.motive=null;return go('otras_consultas',QUICK_OTHER);}
-    if (motive === 'proveedor') return go('prov_empresa',text('¿Cuál es el nombre de tu empresa?'));
+    if (motive === 'proveedor') {if(natural){d.relacion='proveedor';return go('prov_motivo',providerPrompt());}return go('prov_empresa',text('¿Cuál es el nombre de tu empresa?'));}
     if (motive === 'cotizacion') return go('cot_servicio',menu('¿Qué servicio necesitas?',SERVICES));
     if (motive === 'postulacion') return go('post_nombre',text('¿Cuál es tu nombre?'));
     if (motive === 'otro') return go('otro_nombre',text('¿Cuál es tu nombre?'));
@@ -216,12 +253,41 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if (!pick) return reply(contextMenu(d));
     d.context=d.contexts[Number(pick.split('_')[1])]; if(natural)return afterIdentity(); return fast?go('res_libre',freePrompt):go('res_menu',RESIDENT);
   }
+  if(step==='prov_motivo'){
+    const p=choice(v,providerChoices);
+    if(p==='prov_oferta')return publicIntent('proveedor',v);
+    if(p==='prov_aviso'){d.relacion='proveedor';return go('aviso_externo_detalle',text('Cuéntanos qué problema necesitas informar.'));}
+    if(p==='prov_consulta'){result.motive='otro';return go('otro_descripcion',text('Cuéntanos qué necesitas gestionar.'));}
+    if(receptionIntent(v)==='proveedor_consulta'||/\b(?:factura|facturas|pago|pagos|orden de compra|ordenes de compra|coordinar|coordinacion|horario|visita tecnica)\b/.test(norm(v))){d.descripcion=v;result.motive='otro';return handoff();}
+    if(receptionIntent(v)==='solicitud'){d.relacion='proveedor';d.pendiente_descripcion=v;return askIdentity();}
+    if(receptionIntent(v)==='proveedor')return publicIntent('proveedor',v);
+    return reply(providerPrompt());
+  }
+  if(step==='aviso_externo_detalle'){
+    if(riskSignal(v)){d.descripcion=v;return fastUrgent();}
+    if(v.length<4)return reply(text('Cuéntanos un poco más sobre lo ocurrido.'));
+    d.pendiente_descripcion=v;
+    if(d.comunidad)return externalReport();
+    return askIdentity();
+  }
+  if(step==='aviso_comunidad_texto'){
+    if(v.length<2||v.length>120)return reply(text('Indícanos el nombre de la comunidad.'));
+    d.comunidad=v;return afterCommunity();
+  }
+  if(step==='aviso_relacion'){
+    const p=choice(v,roleChoices);
+    const n=norm(v);
+    if(p==='rel_residente'||/^(?:soy )?(?:residente|copropietario|arrendatario)$/.test(n)){d.relacion='residente';return go('res_unidad_rapida',unitPrompt());}
+    if(p==='rel_proveedor'||/^(?:soy )?(?:proveedor|contratista|tecnico)$/.test(n)){d.relacion='proveedor';return externalReport();}
+    if(p==='rel_visitante'||/^(?:soy )?(?:visitante|repartidor|otro|externo)$/.test(n)){d.relacion='visitante';return externalReport();}
+    return reply(rolePrompt());
+  }
   if(step==='res_comunidad_rapida'){
     const p=choice(v,communityChoices());
-    if(p==='otra_comunidad')return go('res_identificacion',identityPrompt);
+    if(p==='otra_comunidad')return natural&&d.pendiente_descripcion?go('aviso_comunidad_texto',text('¿En qué comunidad ocurre? Escribe su nombre.')):go('res_identificacion',identityPrompt);
     if(!p)return reply(selectCommunity());
     const n=Number(p.split('_')[1]);if(!Number.isInteger(n)||!d.comunidades_opciones?.[n])return reply(selectCommunity());
-    d.comunidad=d.comunidades_opciones[n];delete d.comunidades_opciones;return go('res_unidad_rapida',unitPrompt());
+    d.comunidad=d.comunidades_opciones[n];delete d.comunidades_opciones;return afterCommunity();
   }
   if(step==='res_unidad_rapida'){
     const parts=v.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
@@ -349,7 +415,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     const pick=choice(v,AREAS);if(!pick)return reply(menu('¿En qué área te interesa trabajar?',AREAS));
     d.area=AREAS.find(x=>x[0]===pick)[1];result.state='cerrada';result.action='postulante';return go('fin',text(APPLICANT_REPLY));
   }
-  if(step==='prov_empresa'){d.empresa=v.slice(0,200);return go('prov_servicio',text('¿Qué servicio ofreces? Cuéntanos brevemente.'));}
+  if(step==='prov_empresa'){d.empresa=v.slice(0,200);if(d.servicio){result.state='cerrada';result.action='proveedor';return go('fin',text(PROVIDER_REPLY));}return go('prov_servicio',text('¿Qué servicio ofreces? Cuéntanos brevemente.'));}
   if(step==='prov_servicio'){d.servicio=v.slice(0,1000);result.state='cerrada';result.action='proveedor';return go('fin',text(PROVIDER_REPLY));}
   if(step==='otro_nombre'){d.nombre=v;return go('otro_descripcion',text('Cuéntanos brevemente el motivo de tu contacto.'));}
   if(step==='otro_descripcion'){d.descripcion=v;return handoff();}
