@@ -70,7 +70,19 @@ function WhatsAppInterno({perfil}) {
  function volverBandeja(){setSelected(null);setChatDirecto(null);setAutoOpen(false);const p=new URLSearchParams(params);p.delete('conversacion');setParams(p,{replace:true});}
  useEffect(()=>{setAutoOpen(false);setAutoService('');setAutoComuna('');setAutoIntro('Perfecto. Para continuar con la cotización, te enviaré unas preguntas para conocer mejor tu comunidad.');scrollBottom.current=true;setAnswer('');},[selected,current?.id]);
  const chatMobile=mobile&&Boolean(selected)&&!configView&&!flowsView;
- useEffect(()=>{if(!chatMobile)return;const old=document.body.style.overflow;document.body.style.overflow='hidden';const viewport=window.visualViewport;const size=()=>{if(viewportRef.current&&viewport)viewportRef.current.style.height=viewport.height+'px';};size();viewport?.addEventListener('resize',size);return()=>{document.body.style.overflow=old;viewport?.removeEventListener('resize',size);if(viewportRef.current)viewportRef.current.style.height='';};},[chatMobile]);
+ useEffect(()=>{
+  if(!chatMobile)return;
+  const body=document.body,old=body.style.overflow,el=viewportRef.current,viewport=window.visualViewport;
+  body.style.overflow='hidden';
+  const size=()=>{
+    if(!el)return;
+    el.style.setProperty('--wa-viewport-height',Math.round(viewport?.height||window.innerHeight)+'px');
+    el.style.setProperty('--wa-viewport-top',Math.round(viewport?.offsetTop||0)+'px');
+    if(scrollBottom.current&&historyRef.current)historyRef.current.scrollTop=historyRef.current.scrollHeight;
+  };
+  size();viewport?.addEventListener('resize',size);viewport?.addEventListener('scroll',size);window.addEventListener('resize',size);
+  return()=>{body.style.overflow=old;viewport?.removeEventListener('resize',size);viewport?.removeEventListener('scroll',size);window.removeEventListener('resize',size);el?.style.removeProperty('--wa-viewport-height');el?.style.removeProperty('--wa-viewport-top');};
+ },[chatMobile]);
  useEffect(()=>{if(historialId===selected&&scrollBottom.current&&historyRef.current)historyRef.current.scrollTop=historyRef.current.scrollHeight;},[messages,historialId,selected]);
 
  const history=useCallback(async()=>{
