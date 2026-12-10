@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, NavLink, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useSesion } from '../../lib/sesion';
@@ -39,6 +40,7 @@ function WhatsAppInterno({perfil}) {
  const historySequence=useRef(0),olderLoaded=useRef(false),olderRequest=useRef(0);
  const secuenciaCarga=useRef(0);
  const [filter,setFilter]=useState(()=>params.get('estado')==='derivada'?'derivada':'todas'),[query,setQuery]=useState(''),[answer,setAnswer]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true);
+ const [loadError,setLoadError]=useState(''),[historyError,setHistoryError]=useState(''),[settingsError,setSettingsError]=useState('');
  const [config,setConfig]=useState(null),[missing,setMissing]=useState(null),[owner,setOwner]=useState(''),[enabled,setEnabled]=useState(false);
  const [communities,setCommunities]=useState([]),[community,setCommunity]=useState('');
  const [units,setUnits]=useState([]),[unit,setUnit]=useState(''),[validationNote,setValidationNote]=useState(''),[draft,setDraft]=useState('');
@@ -47,17 +49,25 @@ function WhatsAppInterno({perfil}) {
    const turno=++secuenciaCarga.current;
    const result=await supabase.rpc('whatsapp_chats',{p_estado:filter,p_busqueda:query,p_pagina:page});
    if(turno!==secuenciaCarga.current)return;
-   if(result.error){setError(result.error.message);setLoading(false);return;}
+   if(result.error){setLoadError(result.error.message);setLoading(false);return;}
+   setLoadError('');
    const filas=result.data??[];
    if(!filas.length){setItems([]);setPreviewError(false);setLoading(false);return;}
    setPreviewError(false);setItems(filas);
    setLoading(false);
  },[filter,query,page]);
- useEffect(()=>{const t=setTimeout(load,250);const timer=setInterval(load,10000);return()=>{clearTimeout(t);clearInterval(timer);secuenciaCarga.current++;};},[load]);
- useEffect(()=>{
-   supabase.from('perfiles').select('id,nombre').eq('activo',true).in('rol',['admin','superadmin']).order('nombre').then(r=>{if(r.error)setError(r.error.message);else setAdmins(Array.isArray(r.data)?r.data:[]);});
-   supabase.rpc('whatsapp_config_publica').then(r=>{if(r.error)setError(r.error.message);else {setConfig(r.data);setOwner(r.data?.responsable_recepcion??'');setEnabled(Boolean(r.data?.habilitado));}});
+ useEffect(()=>{const t=setTimeout(load,250);const timer=setInterval(()=>{if(document.visibilityState==='visible')load();},10000);const resume=()=>{if(document.visibilityState==='visible')load();};window.addEventListener('online',resume);document.addEventListener('visibilitychange',resume);return()=>{clearTimeout(t);clearInterval(timer);window.removeEventListener('online',resume);document.removeEventListener('visibilitychange',resume);secuenciaCarga.current++;};},[load]);
+ const settingsSequence=useRef(0);
+ const loadSettings=useCallback(async()=>{
+   const turno=++settingsSequence.current;
+   const [a,c]=await Promise.all([supabase.from('perfiles').select('id,nombre').eq('activo',true).in('rol',['admin','superadmin']).order('nombre'),supabase.rpc('whatsapp_config_publica')]);
+   if(turno!==settingsSequence.current)return;
+   if(!a.error)setAdmins(Array.isArray(a.data)?a.data:[]);
+   if(!c.error){setConfig(c.data);setOwner(c.data?.responsable_recepcion??'');setEnabled(Boolean(c.data?.habilitado));}
+   setSettingsError(a.error?.message||c.error?.message||'');
  },[]);
+ useEffect(()=>{loadSettings();window.addEventListener('online',loadSettings);return()=>{settingsSequence.current++;window.removeEventListener('online',loadSettings);};},[loadSettings]);
+ useEffect(()=>{if(!settingsError)return;const retry=setInterval(()=>{if(document.visibilityState==='visible')loadSettings();},10000);return()=>clearInterval(retry);},[settingsError,loadSettings]);
  const listado=items.find(x=>x.id===selected||x.atenciones?.some(a=>a.id===selected));
  const directo=chatDirecto?.atenciones?.some(a=>a.id===selected)?chatDirecto:null;
  const current=listado&&directo?(new Date(listado.actividad_chat)>new Date(directo.actividad_chat)?listado:directo):listado||directo;
@@ -70,7 +80,15 @@ function WhatsAppInterno({perfil}) {
  function volverBandeja(){setSelected(null);setChatDirecto(null);setAutoOpen(false);const p=new URLSearchParams(params);p.delete('conversacion');setParams(p,{replace:true});}
  useEffect(()=>{setAutoOpen(false);setAutoService('');setAutoComuna('');setAutoIntro('Perfecto. Para continuar con la cotización, te enviaré unas preguntas para conocer mejor tu comunidad.');scrollBottom.current=true;setAnswer('');},[selected,current?.id]);
  const chatMobile=mobile&&Boolean(selected)&&!configView&&!flowsView;
- useEffect(()=>{if(!chatMobile)return;const old=document.body.style.overflow;document.body.style.overflow='hidden';const viewport=window.visualViewport;const size=()=>{if(viewportRef.current&&viewport)viewportRef.current.style.height=viewport.height+'px';};size();viewport?.addEventListener('resize',size);return()=>{document.body.style.overflow=old;viewport?.removeEventListener('resize',size);if(viewportRef.current)viewportRef.current.style.height='';};},[chatMobile]);
+ useEffect(()=>{
+   if(!chatMobile)return;
+   const body=document.body,old=body.style.overflow,html=document.documentElement,oldHtml=html.style.overflow;
+   const el=viewportRef.current,viewport=window.visualViewport;
+   body.classList.add('wa-chat-abierto');body.style.overflow='hidden';html.style.overflow='hidden';
+   const size=()=>{if(el){el.style.setProperty('--wa-viewport-height',(viewport?.height||window.innerHeight)+'px');el.style.setProperty('--wa-viewport-top',(viewport?.offsetTop||0)+'px');}};
+   size();viewport?.addEventListener('resize',size);viewport?.addEventListener('scroll',size);window.addEventListener('resize',size);
+   return()=>{body.classList.remove('wa-chat-abierto');body.style.overflow=old;html.style.overflow=oldHtml;viewport?.removeEventListener('resize',size);viewport?.removeEventListener('scroll',size);window.removeEventListener('resize',size);el?.style.removeProperty('--wa-viewport-height');el?.style.removeProperty('--wa-viewport-top');};
+ },[chatMobile]);
  useEffect(()=>{if(historialId===selected&&scrollBottom.current&&historyRef.current)historyRef.current.scrollTop=historyRef.current.scrollHeight;},[messages,historialId,selected]);
 
  const history=useCallback(async()=>{
@@ -78,7 +96,7 @@ function WhatsAppInterno({perfil}) {
    const turno=++historySequence.current;
    const detail=await supabase.rpc('whatsapp_chats',{p_conv:selected});
    if(seleccionadoRef.current!==selected||turno!==historySequence.current)return;
-   if(detail.error||!detail.data?.[0]){setError(detail.error?.message||'No se encontró el chat.');return;}
+   if(detail.error||!detail.data?.[0]){setHistoryError(detail.error?.message||'No se encontró el chat.');return;}
    const chat=detail.data[0],ids=chat.atenciones.map(a=>a.id);
    setChatDirecto(chat);
    const results=await Promise.all([
@@ -86,7 +104,7 @@ function WhatsAppInterno({perfil}) {
      supabase.from('whatsapp_events').select('id,conversation_id,evento,detalle,creado_en,actor:perfiles(nombre)').in('conversation_id',ids).order('creado_en',{ascending:false}).limit(80)
    ]);
    if(seleccionadoRef.current!==selected||turno!==historySequence.current)return;
-   for(const r of results)if(r.error)setError(r.error.message);
+   setHistoryError(results.find(r=>r.error)?.error?.message||'');
    if(!results[0].error){
      const latest=results[0].data??[];
      setMessages(prev=>{
@@ -112,7 +130,7 @@ function WhatsAppInterno({perfil}) {
      setOlderAvailable((r.data??[]).length===500);
    }finally{if(request===olderRequest.current)setOlderBusy(false);}
  }
- useEffect(()=>{historySequence.current++;olderRequest.current++;olderLoaded.current=false;setOlderAvailable(false);setOlderBusy(false);setHistorialId(null);setMessages([]);setEvents([]);setAnswer('');setDraft('');setUnit('');setValidationNote('');history();const t=setInterval(history,7000);return()=>{clearInterval(t);historySequence.current++;olderRequest.current++;};},[history]);
+ useEffect(()=>{historySequence.current++;olderRequest.current++;olderLoaded.current=false;setOlderAvailable(false);setOlderBusy(false);setHistoryError('');setHistorialId(null);setMessages([]);setEvents([]);setAnswer('');setDraft('');setUnit('');setValidationNote('');history();const resume=()=>{if(document.visibilityState==='visible')history();};const t=setInterval(resume,7000);window.addEventListener('online',resume);document.addEventListener('visibilitychange',resume);return()=>{clearInterval(t);window.removeEventListener('online',resume);document.removeEventListener('visibilitychange',resume);historySequence.current++;olderRequest.current++;};},[history]);
  useEffect(()=>{
   if(!current||historialId!==selected)return;
   const ordenes={};
@@ -170,11 +188,12 @@ function WhatsAppInterno({perfil}) {
  const unreadFor=x=>(x.atenciones??[{id:x.id}]).reduce((n,a)=>n+Number(lecturas[a.id]||0),0);
  const activeIds=new Map((current?.atenciones??[]).map(a=>[a.id,a]));
  const canAutomate=isOwner&&openWindow&&config?.habilitado&&!current?.bitacora_id&&!current?.prospecto_id&&!current?.postulante_id&&!current?.proveedor_id;
- return <div ref={viewportRef} className={'pantalla wa-page modulo-unificado'+(chatMobile?' wa-chat-mobile':'')}>
+ const content=<div ref={viewportRef} className={'pantalla wa-page modulo-unificado'+(chatMobile?' wa-chat-mobile':'')}>
    {!chatMobile&&<header className="encabezado modulo-cabecera wa-header"><div className="wa-header-intro"><span className="modulo-etiqueta-area">Operaciones de comunidades</span><h1 className="h3">WhatsApp</h1><p className="chico apagado">Recepción de solicitudes y atención de administración.</p></div><span className={'wa-status '+(config?.habilitado?'habilitado':'pendiente')}><span className="wa-status-dot" aria-hidden="true"/>{config?.habilitado?'Canal habilitado':'Pendiente de conexión'}</span></header>}
    <div className="cuerpo modulo-contenido wa-body">
    {!chatMobile&&<nav className="wa-tabs ui-pestanas" aria-label="WhatsApp"><NavLink to="/whatsapp" end>Bandeja</NavLink>{perfil.rol==='superadmin'&&<><NavLink to="/whatsapp/automatizaciones">Automatizaciones</NavLink><NavLink to="/whatsapp/configuracion">Configuración</NavLink></>}</nav>}
    {error&&<p className="aviso aviso-critico" role="alert">{error}</p>}
+   {(settingsError||(!chatMobile&&loadError)||(selected&&historyError))&&<div className="aviso" role="status"><span>No se pudo actualizar {selected&&historyError?'el chat':settingsError?'la configuración':'la bandeja'}. Se conserva la información ya cargada.</span> <button type="button" className="boton boton-texto" onClick={()=>{if(loadError)load();if(historyError&&selected)history();if(settingsError)loadSettings();}}>Reintentar</button></div>}
    {flowsView?<div className="tarjeta wa-box"><h2>Flujos de recepción</h2><p>Versión 2.0 · Recepción inteligente</p><ul><li>Residente: identificación (si es necesaria) → descripción en un mensaje → confirmación → Bitácora o revisión humana.</li><li>Cotización: datos de contacto y comunidad → confirmación → Prospectos (origen WhatsApp).</li><li>Postulación: nombre, comuna y área → currículum a contacto@coproactiva.cl.</li><li>Proveedor: presentación de servicios a contacto@coproactiva.cl.</li><li>Otro: nombre y motivo → atención humana.</li></ul><p>Las fotografías, documentos, audio y video compatibles pueden consultarse dentro de cada conversación. El archivo se guarda de forma privada; las imágenes y PDF se pueden vincular a una Bitácora validada. Durante una atención humana activa el bot permanece en silencio. Al volver a saludar en una atención derivada o tras 24 horas sin actividad ofrece retomar o iniciar otra consulta. Escribir Menú permite iniciar una nueva atención.</p><p>Las conversaciones cerradas vuelven al menú inicial con un nuevo mensaje. Cerrar una conversación no finaliza su Bitácora.</p></div>
    :configView?<div className="tarjeta wa-box"><h2>Conectar WhatsApp Cloud API</h2><p>El número actual usa WhatsApp Business. La recepción automática requiere conectarlo a Meta antes de habilitar el canal.</p><p>Webhook: <code>https://vnjqzpbtcccpnxngoqfx.supabase.co/functions/v1/whatsapp-webhook</code></p><p>Configura las credenciales de Meta como secretos de las funciones. No se guardan ni se muestran en esta pantalla.</p>{missing===null?<p>Verificando conexión…</p>:missing.length?<><p>Configuración pendiente:</p><ul>{missing.map(x=><li key={x}><code>{x}</code></li>)}</ul></>:<p>Credenciales configuradas. Verifica el webhook y prueba el número antes de habilitar.</p>}<label>Responsable de recepción automática<select value={owner} onChange={e=>setOwner(e.target.value)}><option value="">Seleccionar</option>{admins.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label><p className="chico apagado">Las Bitácoras automáticas quedarán bajo este responsable; el historial indicará que el registro lo generó el bot.</p><label><input type="checkbox" checked={enabled} disabled={missing===null||missing.length>0} onChange={e=>setEnabled(e.target.checked)}/> Habilitar recepción</label><button className="boton" disabled={busy||(!config?.habilitado&&enabled&&(missing===null||missing.length>0))} onClick={saveConfig}>Guardar</button><button className="boton boton-texto" onClick={readiness}>Verificar conexión</button></div>
    :<>{!chatMobile&&<><div className="wa-filters"><label className="sr-only" htmlFor="wa-search">Buscar conversaciones</label><input id="wa-search" placeholder="Buscar conversaciones" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/><label className="sr-only" htmlFor="wa-filter">Estado</label><select id="wa-filter" value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}>{[['todas','Todas'],['bot','Bot'],['derivada','Pendientes'],['atencion_humana','Atención humana'],['cerrada','Cerradas']].map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></div>
@@ -200,7 +219,7 @@ function WhatsAppInterno({perfil}) {
      </div>
     </aside>}
    <section className="wa-detail" aria-label="Detalle de conversación">{!current?<div><button type="button" className="boton boton-texto wa-volver-bandeja" onClick={volverBandeja}>‹ Volver</button><p className="apagado">{selected?'Cargando conversación…':'Selecciona una conversación para atenderla.'}</p></div>:<><header className="wa-chat-header"><div className="wa-chat-title"><button type="button" className="wa-back" aria-label="Volver a conversaciones" onClick={volverBandeja}>‹</button><span className="wa-avatar" aria-hidden="true">{inicialesChat(nombreChat(current))}</span><div><h2>{nombreChat(current)}</h2><p>{STATES[current.estado]} · {MOTIVES[current.motivo]??'Sin motivo'}</p></div></div><details className="wa-chat-info"><summary>Datos y acciones de la conversación</summary><p>{current.contacto?.telefono}</p><p>{current.comunidad?.nombre??current.datos?.comunidad??''}{(current.unidad?.numero??current.datos?.unidad)?` · Casa ${current.unidad?.numero??current.datos?.unidad}`:''} · {current.validacion==='pendiente'?'Identidad pendiente de revisión':current.validacion==='humana'?'Identidad validada por administración':'Teléfono asociado'}</p><div className="wa-controls">{current.estado!=='cerrada'&&<><button className="boton" disabled={busy||Boolean(current.asignado_a&&current.asignado_a!==perfil.id)} onClick={()=>action('tomar')}>{isOwner?'Conversación tomada':'Tomar conversación'}</button><select aria-label="Reasignar conversación" value={current.asignado_a??''} disabled={busy} onChange={e=>e.target.value&&action('reasignar',e.target.value)}><option value="">Reasignar a…</option>{admins.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select><button className="boton boton-texto" disabled={busy} onClick={()=>window.confirm('¿Cerrar esta atención? La Bitácora seguirá abierta.')&&action('cerrar')}>Cerrar atención</button>{['derivada','atencion_humana'].includes(current.estado)&&<button className="boton boton-texto" disabled={busy} onClick={()=>window.confirm('¿Devolver al bot? Se conservará esta atención y sus registros. El próximo mensaje del contacto iniciará una nueva consulta.')&&action('cerrar')}>Devolver al bot</button>}</>}{current.bitacora_id&&<Link to={`/bitacora/${current.bitacora_id}`}>Ver Bitácora</Link>}{current.prospecto_id&&<Link to="/pipeline">Ver Prospectos</Link>}{current.postulante_id&&<Link to="/proveedores/postulantes">Ver Postulantes</Link>}{current.proveedor_id&&<Link to={`/proveedores/${current.proveedor_id}`}>Ver proveedor</Link>}</div></details></header>
-   <div ref={historyRef} onScroll={e=>{const el=e.currentTarget;scrollBottom.current=el.scrollHeight-el.clientHeight-el.scrollTop<120;}} className="wa-history" aria-label="Historial de mensajes">{olderAvailable&&<button type="button" className="boton boton-texto" disabled={olderBusy} onClick={loadOlder}>{olderBusy?'Cargando…':'Cargar mensajes anteriores'}</button>}{messages.map(m=><article key={m.id} className={'wa-message '+m.direccion}>{m.contenido&&<p>{m.contenido}</p>}{['imagen','documento','audio','video','sticker'].includes(m.tipo)?<WhatsAppMedia mensaje={m} bitacoraId={activeIds.get(m.conversation_id)?.bitacora_id} validacion={activeIds.get(m.conversation_id)?.validacion}/>:m.tipo==='otro'&&<small>Tipo de mensaje no compatible.</small>}<small>{date(m.creado_en)} · {m.direccion==='saliente'?`${m.es_bot?'Bot':'Administración'} · ${m.estado}`:'Recibido'}{m.error_codigo?` · ${m.error_codigo}`:''}</small></article>)}</div>
+   <div ref={historyRef} onScroll={e=>{const el=e.currentTarget;scrollBottom.current=el.scrollHeight-el.clientHeight-el.scrollTop<120;}} className="wa-history" tabIndex={0} aria-label="Historial de mensajes">{olderAvailable&&<button type="button" className="boton boton-texto" disabled={olderBusy} onClick={loadOlder}>{olderBusy?'Cargando…':'Cargar mensajes anteriores'}</button>}{messages.map(m=><article key={m.id} className={'wa-message '+m.direccion}>{m.contenido&&<p>{m.contenido}</p>}{['imagen','documento','audio','video','sticker'].includes(m.tipo)?<WhatsAppMedia mensaje={m} bitacoraId={activeIds.get(m.conversation_id)?.bitacora_id} validacion={activeIds.get(m.conversation_id)?.validacion}/>:m.tipo==='otro'&&<small>Tipo de mensaje no compatible.</small>}<small>{date(m.creado_en)} · {m.direccion==='saliente'?`${m.es_bot?'Bot':'Administración'} · ${m.estado}`:'Recibido'}{m.error_codigo?` · ${m.error_codigo}`:''}</small></article>)}</div>
    <div className="wa-bottom"><p className="sr-only">Este canal recibe solicitudes. No compartir información privada, financiera ni gastos.</p>
    {isOwner&&!openWindow&&<p className="aviso">Pasaron 24 horas desde el último mensaje. Espera a que la persona vuelva a escribir para responder por aquí.</p>}
    {current.datos?.automatizacion_manual&&['bot','esperando_usuario'].includes(current.estado)&&<div className="wa-automation-active"><span>Automatización comercial activa</span><button type="button" className="boton boton-texto" disabled={busy||Boolean(current.asignado_a&&current.asignado_a!==perfil.id)} onClick={()=>action('tomar')}>Retomar atención</button></div>}
@@ -222,4 +241,5 @@ function WhatsAppInterno({perfil}) {
    {isOwner&&current.motivo==='residente'&&<details className="wa-box"><summary>Validación y registro de solicitud</summary>{current.validacion==='pendiente'&&<><p>Confirma la identidad por un canal confiable conocido. Declarar una casa o un RUT no basta.</p><button className="boton boton-texto" onClick={loadUnits}>Elegir comunidad y casa</button><select aria-label="Comunidad validada" value={community} onChange={e=>selectCommunity(e.target.value)}><option value="">Seleccionar comunidad</option>{communities.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select><select aria-label="Comunidad y casa validada" value={unit} onChange={e=>setUnit(e.target.value)}><option value="">Seleccionar casa</option>{units.map(x=><option key={x.id} value={x.id}>Casa {x.numero}</option>)}</select><label>Cómo se verificó la identidad<textarea value={validationNote} maxLength={1000} onChange={e=>setValidationNote(e.target.value)}/></label><button className="boton" disabled={busy||!unit||validationNote.trim().length<10} onClick={validate}>Registrar validación</button></>}{!current.bitacora_id&&<><label>Descripción de la solicitud<textarea value={draft} maxLength={3500} onChange={e=>setDraft(e.target.value)}/></label><button className="boton" disabled={busy||current.validacion==='pendiente'||!draft.trim()} onClick={createCase}>Confirmar y crear Bitácora</button></>}</details>}
    <details className="wa-box"><summary>Atenciones anteriores</summary>{(current.atenciones??[]).filter(a=>a.id!==current.id).slice().reverse().map(a=><div key={a.id} className="wa-controls"><span>{date(a.iniciada_en)} · {STATES[a.estado]} · {MOTIVES[a.motivo]??'Sin motivo'}</span>{a.bitacora_id&&<Link to={`/bitacora/${a.bitacora_id}`}>Bitácora</Link>}{a.prospecto_id&&<Link to="/pipeline">Prospecto</Link>}{a.proveedor_id&&<Link to={`/proveedores/${a.proveedor_id}`}>Proveedor</Link>}{a.postulante_id&&<Link to="/proveedores/postulantes">Postulante</Link>}</div>)}</details><details className="wa-box"><summary>Trazabilidad</summary>{events.map(e=><p className="chico" key={e.id}>{date(e.creado_en)} · {e.evento.replaceAll('_',' ')} · {e.actor?.nombre??'Sistema'}</p>)}</details></details></>}</section></div></>}
  </div></div>;
+ return chatMobile?createPortal(content,document.body):content;
 }

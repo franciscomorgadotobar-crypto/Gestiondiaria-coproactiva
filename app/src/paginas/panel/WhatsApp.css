@@ -103,3 +103,17 @@
 
 /* Clip de automatizaciones junto al campo de mensaje, no en el historial. */
 .wa-compose{align-items:center;border-radius:28px;border:1px solid var(--borde);background:var(--tarjeta,#fff);padding:4px 5px 4px 10px;gap:3px}.wa-compose textarea{border:0!important;background:transparent!important;resize:none;box-shadow:none;min-width:0;padding:9px 2px;min-height:44px;height:44px;line-height:26px}.wa-compose .wa-send{display:grid;place-items:center;border-radius:50%;width:44px;height:44px;padding:0;flex:none}.wa-icon-button{display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;border:0;border-radius:50%;background:transparent;color:var(--azul-pizarra,#52636a);cursor:pointer}.wa-icon-button:disabled{opacity:.4;cursor:not-allowed}.wa-icon-button[aria-expanded=true]{background:var(--naranja-suave,#f7eee4);color:var(--enlace,#a95c20)}.wa-icon-button:focus-visible,.wa-template-option:focus-visible{outline:2px solid var(--borde-foco,#a95c20);outline-offset:1px}.wa-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.wa-template-option{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid var(--borde,#ddd);padding:12px 4px;background:transparent;color:var(--texto-cuerpo);cursor:pointer}.wa-template-option>span{min-width:0;display:grid;gap:4px}.wa-template-option small{font-size:12px;line-height:1.4;color:var(--texto-apagado)}.wa-automation-picker{max-height:42dvh}.wa-chat-mobile .wa-compose{margin-bottom:4px}
+
+/* Pantalla móvil de chat: el historial es el único área de scroll principal. */
+@media(max-width:899px){
+ body.wa-chat-abierto .barra-inferior-movil{display:none!important}
+ body.wa-chat-abierto>.wa-page.modulo-unificado.wa-chat-mobile{position:fixed!important;inset:auto 0 auto 0!important;top:var(--wa-viewport-top,0px)!important;height:var(--wa-viewport-height,100dvh)!important;min-height:0!important;max-height:var(--wa-viewport-height,100dvh)!important;box-sizing:border-box;z-index:2147482500;overflow:hidden!important}
+ .wa-chat-mobile>.wa-body{flex:1 1 0!important;min-height:0!important;height:0!important;max-height:100%;overflow:hidden;align-items:stretch}
+ .wa-chat-mobile .wa-layout{flex:1 1 0!important;min-height:0!important;height:0!important;max-height:100%;align-items:stretch!important;overflow:hidden}
+ .wa-chat-mobile .wa-layout>.wa-detail{flex:1 1 0!important;min-height:0!important;height:100%!important;max-height:100%;box-sizing:border-box;align-self:stretch;overflow:hidden}
+ .wa-chat-mobile .wa-detail>.wa-history{flex:1 1 0!important;min-height:0!important;height:0!important;max-height:none!important;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+ .wa-chat-mobile .wa-history>.wa-message,.wa-chat-mobile .wa-history>button{flex-shrink:0}
+ .wa-chat-mobile .wa-detail>.wa-bottom{flex:0 0 auto;max-height:48%;overflow-y:auto;padding-bottom:env(safe-area-inset-bottom)}
+ .wa-chat-mobile .wa-detail>.wa-chat-header,.wa-chat-mobile .wa-detail>.wa-more{flex:0 0 auto}
+ .wa-chat-mobile .wa-compose{flex-shrink:0}
+}
