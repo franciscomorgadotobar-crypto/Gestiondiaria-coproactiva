@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {flow} from '../functions/_shared/whatsapp-flow.mjs';
+const context={unidad_id:'u',comunidad_id:'c',comunidad_nombre:'Comunidad ficticia',numero:'405',residente_id:'r'};
+const options={fast:true,natural:true,profileName:'Persona de prueba',communities:['Comunidad A','Comunidad B']};
+function session(contexts=[]){let c={estado:'bot',paso_actual:'inicio',datos:{},motivo:null};return {say(contenido,tipo='texto'){const q=flow(c,{tipo,contenido},contexts,options);c={estado:q.state,paso_actual:q.step,datos:q.data,motivo:q.motive};return q;}}}
+test('saludo simple sin botones para todos',()=>{for(const contexts of [[],[context],[context,{...context,unidad_id:'v',numero:'406'}]]){const r=session(contexts).say('Hola');assert.deepEqual(r.replies,[{text:'Bienvenido a Coproactiva. ¿En qué podemos ayudarte?'}]);}});
+test('residente describe, agrega información y confirma riesgo expresamente',()=>{const s=session([context]);s.say('Hola');assert.equal(s.say('Hay basura en la plaza').step,'res_rapido_confirmar');assert.match(s.say('Desde ayer en la entrada').data.descripcion,/Desde ayer/);assert.equal(s.say('Sí').action,null);assert.equal(s.say('No hay riesgo').action,'bitacora');});
+test('primera solicitud se conserva durante identificación',()=>{const s=session();assert.equal(s.say('Hay una fuga de agua').step,'res_comunidad_rapida');s.say('comunidad_1','interaccion');const r=s.say('405');assert.equal(r.step,'res_rapido_confirmar');assert.equal(r.data.descripcion,'Hay una fuga de agua');assert.equal(s.say('confirmar_sin_riesgo','interaccion').action,'revision');});
+test('solicitud incluida en saludo no se pierde',()=>assert.equal(session([context]).say('Hola, el portón no funciona').step,'res_rapido_confirmar'));
+test('intenciones públicas sin menú',()=>{assert.equal(session().say('Quiero cotizar').step,'cot_servicio');assert.equal(session().say('Quiero postular a un empleo').step,'post_comuna');assert.equal(session().say('Somos proveedores de servicios').step,'prov_empresa');});
+test('no inventa estados y permite atención humana',()=>{const s=session([context]);s.say('Hola');assert.equal(s.say('Cómo va mi solicitud anterior?').step,'res_consulta_humana');assert.equal(s.say('Sí, por favor').state,'derivada');});
+test('riesgo inmediato y solicitud humana',()=>{assert.equal(session([context]).say('Hay olor a gas').state,'derivada');assert.equal(session([context]).say('Necesito hablar con una persona').state,'derivada');});
+test('varias unidades eligen solo después de describir',()=>{const s=session([context,{...context,unidad_id:'v',numero:'406'}]);s.say('Hola');const r=s.say('La puerta no funciona');assert.equal(r.step,'res_contexto');assert.equal(r.data.pendiente_descripcion,'La puerta no funciona');});

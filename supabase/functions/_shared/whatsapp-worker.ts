@@ -58,14 +58,14 @@ export async function drain(db:any) {
       const residentPick=c.paso_actual==='motivo'&&['residente','soy residente','residente/copropietario','1'].includes(String(m.contenido).trim().toLowerCase());
       const input=String(m.contenido??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
       const active=['bot','esperando_usuario'].includes(c.estado);
-      const checkPhone=residentPick||(fast&&active&&(['inicio','retomar'].includes(c.paso_actual)||input==='menu'||(c.paso_actual==='motivo'&&['hola','buenas','buenos dias','buenas tardes','buenas noches'].includes(input))));
+      const checkPhone=residentPick||(fast&&active&&(['inicio','retomar','motivo'].includes(c.paso_actual)||input==='menu'));
       if(checkPhone&&!testProfile?.activo)contexts=await rpc(db,'whatsapp_contextos',{p_telefono:contact.wa_id});
-      if(residentPick){
+      if(residentPick||(fast&&active&&['inicio','motivo'].includes(c.paso_actual))){
         if(fast&&contexts.length===0){const {data:list,error:communityError}=await db.from('comunidades').select('nombre').in('estado',['activo','marcha_blanca']).order('nombre').limit(10);if(!communityError)communities=(list??[]).map((x:any)=>x.nombre);}
       }
-      const freeText=m.tipo==='texto'&&['bot','esperando_usuario'].includes(c.estado)&&((c.paso_actual==='res_libre')||(fast&&['res_menu','prueba_inicio'].includes(c.paso_actual)));
+      const freeText=m.tipo==='texto'&&['bot','esperando_usuario'].includes(c.estado)&&((c.paso_actual==='res_libre')||(fast&&['inicio','motivo','res_menu','prueba_inicio'].includes(c.paso_actual)));
       const category=fast&&aiEnabled&&freeText?await classifyResident(db,String(m.contenido??''),aiKey):undefined;
-      const plan=flow(c,m,contexts,{fast,category,communities,profileName:contact.nombre_whatsapp,testProfile});
+      const plan=flow(c,m,contexts,{fast,natural:fast,category,communities,profileName:contact.nombre_whatsapp,testProfile});
       try {
         const committed=await rpc(db,'whatsapp_process_commit',{p_token:token,p_message:m.id,p_revision:c.revision,p_plan:plan});
         if(!committed)break;

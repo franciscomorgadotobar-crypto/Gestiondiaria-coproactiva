@@ -44,3 +44,23 @@ export async function classifyResident(db,input,key,fetcher=fetch){
  const result=await groqClassify(tokens,key,fetcher);if(!result.ok){console.warn('WhatsApp IA: respaldo local',result.reason);return fallback;}return result.category;
  }catch{return fallback;}
 }
+
+// Intenciones deterministas para las rutas de atención. Nunca se envía identidad ni texto íntegro.
+export function receptionIntent(value){
+ const n=normalize(value).replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
+ if(!n)return 'detalle';
+ if(/^(hola|buenas|buenos dias|buenas tardes|buenas noches)( (como estas|como esta|que tal))?$/.test(n))return 'saludo';
+ if(/^(gracias|muchas gracias|perfecto gracias|ok gracias|vale gracias|muy amable|entendido|ok|de acuerdo)$/.test(n))return 'cortesia';
+ if(/^(cancelar|finalizar|terminar|eso es todo|hasta luego|no necesito nada mas|no gracias)$/.test(n))return 'finalizar';
+ if(/^(?:hola )?(?:(?:quiero|necesito|quisiera|puedo|podria) )?(?:hablar|conversar|contactarme|comunicarme) con (?:un |una |el |la )?(?:persona|humano|administrador|administracion|ejecutivo|encargado|admin)(?: por favor)?$/.test(n)||/^(humano|atencion humana)$/.test(n))return 'humano';
+ if(/^(?:hola )?(?:(?:quiero|quisiera|necesito) )?(?:cotizar|cotizacion|presupuesto)$/.test(n))return 'cotizacion';
+ if(/\b(?:cotizar|cotizacion|presupuesto|contratar|cambiar|buscamos|busco|oferta)\b.*\b(?:administracion|administrador|administrar|condominio|comunidad)\b|\b(?:administracion|administrador)\b.*\b(?:cotizacion|cotizar|presupuesto)\b/.test(n))return 'cotizacion';
+ if(/\b(?:postular|postulacion|empleo|curriculum|vacante|vacantes|busco trabajo|quiero trabajar|trabajar con ustedes|trabajar en coproactiva)\b/.test(n))return 'postulacion';
+ if(/\b(?:soy proveedor|somos proveedores|ofrezco servicios|ofrecemos servicios|presentacion de servicios|ofrezco mis servicios)\b/.test(n))return 'proveedor';
+ if(/^(?:hola )?(?:soy|vivo|resido) (?:un |una )?(?:residente|copropietario|en la comunidad|en el condominio)\b/.test(n)&&n.split(' ').length<=8)return 'residente';
+ if(/\b(?:estado|avance|seguimiento)\b.*\b(?:solicitud|solicitudes|caso|reclamo|ticket)\b|\b(?:mi|la) (?:solicitud|reclamo|caso) (?:anterior|pendiente)\b|\b(?:que paso|como va|en que quedo|cuando van a responder)\b.*\b(?:solicitud|reclamo|caso|reporte)\b/.test(n))return 'estado';
+ if(/^(?:hola )?(?:quisiera |quiero |necesito |tengo )?(?:hacer |informar |reportar |presentar |solicitar )?(?:un |una )?(?:problema|gestion|reclamo|consulta|solicitud|pregunta|duda|ayuda)(?: por favor)?$/.test(n)||/^(?:hola )?(?:me pueden ayudar|puedes ayudarme|necesito ayuda|tengo un problema|tengo una consulta|tengo una duda)$/.test(n))return 'detalle';
+ if(/^(?:hola )?(?:cual|cuales|cuanto|cuanta|cuando|donde|como|quien|a que hora|puedo|quisiera saber|quiero saber|necesito saber|me puede[n]? decir|me puede[n]? informar)\b/.test(n)&&/\b(?:horario|horarios|reglamento|contacto|telefono|correo|gastos comunes|cuotas|certificado|certificados|reserva|reservar|asamblea)\b/.test(n))return 'consulta';
+ if(localCategory(value)!=='otro'||/\b(?:falla|fallando|problema|reclamo|reparar|roto|rota|molesta|molestia|musica|volumen|ruido|ruidos|averia|desperfecto|perdido|perdi|no funciona|no sirve|no abre|no cierra|no hay|no puedo|necesito|solicito|solicitar|reportar|denunciar)\b/.test(n))return 'solicitud';
+ return 'detalle';
+}
