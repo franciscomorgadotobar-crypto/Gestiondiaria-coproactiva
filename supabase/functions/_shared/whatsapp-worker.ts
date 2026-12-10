@@ -56,8 +56,11 @@ export async function drain(db:any) {
       const {data:testProfile,error:testError}=await db.from('whatsapp_contactos_prueba').select('activo,nombre,comunidad,unidad').eq('contacto_id',c.contacto_id).maybeSingle();
       if(testError)throw testError;
       const residentPick=c.paso_actual==='motivo'&&['residente','soy residente','residente/copropietario','1'].includes(String(m.contenido).trim().toLowerCase());
+      const input=String(m.contenido??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+      const active=['bot','esperando_usuario'].includes(c.estado);
+      const checkPhone=residentPick||(fast&&active&&(['inicio','retomar'].includes(c.paso_actual)||input==='menu'||(c.paso_actual==='motivo'&&['hola','buenas','buenos dias','buenas tardes','buenas noches'].includes(input))));
+      if(checkPhone&&!testProfile?.activo)contexts=await rpc(db,'whatsapp_contextos',{p_telefono:contact.wa_id});
       if(residentPick){
-        if(!testProfile?.activo)contexts=await rpc(db,'whatsapp_contextos',{p_telefono:contact.wa_id});
         if(fast&&contexts.length===0){const {data:list,error:communityError}=await db.from('comunidades').select('nombre').in('estado',['activo','marcha_blanca']).order('nombre').limit(10);if(!communityError)communities=(list??[]).map((x:any)=>x.nombre);}
       }
       const freeText=m.tipo==='texto'&&['bot','esperando_usuario'].includes(c.estado)&&((c.paso_actual==='res_libre')||(fast&&['res_menu','prueba_inicio'].includes(c.paso_actual)));

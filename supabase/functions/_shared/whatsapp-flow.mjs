@@ -1,6 +1,6 @@
 import { CATEGORIES, validCategory, localCategory, parseIdentity, riskSignal } from './whatsapp-ai.mjs';
 // Deterministic, versioned flows. Only text and attachment metadata enter here.
-export const FLOW_VERSION = '1.3';
+export const FLOW_VERSION = '1.4';
 export const FILE_REPLY = 'Por favor, envía los archivos a contacto@coproactiva.cl para que podamos revisarlos.';
 export const APPLICANT_REPLY = 'Gracias. Registramos tu postulación. Para completarla, envía tu currículum a contacto@coproactiva.cl.';
 export const PROVIDER_REPLY = 'Gracias. Quedaste registrado en nuestra base de proveedores. Para completar tu ficha, envía tu presentación de servicios a contacto@coproactiva.cl.';
@@ -72,9 +72,20 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     d={modo_prueba:true,prueba_modo:'reconocido',nombre:test.nombre,comunidad:test.comunidad,unidad:test.unidad,validacion:'pendiente'};result.data=d;result.motive='residente';
     return go('prueba_inicio',TEST_ROOT);
   };
+  const startRecognized=()=>{
+    d={contexts,offset:0};result.data=d;result.motive='residente';
+    if(contexts.length>1)return go('res_contexto',contextMenu(d));
+    d.context=contexts[0];
+    const name=profileName.split(/\s+/)[0].slice(0,40);
+    const who=name?', '+name:'';
+    const community=String(d.context.comunidad_nombre??'tu comunidad').slice(0,100);
+    return go('res_libre',menu('¡Hola'+who+'! 👋 Te reconocimos como residente de '+community+'.\nCuéntanos directamente qué necesitas. Puedes escribir tu solicitud o adjuntar fotos.',[['humano','Hablar con admin.'],['menu_general','Menú general'],['finalizar','Finalizar']]));
+  };
+  const generalRoot=()=>{d={};result.data=d;result.motive=null;return go('motivo',currentRoot);};
   const resetRoot=()=>{
     if(test)return startTest();
-    d={};result.data=d;result.motive=null;return go('motivo',currentRoot);
+    if(fast&&contexts.length>0)return startRecognized();
+    return generalRoot();
   };
   const fastUrgent=()=>{d.riesgo='duda';d.urgente=true;result.replies.push(text('Si hay peligro inmediato para personas, contacta a los servicios de emergencia. Este WhatsApp no es un canal de emergencias.'));return handoff();};
   const freeDescription=v=>{
@@ -105,7 +116,9 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   }
   const v = String(incoming.contenido ?? '').trim().slice(0,3500);
   if (!v) return reply(text('Escribe tu respuesta o selecciona una opción.'));
+  if (['menu_general','menu general'].includes(norm(v)))return generalRoot();
   if (norm(v)==='menu'||(test&&norm(v)==='prueba residente')) return resetRoot();
+  if(fast&&!test&&step==='motivo'&&contexts.length>0&&['hola','buenas','buenos dias','buenas tardes','buenas noches'].includes(norm(v)))return startRecognized();
   if (step !== 'inicio' && step !== 'retomar' && ['hola','buenos dias','buenas tardes','buenas noches'].includes(norm(v))) {
     d.resume_step=step;return go('retomar',menu('Tienes una atención en curso.',[['continuar','Continuar'],['menu','Menú inicial']]));
   }
@@ -139,7 +152,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if (motive === 'cotizacion') return go('cot_servicio',menu('¿Qué servicio necesitas?',SERVICES));
     if (motive === 'postulacion') return go('post_nombre',text('¿Cuál es tu nombre?'));
     if (motive === 'otro') return go('otro_nombre',text('¿Cuál es tu nombre?'));
-    // Phone recognition happens only after the user chooses resident.
+    // En flujo rápido se reconoce al iniciar; se conserva esta ruta para el menú general.
     if(test&&d.prueba_modo==='sin_registro')contexts=[];
     d.contexts=contexts; d.offset=0;
     if (contexts.length === 1) { d.context=contexts[0]; return fast?go('res_libre',freePrompt):go('res_menu',RESIDENT); }
