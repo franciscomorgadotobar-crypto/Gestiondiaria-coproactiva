@@ -55,20 +55,21 @@ try {
     await ctx.addInitScript(({session})=>{
       localStorage.setItem('sb-sin-configurar-auth-token',JSON.stringify(session));
     },{session});
-    let noLeidos=2,marcadas=0;
+    let noLeidos=2,marcadas=0,automatizaciones=0;
     await ctx.route('https://sin-configurar.supabase.co/**',async route=>{
       const url=route.request().url();
       if(url.includes('/rpc/whatsapp_no_leidos'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(noLeidos?[{conversation_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',total:noLeidos}]:[])});
       if(url.includes('/rpc/whatsapp_marcar_leido')){const args=JSON.parse(route.request().postData());assert.equal(args.p_conv,'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb');assert.equal(args.p_orden,123);noLeidos=0;marcadas++;return route.fulfill({status:200,contentType:'application/json',body:'null'});}
+      if(url.includes('/rpc/whatsapp_iniciar_cotizacion')){automatizaciones++;return route.fulfill({status:200,contentType:'application/json',body:'null'});}
       if(url.includes('/rpc/whatsapp_bandeja'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([
-        {id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',contacto:{nombre_whatsapp:'Contacto de prueba'},estado:'atencion_humana',motivo:'residente',ultima_interaccion:'2026-12-03T14:00:00Z',total:2},
+        {id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',contacto:{nombre_whatsapp:'Contacto de prueba'},estado:'atencion_humana',asignado_a:userId,motivo:'residente',ultima_interaccion:new Date().toISOString(),total:2},
         {id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',contacto:{nombre_whatsapp:'Otro contacto'},estado:'cerrada',motivo:'otro',ultima_interaccion:'2026-12-02T14:00:00Z',total:2}
       ])});
       if(url.includes('/rest/v1/whatsapp_conversations?'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([
         {id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',ultimo_mensaje:[{tipo:'texto',direccion:'entrante',contenido:'Hola, necesito ayuda con la comunidad y tengo una consulta bastante larga.',creado_en:'2026-12-03T14:00:00Z'}]},
         {id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',ultimo_mensaje:[{tipo:'audio',direccion:'entrante',contenido:'',creado_en:'2026-12-02T14:00:00Z'}]}
       ])});
-      if(url.includes('/rest/v1/whatsapp_messages?'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',direccion:'entrante',tipo:'imagen',contenido:'',estado:'recibido',creado_en:'2026-12-03T14:01:00Z',metadatos:{media_id:'12345678'},orden:123}])});
+      if(url.includes('/rest/v1/whatsapp_messages?'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',direccion:'entrante',tipo:'imagen',contenido:'',estado:'recibido',creado_en:new Date().toISOString(),metadatos:{media_id:'12345678'},orden:123}])});
       if(url.includes('/functions/v1/whatsapp-media'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,url:'https://sin-configurar.supabase.co/qa-photo.png',nombre:'QA.png',mime:'image/png',bytes:68,vence_en:Date.now()+300000})});
       if(url.endsWith('/qa-photo.png'))return route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY0kAAAAASUVORK5CYII=','base64')});
       if(url.includes('/rpc/whatsapp_config_publica'))return route.fulfill({status:200,contentType:'application/json',body:'{"habilitado":true}'});
@@ -172,7 +173,25 @@ try {
         assert.equal(marcadas,1,'El chat visible debe marcar únicamente la lectura de ese usuario');
         await page.getByRole('button',{name:'Cerrar',exact:true}).click();
         assert.equal(await page.getByRole('dialog',{name:'Fotografía ampliada'}).count(),0);
-        if(width<=390){await page.getByRole('button',{name:'‹ Volver a conversaciones'}).click();await page.locator('.wa-contact').first().waitFor();}
+        const clip=page.locator('.wa-compose').getByRole('button',{name:'Seleccionar mensaje automatizado'});
+        await clip.click();
+        const picker=page.getByRole('region',{name:'Seleccionar mensaje automatizado'});
+        assert.equal(await picker.locator('.wa-template-option').count(),4);
+        await picker.getByRole('button',{name:/Cambio de administración/}).click();
+        const intro=page.getByLabel('Mensaje inicial');
+        assert.match(await intro.inputValue(),/cotización de administración/);
+        await intro.fill('Texto editado de prueba');
+        assert.match(await page.locator('.wa-automation-preview').innerText(),/Texto editado de prueba/);
+        await page.getByRole('button',{name:'Cambiar',exact:true}).click();
+        await picker.getByRole('button',{name:/Auditoría/}).click();
+        assert.match(await intro.inputValue(),/auditoría/);
+        await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+        assert.equal(automatizaciones,0,'Abrir, seleccionar y cancelar no debe enviar mensajes');
+        if(width<=390){
+          assert.equal(await page.locator('.wa-contact').count(),0,'La bandeja no debe coexistir con el chat móvil');
+          await page.getByRole('button',{name:'Volver a conversaciones',exact:true}).click();
+          await page.locator('.wa-contact').first().waitFor();
+        }
       }
       if(area.slug==='plantillas-correo') {
         const ayuda=page.locator('.plantillas-correo-ayuda').first();

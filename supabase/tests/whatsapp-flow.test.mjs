@@ -8,8 +8,8 @@ function session(contexts=[]) {
  let c={estado:'bot',paso_actual:'inicio',datos:{},motivo:null};
  return { get c(){return c;},say(v,tipo='texto'){const r=flow(c,{tipo,contenido:v},contexts);c={...c,estado:r.state,paso_actual:r.step,datos:r.data,motivo:r.motive};return r;} };
 }
-test('asks motive before matching phone; short WhatsApp list is valid',()=>{
- const s=session([context]),r=s.say('Soy del 405');assert.equal(r.step,'motivo');assert.equal(r.data.context,undefined);assert.equal(r.replies[0].choices.length,5);assert.equal(metaPayload('56912345678',r.replies[0]).interactive.type,'list');
+test('legacy motive menu renders ordinary text when more than three choices',()=>{
+ const s=session([context]),r=s.say('Soy del 405');assert.equal(r.step,'motivo');assert.equal(r.data.context,undefined);assert.equal(r.replies[0].choices.length,5);assert.equal(metaPayload('56912345678',r.replies[0]).type,'text');
 });
 test('normalizes Chilean numbers and rejects a stale 24h window',()=>{
  assert.equal(phone('+56 9 1234 5678'),'56912345678');assert.equal(phone('9 1234 5678'),'56912345678');
@@ -53,10 +53,10 @@ test('quote validates email and units then confirms Prospectos intent',()=>{
  const s=session();for(const v of ['hola','cotizacion','administracion','Ana','Las Casas','Maipú'])s.say(v);
  assert.equal(s.say('cien').step,'cot_unidades');s.say('No sé');assert.equal(s.say('bad-address').step,'cot_email');s.say('No');s.say('No');const r=s.say('confirmar');assert.equal(r.action,'prospecto');assert.equal(r.data.unidades,null);assert.equal(r.data.email,null);
 });
-test('applicant only asks name, commune and area; vendor asks no questions',()=>{
+test('applicant and supplier register through deployed flows',()=>{
  const s=session();const all=[];for(const v of ['hola','postulacion','Ana','Maipú','area_1'])all.push(...s.say(v).replies);
  assert.equal(all.at(-1).text,APPLICANT_REPLY);assert.equal(s.c.estado,'cerrada');assert.doesNotMatch(JSON.stringify(all),/experiencia|disponibilidad|vacante|asunto|jornada/i);
- const p=session();p.say('hola');const r=p.say('proveedor');assert.equal(r.replies[0].text,PROVIDER_REPLY);assert.equal(r.state,'cerrada');
+ const p=session();p.say('hola');assert.equal(p.say('proveedor').step,'prov_empresa');p.say('Proveedor de prueba');const r=p.say('Mantención');assert.equal(r.replies[0].text,PROVIDER_REPLY);assert.equal(r.state,'cerrada');assert.equal(r.action,'proveedor');
 });
 test('other motive receives brief reason and hands off',()=>{
  const s=session();for(const v of ['Hola','otro','Ana'])s.say(v);const r=s.say('Quiero conversar');assert.equal(r.state,'derivada');assert.equal(r.action,null);
@@ -64,7 +64,7 @@ test('other motive receives brief reason and hands off',()=>{
 test('returning to an incomplete flow offers resume or menu',()=>{
  const s=session();s.say('Hola');s.say('cotizacion');assert.equal(s.say('Hola').step,'retomar');assert.equal(s.say('continuar').step,'cot_servicio');assert.equal(s.say('menu').step,'motivo');
 });
-test('all generated choice labels satisfy Meta list constraints',()=>{
+test('legacy choices remain valid and can be rendered as text',()=>{
  for(const values of [['hola'],['hola','residente','problema','comunes'],['hola','residente','problema','servicios'],['hola','cotizacion'],['hola','postulacion','Ana','Maipú']]) {
   const s=session([context]);for(const v of values)for(const r of s.say(v).replies)if(r.choices){assert.ok(r.choices.length<=10);for(const c of r.choices){assert.ok(c.title.length<=24,c.title);assert.ok((c.description?.length??0)<=72);}}
  }

@@ -1,0 +1,1 @@
+ALTER TABLE public.whatsapp_config ADD COLUMN IF NOT EXISTS flujo_rapido boolean NOT NULL DEFAULT false;

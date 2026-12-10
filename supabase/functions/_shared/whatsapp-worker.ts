@@ -1,20 +1,72 @@
 import { flow, metaPayload } from './whatsapp-flow.mjs';
+import { classifyResident, interpretReception } from './whatsapp-ai.mjs';
 export const requiredSecrets = ['WHATSAPP_APP_SECRET','WHATSAPP_VERIFY_TOKEN','WHATSAPP_ACCESS_TOKEN','WHATSAPP_PHONE_NUMBER_ID','WHATSAPP_GRAPH_VERSION'];
 export function ready() { return requiredSecrets.every(key=>Boolean(Deno.env.get(key))); }
 export async function rpc(db:any,name:string,args:any={}) {const {data,error}=await db.rpc(name,args);if(error)throw error;return data;}
+// El ID del número vive en whatsapp_config.phone_number_id; el secreto WHATSAPP_PHONE_NUMBER_ID queda solo como respaldo.
+let phoneCache={id:'',at:0};
+export async function phoneId(db:any):Promise<string> {
+  if(phoneCache.id&&Date.now()-phoneCache.at<60000)return phoneCache.id;
+  const {data}=await db.from('whatsapp_config').select('phone_number_id').eq('id',true).single();
+  phoneCache={id:String(data?.phone_number_id||Deno.env.get('WHATSAPP_PHONE_NUMBER_ID')||''),at:Date.now()};
+  return phoneCache.id;
+}
+// Fotos y PDF de residentes: se descargan de Meta y se adjuntan cuando la solicitud ya tiene registro en bitácora.
+const ADJUNTO_TIPOS:Record<string,string>={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
+export async function guardarAdjuntos(db:any,deadline:number) {
+  const {data:pendientes,error}=await db.rpc('whatsapp_adjuntos_pendientes');if(error)throw error;
+  const version=Deno.env.get('WHATSAPP_GRAPH_VERSION')!,token=Deno.env.get('WHATSAPP_ACCESS_TOKEN')!;
+  for(const a of pendientes??[]) {
+    if(Date.now()>deadline)break;
+    try {
+      const info=await (await fetch(`https://graph.facebook.com/${version}/${a.media_id}`,{headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(10000)})).json();
+      if(!info?.url)throw new Error('sin_url_'+String(info?.error?.code??''));
+      const mime=String(info.mime_type??a.mime??'').split(';')[0].trim();
+      const ext=ADJUNTO_TIPOS[mime];if(!ext)throw new Error('tipo_no_permitido');
+      if(Number(info.file_size??0)>10*1024*1024)throw new Error('muy_grande');
+      const res=await fetch(info.url,{headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(20000)});
+      if(!res.ok)throw new Error('descarga_'+res.status);
+      const bytes=new Uint8Array(await res.arrayBuffer());
+      if(!bytes.length||bytes.length>10*1024*1024)throw new Error('tamano_invalido');
+      const path=`${a.bitacora_id}/whatsapp-${a.message_id}.${ext}`;
+      const up=await db.storage.from('bitacora').upload(path,bytes,{contentType:mime,upsert:true});
+      if(up.error)throw new Error('storage_'+String(up.error.message??'').slice(0,60));
+      await rpc(db,'whatsapp_adjunto_guardado',{p_message:a.message_id,p_path:path,p_bytes:bytes.length,p_mime:mime,p_error:null});
+    } catch(e:any) {
+      await rpc(db,'whatsapp_adjunto_guardado',{p_message:a.message_id,p_path:null,p_bytes:null,p_mime:null,p_error:String(e?.message??e).slice(0,120)}).catch(()=>{});
+    }
+  }
+}
 export async function drain(db:any) {
   if(!ready())return {ready:false};
   const token=await rpc(db,'whatsapp_worker_claim');if(!token)return {busy:true};
   const deadline=Date.now()+45000;let processed=0;
   try {
+    const phone=await phoneId(db);
+    const {data:aiConfig}=await db.from('whatsapp_config').select('ia_habilitada,flujo_rapido').eq('id',true).single();
+    const aiKey=Deno.env.get('GROQ_API_KEY')?.trim();
+    const fast=aiConfig?.flujo_rapido===true;
+    const aiEnabled=aiConfig?.ia_habilitada===true;
     while(processed<30&&Date.now()<deadline) {
       const {data:messages,error}=await db.from('whatsapp_messages').select('*').eq('direccion','entrante').is('procesado_en',null).order('orden').limit(1);
       if(error)throw error;const m=messages?.[0];if(!m)break;
       const {data:c,error:ce}=await db.from('whatsapp_conversations').select('*').eq('id',m.conversation_id).single();if(ce)throw ce;
-      const {data:contact,error:te}=await db.from('whatsapp_contacts').select('wa_id').eq('id',c.contacto_id).single();if(te)throw te;
-      let contexts=[];
-      if(c.paso_actual==='motivo'&&['residente','residente/copropietario','1'].includes(String(m.contenido).trim().toLowerCase()))contexts=await rpc(db,'whatsapp_contextos',{p_telefono:contact.wa_id});
-      const plan=flow(c,m,contexts);
+      const {data:contact,error:te}=await db.from('whatsapp_contacts').select('wa_id,nombre_whatsapp').eq('id',c.contacto_id).single();if(te)throw te;
+      let contexts=[],communities=[];
+      const {data:testProfile,error:testError}=await db.from('whatsapp_contactos_prueba').select('activo,nombre,comunidad,unidad').eq('contacto_id',c.contacto_id).maybeSingle();
+      if(testError)throw testError;
+      const residentPick=c.paso_actual==='motivo'&&['residente','soy residente','residente/copropietario','1'].includes(String(m.contenido).trim().toLowerCase());
+      const input=String(m.contenido??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+      const active=['bot','esperando_usuario'].includes(c.estado);
+      const checkPhone=residentPick||(fast&&active&&(['inicio','retomar','motivo'].includes(c.paso_actual)||input==='menu'));
+      if(checkPhone&&!testProfile?.activo)contexts=await rpc(db,'whatsapp_contextos',{p_telefono:contact.wa_id});
+      if(residentPick||(fast&&active&&['inicio','motivo','prov_motivo','aviso_externo_detalle','res_libre'].includes(c.paso_actual))){
+        if(fast&&(contexts.length===0||/\b(?:proveedor|contratista|visitante|repartidor|tecnico)\b/.test(input))){const {data:list,error:communityError}=await db.from('comunidades').select('nombre').in('estado',['activo','marcha_blanca']).order('nombre').limit(10);if(!communityError)communities=(list??[]).map((x:any)=>x.nombre);}
+      }
+      const freeText=m.tipo==='texto'&&['bot','esperando_usuario'].includes(c.estado)&&((c.paso_actual==='res_libre')||(fast&&['inicio','motivo','res_menu','prueba_inicio','prov_motivo','aviso_externo_detalle'].includes(c.paso_actual)));
+      const reception=fast&&freeText&&['inicio','motivo','res_libre'].includes(c.paso_actual)?await interpretReception(db,String(m.contenido??''),aiEnabled?aiKey:undefined):undefined;
+      const category=reception?.category??(fast&&aiEnabled&&freeText?await classifyResident(db,String(m.contenido??''),aiKey):undefined);
+      const plan=flow(c,m,contexts,{fast,natural:fast,category,intent:reception?.intent,communities,profileName:contact.nombre_whatsapp,contactPhone:contact.wa_id,testProfile});
       try {
         const committed=await rpc(db,'whatsapp_process_commit',{p_token:token,p_message:m.id,p_revision:c.revision,p_plan:plan});
         if(!committed)break;
@@ -31,7 +83,7 @@ export async function drain(db:any) {
       const version=Deno.env.get('WHATSAPP_GRAPH_VERSION')!;
       if(!/^v\d+\.\d+$/.test(version)) {await rpc(db,'whatsapp_envio_resultado',{p_token:token,p_message:item.id,p_estado:'fallido',p_error:'version_api_invalida'});continue;}
       try {
-        const response=await fetch(`https://graph.facebook.com/${version}/${Deno.env.get('WHATSAPP_PHONE_NUMBER_ID')}/messages`,{
+        const response=await fetch(`https://graph.facebook.com/${version}/${phone}/messages`,{
           method:'POST',headers:{Authorization:`Bearer ${Deno.env.get('WHATSAPP_ACCESS_TOKEN')}`,'Content-Type':'application/json'},body:JSON.stringify(metaPayload(item.to,item.reply)),signal:AbortSignal.timeout(12000)
         });
         const payload=await response.json();
@@ -41,6 +93,7 @@ export async function drain(db:any) {
         await rpc(db,'whatsapp_envio_resultado',{p_token:token,p_message:item.id,p_estado:'incierto',p_error:'respuesta_meta_no_confirmada'});
       }
     }
+    try {await guardarAdjuntos(db,deadline);} catch {console.error('Adjuntos pendientes; se reintentará');}
     return {ready:true,processed};
   } finally {await rpc(db,'whatsapp_worker_release',{p_token:token});}
 }
