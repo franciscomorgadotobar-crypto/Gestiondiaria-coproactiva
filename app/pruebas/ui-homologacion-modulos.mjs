@@ -55,7 +55,7 @@ try {
     await ctx.addInitScript(({session})=>{
       localStorage.setItem('sb-sin-configurar-auth-token',JSON.stringify(session));
     },{session});
-    let noLeidos=2,anterioresNoLeidos=3,marcadas=0,automatizaciones=0;
+    let noLeidos=2,anterioresNoLeidos=3,marcadas=0,automatizaciones=0,fallarBandeja=false;
     await ctx.route('https://sin-configurar.supabase.co/**',async route=>{
       const url=route.request().url();
       if(url.includes('/rpc/whatsapp_no_leidos'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{conversation_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',total:noLeidos},{conversation_id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',total:anterioresNoLeidos}].filter(x=>x.total))});
@@ -63,6 +63,7 @@ try {
       if(url.includes('/rpc/whatsapp_iniciar_cotizacion')){automatizaciones++;return route.fulfill({status:200,contentType:'application/json',body:'null'});}
       if(url.includes('/rpc/whatsapp_chats')){
         const args=JSON.parse(route.request().postData()), now=new Date().toISOString();
+        if(fallarBandeja&&!args.p_conv)return route.abort('failed');
         const chats=[
           {id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',contacto_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',contacto:{nombre_whatsapp:'Contacto de prueba'},estado:'atencion_humana',asignado_a:userId,motivo:'residente',ultima_interaccion:now,actividad_chat:now,ultimo_entrante:now,total:2,atenciones:[{id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',estado:'cerrada',iniciada_en:'2026-12-01T10:00:00Z'},{id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',estado:'atencion_humana'}],ultimo_mensaje:{tipo:'texto',direccion:'entrante',contenido:'Hola, necesito ayuda con la comunidad y tengo una consulta bastante larga.',creado_en:now}},
           {id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',contacto_id:'ffffffff-ffff-4fff-8fff-ffffffffffff',contacto:{nombre_whatsapp:'Otro contacto'},estado:'cerrada',motivo:'otro',ultima_interaccion:'2026-12-02T14:00:00Z',actividad_chat:'2026-12-02T14:00:00Z',total:2,atenciones:[{id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',estado:'cerrada'}],ultimo_mensaje:{tipo:'audio',direccion:'entrante',contenido:'',creado_en:'2026-12-02T14:00:00Z'}}
@@ -168,6 +169,16 @@ try {
         assert.equal(await page.locator('.wa-contact-preview').nth(1).innerText(),'Mensaje de voz');
         const filas=await page.locator('.wa-contact').evaluateAll(es=>es.map(e=>({height:e.getBoundingClientRect().height,overflow:e.scrollWidth-e.clientWidth})));
         assert.ok(filas.every(f=>f.height<=92&&f.overflow<=1),'Chats compactos sin desbordamiento: '+JSON.stringify(filas));
+        if(width<=390){
+          fallarBandeja=true;
+          await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+          await page.getByText('No se pudo actualizar la bandeja. Se conserva la información ya cargada.',{exact:true}).waitFor({timeout:20000});
+          assert.equal(await page.locator('.wa-contact').count(),2,'Conservar chats durante el fallo de red');
+          fallarBandeja=false;
+          await page.getByRole('button',{name:'Reintentar',exact:true}).click();
+          await page.getByText('No se pudo actualizar la bandeja. Se conserva la información ya cargada.',{exact:true}).waitFor({state:'hidden',timeout:15000});
+          assert.equal(await page.locator('.wa-contact').count(),2,'Recuperar bandeja sin error persistente');
+        }
         await page.locator('.wa-contact').first().click();
         await page.getByRole('heading',{name:'Contacto de prueba',exact:true}).waitFor();
         await page.getByRole('button',{name:'Ampliar fotografía'}).waitFor({timeout:15000});
