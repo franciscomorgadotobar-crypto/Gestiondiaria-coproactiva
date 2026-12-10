@@ -1,6 +1,6 @@
 import { CATEGORIES, validCategory, localCategory, parseIdentity, riskSignal, receptionIntent } from './whatsapp-ai.mjs';
 // Deterministic, versioned flows. Only text and attachment metadata enter here.
-export const FLOW_VERSION = '1.8';
+export const FLOW_VERSION = '1.9';
 export const FILE_REPLY = 'Por favor, envía los archivos a contacto@coproactiva.cl para que podamos revisarlos.';
 export const APPLICANT_REPLY = 'Gracias. Registramos tu postulación. Para completarla, envía tu currículum a contacto@coproactiva.cl.';
 export const PROVIDER_REPLY = 'Gracias. Quedaste registrado en nuestra base de proveedores. Para completar tu ficha, envía tu presentación de servicios a contacto@coproactiva.cl.';
@@ -58,7 +58,7 @@ function contextMenu(data) {
   return { text:'Selecciona tu comunidad y casa:', choices:choices.map(([id,title])=>({id,title,description:id.startsWith('context_') ? contexts[Number(id.split('_')[1])].comunidad_nombre.slice(0,72) : ''})) };
 }
 function summary(d, motive) {
-  if (motive === 'cotizacion') return `Revisa tu cotización:\n${d.nombre}\n${d.comunidad}, ${d.comuna}\nUnidades: ${d.unidades ?? 'Por confirmar'}\nServicio: ${d.servicio_nombre}\nCorreo: ${d.email || 'Sin correo'}\n${d.comentario || ''}`;
+  if (motive === 'cotizacion') return `Revisa tu solicitud comercial:\nComunidad: ${d.comunidad}\nDirección: ${d.direccion || 'Por confirmar'}\nComuna: ${d.comuna}\nContacto: ${d.nombre}\nTeléfono: ${d.telefono || 'Número de este WhatsApp'}\nCorreo: ${d.email || 'Por confirmar'}\nUnidades: ${d.unidades ?? 'Por confirmar'}\nServicio: ${d.servicio_nombre}`;
   const where = d.context ? `${d.context.comunidad_nombre} · Casa ${d.context.numero}` : `${d.comunidad} · Casa ${d.unidad}`;
   const files = Array.isArray(d.adjuntos) && d.adjuntos.length ? `\nArchivos adjuntos: ${d.adjuntos.length}` : '';
   return `Revisa tu solicitud:\n${where}\n${d.categoria_nombre || d.tipo}\nLugar: ${d.lugar}\n${d.descripcion}\nDesde: ${d.desde || 'Por confirmar'}\nRiesgo: ${d.riesgo || 'No indicado'}${files}`;
@@ -163,19 +163,29 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     const s=String(value??'');
     const m=s.match(/(?:^|[,;\n])\s*(?:comunidad|condominio)\s*:\s*([^,;\n]+)/i);
     const c=s.match(/(?:^|[,;\n])\s*comuna\s*:\s*([^,;\n]+)/i);
+    const address=s.match(/(?:^|[,;\n])\s*direcci[oó]n\s*:\s*([^,;\n]+)/i);
+    const name=s.match(/(?:^|[,;\n])\s*(?:nombre|contacto)\s*:\s*([^,;\n]+)/i);
+    if(address&&address[1].trim().length>=4&&!d.direccion){d.direccion=address[1].trim().slice(0,250);d.direccion_preguntada=true;}
+    if(name&&name[1].trim().length>=2){d.nombre=name[1].trim().slice(0,160);d.nombre_confirmado=true;}
     const u=s.match(/\b(\d{1,5})\s*(?:unidades|casas|departamentos|depto(?:s)?)\b/i);
     const email=s.match(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i);
     if(m&&!d.comunidad)d.comunidad=m[1].trim().slice(0,160);
     if(c&&!d.comuna)d.comuna=c[1].trim().slice(0,100);
     if(u&&Number(u[1])>0&&!Object.hasOwn(d,'unidades'))d.unidades=Number(u[1]);
-    if(email&&!d.email)d.email=email[0].slice(0,254);
+    if(email&&!d.email){d.email=email[0].slice(0,254);d.email_preguntado=true;}
   };
   const quoteNext=()=>{
+    d.telefono=options.contactPhone?'+'+phone(options.contactPhone):d.telefono;
     if(!d.servicio)return go('cot_servicio',quoteServicePrompt());
     if(!d.comunidad)return go('cot_comunidad',text(d.servicio==='administracion'?'Claro, podemos ayudarte con el cambio de administración. ¿Cómo se llama tu comunidad?':'¿Cómo se llama tu comunidad o condominio?'));
     if(!d.comuna)return go('cot_comuna',text('¿En qué comuna está la comunidad?'));
-    if(!Object.hasOwn(d,'unidades'))return go('cot_unidades',menu('¿Cuántas casas o departamentos tiene aproximadamente? Puedes escribir la cantidad.',[['no_se','No sé'],['omitir','Omitir']]));
-    if(!d.nombre)return go('cot_nombre',text('¿Cuál es tu nombre?'));
+    if(!d.direccion_preguntada)return go('cot_direccion',menu('¿Cuál es la dirección de la comunidad? Indica calle y número.',[['direccion_no_se','No la sé']]));
+    if(!d.nombre_confirmado){
+      if(d.nombre)return go('cot_nombre_confirmar',menu('¿La solicitud quedará a nombre de '+String(d.nombre).slice(0,100)+'?',[['nombre_si','Sí, es mi nombre'],['nombre_otro','Otro nombre']]));
+      return go('cot_nombre',text('¿Cuál es tu nombre y apellido?'));
+    }
+    if(!d.email_preguntado)return go('cot_email',menu('¿A qué correo podemos enviarte la información y la propuesta?',[['email_no_tengo','No tengo correo']]));
+    if(!Object.hasOwn(d,'unidades'))return go('cot_unidades',menu('¿Cuántas casas o departamentos tiene aproximadamente? Puedes escribir la cantidad.',[['no_se','No sé']]));
     return go('cot_confirmar',confirmation(d,'cotizacion'));
   };
   const startQuote=v=>{
@@ -448,9 +458,10 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   if(step==='res_confirmar'||step==='cot_confirmar') {
     const pick=choice(v,[['confirmar','Confirmar'],['corregir','Corregir'],['cancelar','Cancelar']]);
     if(!pick)return reply(confirmation(d,motive));
+    if(natural&&motive==='cotizacion'&&pick==='confirmar'&&(!d.direccion_preguntada||!d.nombre_confirmado||!d.email_preguntado))return quoteNext();
     if(pick==='cancelar'){result.state='cerrada';return go('fin',text('Cancelado. Puedes escribirnos cuando lo necesites.'));}
     if(pick==='corregir') {
-      if(motive==='cotizacion') { if(natural)return go('cot_corregir',text('¿Qué dato quieres corregir? Escribe el dato y su nuevo valor, por ejemplo: comuna: San Bernardo. Puedes corregir comunidad, comuna, unidades, nombre, correo o servicio.'));result.data={}; return go('cot_servicio',menu('¿Qué servicio necesitas?',SERVICES)); }
+      if(motive==='cotizacion') { if(natural)return go('cot_corregir',text('¿Qué dato quieres corregir? Escribe el dato y su nuevo valor, por ejemplo: comuna: San Bernardo. Puedes corregir comunidad, dirección, comuna, unidades, nombre, correo o servicio.'));result.data={}; return go('cot_servicio',menu('¿Qué servicio necesitas?',SERVICES)); }
       const keep={context:d.context,contexts:d.contexts,nombre:d.nombre,comunidad:d.comunidad,unidad:d.unidad,relacion:d.relacion,validacion:d.validacion,adjuntos:d.adjuntos};result.data=keep;d=keep;return go('res_menu',RESIDENT);
     }
     d.confirmado=true;result.state='derivada';result.step='registrada';
@@ -458,13 +469,16 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     return result; // A success response is produced only by the committed DB operation.
   }
   if(natural&&step==='cot_corregir'){
-    const m=v.match(/^(comunidad|condominio|comuna|unidades|nombre|correo|email|servicio)\s*[:=]\s*(.+)$/i);
+    const m=v.match(/^(comunidad|condominio|direcci[oó]n|comuna|unidades|nombre|correo|email|servicio)\s*[:=]\s*(.+)$/i);
     if(!m)return reply(text('Escribe el dato y su nuevo valor. Ejemplo: comunidad: Los Almendros.'));
     const k=norm(m[1]),val=m[2].trim();
     if(k==='servicio'){const p=serviceIntent(val)||choice(val,SERVICES);if(!p)return reply(text('Indica el servicio correcto: cambio de administración, primera administración, auditoría, asesoría u otro.'));setService(p);}
     else if(k==='unidades'){const n=Number(val);if(!Number.isInteger(n)||n<1||n>100000){if(['no se','omitir'].includes(norm(val)))d.unidades=null;else return reply(text('Indica una cantidad válida o escribe “no sé”.'));}else d.unidades=n;}
     else if(k==='correo'||k==='email'){if(['no','omitir'].includes(norm(val)))d.email=null;else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val))return reply(text('Indica un correo válido.'));else d.email=val;}
-    else d[k==='condominio'?'comunidad':k]=val.slice(0,160);
+    else d[k==='condominio'?'comunidad':k]=val.slice(0,250);
+    if(k==='nombre')d.nombre_confirmado=true;
+    if(k==='direccion')d.direccion_preguntada=true;
+    if(k==='correo'||k==='email')d.email_preguntado=true;
     return quoteNext();
   }
   if(natural&&['cot_servicio','cot_servicio_otro'].includes(step)){
@@ -479,6 +493,19 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     }
     setService(pick);d.nombre||=profileName||undefined;quoteFacts(v);return quoteNext();
   }
+  if(natural&&step==='cot_nombre_confirmar'){
+    if(['nombre_si','si','si es mi nombre','correcto'].includes(norm(v)))d.nombre_confirmado=true;
+    else if(['nombre_otro','otro nombre','no'].includes(norm(v))){delete d.nombre;return go('cot_nombre',text('¿Cuál es el nombre y apellido del contacto?'));}
+    else if(v.length>=2&&v.length<=160&&!/\d|@/.test(v)){d.nombre=v;d.nombre_confirmado=true;}
+    else return reply(d.last_prompt);
+    return quoteNext();
+  }
+  if(natural&&step==='cot_direccion'){
+    if(['direccion_no_se','no la se','no se','omitir'].includes(norm(v)))d.direccion=null;
+    else if(v.length>=4&&v.length<=250){quoteFacts(v);if(!d.direccion)d.direccion=v;}
+    else return reply(text('Indica calle y número, o escribe “No la sé”.'));
+    d.direccion_preguntada=true;return quoteNext();
+  }
   if(natural&&['cot_nombre','cot_comunidad','cot_comuna','cot_unidades','cot_email','cot_comentario'].includes(step)){
     if(step==='cot_unidades'){
       const n=Number(v);
@@ -486,15 +513,17 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
       else if(Number.isInteger(n)&&n>0&&n<=100000)d.unidades=n;
       else {quoteFacts(v);if(!Object.hasOwn(d,'unidades'))return reply(text('Escribe una cantidad aproximada o “no sé”.'));}
     }else if(step==='cot_email'){
-      if(['no','omitir'].includes(norm(v)))d.email=null;
+      if(['no','omitir','email_no_tengo','no tengo correo'].includes(norm(v)))d.email=null;
       else if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))d.email=v;
-      else return reply(text('Indica un correo válido o responde “No”.'));
+      else return reply(text('Indica un correo válido o responde “No tengo correo”.'));
+      d.email_preguntado=true;
     }else if(step==='cot_comentario'){
       if(norm(v)!=='no')d.comentario=[d.comentario,v].filter(Boolean).join('\n').slice(0,1500);
     }else{
       const k={cot_nombre:'nombre',cot_comunidad:'comunidad',cot_comuna:'comuna'}[step];
       quoteFacts(v);
-      if(!d[k])d[k]=v.split(/[,;\n]/)[0].replace(/^(?:nombre|condominio|comunidad|comuna)\s*:\s*/i,'').trim().slice(0,160);
+      if(!d[k]||k==='nombre')d[k]=v.split(/[,;\n]/)[0].replace(/^(?:nombre|condominio|comunidad|comuna)\s*:\s*/i,'').trim().slice(0,160);
+      if(k==='nombre')d.nombre_confirmado=true;
     }
     return quoteNext();
   }

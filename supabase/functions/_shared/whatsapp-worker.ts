@@ -65,7 +65,7 @@ export async function drain(db:any) {
       }
       const freeText=m.tipo==='texto'&&['bot','esperando_usuario'].includes(c.estado)&&((c.paso_actual==='res_libre')||(fast&&['inicio','motivo','res_menu','prueba_inicio','prov_motivo','aviso_externo_detalle'].includes(c.paso_actual)));
       const category=fast&&aiEnabled&&freeText?await classifyResident(db,String(m.contenido??''),aiKey):undefined;
-      const plan=flow(c,m,contexts,{fast,natural:fast,category,communities,profileName:contact.nombre_whatsapp,testProfile});
+      const plan=flow(c,m,contexts,{fast,natural:fast,category,communities,profileName:contact.nombre_whatsapp,contactPhone:contact.wa_id,testProfile});
       try {
         const committed=await rpc(db,'whatsapp_process_commit',{p_token:token,p_message:m.id,p_revision:c.revision,p_plan:plan});
         if(!committed)break;
