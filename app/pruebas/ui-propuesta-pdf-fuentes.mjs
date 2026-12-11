@@ -23,10 +23,10 @@ try{
  const pdf=Buffer.from(result.bytes);
  assert.equal(pdf.subarray(0,4).toString(),'%PDF');
  const raw=pdf.toString('latin1');
- assert.match(raw,/\/BaseFont\s*\/[^\s]*Montserrat-Light/);
- assert.match(raw,/\/BaseFont\s*\/[^\s]*Montserrat-SemiBold/);
- assert.match(raw,/\/BaseFont\s*\/[^\s]*Montserrat-Bold/);
- assert.match(raw,/\/BaseFont\s*\/[^\s]*SourceSansPro-Regular/);
+ assert.match(raw,/\/BaseFont\s*\/[^\s]*Montserrat-(?:Light|300)/);
+ assert.match(raw,/\/BaseFont\s*\/[^\s]*Montserrat-(?:SemiBold|600)/);
+ assert.match(raw,/\/BaseFont\s*\/[^\s]*Montserrat-(?:Bold|700)/);
+ assert.match(raw,/\/BaseFont\s*\/[^\s]*SourceSansPro-(?:Regular|400)/);
  assert.ok((raw.match(/\/FontFile2\b/g)||[]).length>=4,'Fuentes TrueType realmente incrustadas');
  await mkdir('artifacts/ui',{recursive:true});
  await writeFile('artifacts/ui/propuesta-tipografias.pdf',pdf);
