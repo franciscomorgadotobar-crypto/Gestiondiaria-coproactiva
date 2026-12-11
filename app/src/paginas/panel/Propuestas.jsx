@@ -281,7 +281,7 @@ export default function Propuestas() {
       prospecto_id:prospectoId||null,
       actualizado_por:perfil?.id,actualizado_en:new Date().toISOString()
     };
-    if(!regenerar&&guardadaActual?.datos?.pdfArchivado?.versionGenerador===2&&guardadaActual?.datos?.pdfArchivado?.id&&guardadaActual.nombre===nombre&&
+    if(!regenerar&&guardadaActual?.datos?.pdfArchivado?.versionGenerador===3&&guardadaActual?.datos?.pdfArchivado?.id&&guardadaActual.nombre===nombre&&
       guardadaActual.prospecto_id===(prospectoId||null)&&
       canonico(datosPropuesta({...guardadaActual.datos,pdfArchivado:null}))===canonico(payload.datos)&&
       canonico({...OPCIONES_PROPUESTA,...guardadaActual.opciones})===canonico(opts)){
@@ -316,7 +316,7 @@ export default function Propuestas() {
         if(prospectoId)await sincronizarCarpetaProspecto(prospectoId);
         const {generarPdfPropuesta}=await import('../../lib/propuestaPdf');
         const archivo=await archivarPdfPropuesta(await generarPdfPropuesta(vista,cliente),data.id);
-        const datos={...data.datos,pdfArchivado:{id:archivo.id,nombre:archivo.nombre,mime:archivo.mime||'application/pdf',versionGenerador:2,fecha:new Date().toISOString()}};
+        const datos={...data.datos,pdfArchivado:{id:archivo.id,nombre:archivo.nombre,mime:archivo.mime||'application/pdf',versionGenerador:3,fecha:new Date().toISOString()}};
         const {data:final,error:errorVinculo}=await supabase.from('propuestas_comerciales').update({datos,actualizado_en:new Date().toISOString()})
           .eq('id',data.id).eq('actualizado_en',data.actualizado_en)
           .select('id,nombre,datos,opciones,prospecto_id,actualizado_en').single();
