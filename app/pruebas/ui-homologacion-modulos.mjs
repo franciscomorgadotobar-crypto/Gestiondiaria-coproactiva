@@ -55,7 +55,7 @@ try {
     await ctx.addInitScript(({session})=>{
       localStorage.setItem('sb-sin-configurar-auth-token',JSON.stringify(session));
     },{session});
-    let noLeidos=2,anterioresNoLeidos=3,marcadas=0,automatizaciones=0;
+    let noLeidos=2,anterioresNoLeidos=3,marcadas=0,automatizaciones=0,fallarBandeja=false;
     await ctx.route('https://sin-configurar.supabase.co/**',async route=>{
       const url=route.request().url();
       if(url.includes('/rpc/whatsapp_no_leidos'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{conversation_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',total:noLeidos},{conversation_id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',total:anterioresNoLeidos}].filter(x=>x.total))});
@@ -63,6 +63,7 @@ try {
       if(url.includes('/rpc/whatsapp_iniciar_cotizacion')){automatizaciones++;return route.fulfill({status:200,contentType:'application/json',body:'null'});}
       if(url.includes('/rpc/whatsapp_chats')){
         const args=JSON.parse(route.request().postData()), now=new Date().toISOString();
+        if(fallarBandeja&&!args.p_conv)return route.abort('failed');
         const chats=[
           {id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',contacto_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',contacto:{nombre_whatsapp:'Contacto de prueba'},estado:'atencion_humana',asignado_a:userId,motivo:'residente',ultima_interaccion:now,actividad_chat:now,ultimo_entrante:now,total:2,atenciones:[{id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',estado:'cerrada',iniciada_en:'2026-12-01T10:00:00Z'},{id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',estado:'atencion_humana'}],ultimo_mensaje:{tipo:'texto',direccion:'entrante',contenido:'Hola, necesito ayuda con la comunidad y tengo una consulta bastante larga.',creado_en:now}},
           {id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',contacto_id:'ffffffff-ffff-4fff-8fff-ffffffffffff',contacto:{nombre_whatsapp:'Otro contacto'},estado:'cerrada',motivo:'otro',ultima_interaccion:'2026-12-02T14:00:00Z',actividad_chat:'2026-12-02T14:00:00Z',total:2,atenciones:[{id:'cccccccc-cccc-4ccc-8ccc-cccccccccccc',estado:'cerrada'}],ultimo_mensaje:{tipo:'audio',direccion:'entrante',contenido:'',creado_en:'2026-12-02T14:00:00Z'}}
@@ -71,7 +72,7 @@ try {
       }
       if(url.includes('/rest/v1/whatsapp_messages?')){
         const ids=new URL(url).searchParams.get('conversation_id');assert.match(ids,/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/);assert.match(ids,/eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/);
-        return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',conversation_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',direccion:'entrante',tipo:'imagen',contenido:'',estado:'recibido',creado_en:new Date().toISOString(),metadatos:{media_id:'12345678'},orden:123},{id:'11111111-1111-4111-8111-111111111111',conversation_id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',direccion:'entrante',tipo:'texto',contenido:'Mensaje de atención anterior',estado:'recibido',creado_en:'2026-12-01T10:00:00Z',orden:100}])});
+        return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify([{id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',conversation_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',direccion:'entrante',tipo:'imagen',contenido:'',estado:'recibido',creado_en:new Date().toISOString(),metadatos:{media_id:'12345678'},orden:123},{id:'11111111-1111-4111-8111-111111111111',conversation_id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',direccion:'entrante',tipo:'texto',contenido:'Mensaje de atención anterior',estado:'recibido',creado_en:'2026-12-01T10:00:00Z',orden:100},...Array.from({length:18},(_,i)=>({id:'scroll-message-'+i,conversation_id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',direccion:'saliente',tipo:'texto',contenido:'Mensaje histórico '+i+' para comprobar desplazamiento en un chat extenso.',estado:'leido',creado_en:'2026-12-01T09:00:00Z',orden:50+i}))])});
       }
       if(url.includes('/functions/v1/whatsapp-media'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,url:'https://sin-configurar.supabase.co/qa-photo.png',nombre:'QA.png',mime:'image/png',bytes:68,vence_en:Date.now()+300000})});
       if(url.endsWith('/qa-photo.png'))return route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aY0kAAAAASUVORK5CYII=','base64')});
@@ -168,6 +169,16 @@ try {
         assert.equal(await page.locator('.wa-contact-preview').nth(1).innerText(),'Mensaje de voz');
         const filas=await page.locator('.wa-contact').evaluateAll(es=>es.map(e=>({height:e.getBoundingClientRect().height,overflow:e.scrollWidth-e.clientWidth})));
         assert.ok(filas.every(f=>f.height<=92&&f.overflow<=1),'Chats compactos sin desbordamiento: '+JSON.stringify(filas));
+        if(width<=390){
+          fallarBandeja=true;
+          await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+          await page.getByText('No se pudo actualizar la bandeja. Se conserva la información ya cargada.',{exact:true}).waitFor({timeout:20000});
+          assert.equal(await page.locator('.wa-contact').count(),2,'Conservar chats durante el fallo de red');
+          fallarBandeja=false;
+          await page.getByRole('button',{name:'Reintentar',exact:true}).click();
+          await page.getByText('No se pudo actualizar la bandeja. Se conserva la información ya cargada.',{exact:true}).waitFor({state:'hidden',timeout:15000});
+          assert.equal(await page.locator('.wa-contact').count(),2,'Recuperar bandeja sin error persistente');
+        }
         await page.locator('.wa-contact').first().click();
         await page.getByRole('heading',{name:'Contacto de prueba',exact:true}).waitFor();
         await page.getByRole('button',{name:'Ampliar fotografía'}).waitFor({timeout:15000});
@@ -177,6 +188,20 @@ try {
         assert.equal(marcadas,2,'El chat agrupa y marca las dos atenciones para el usuario actual');
         await page.getByRole('button',{name:'Cerrar',exact:true}).click();
         assert.equal(await page.getByRole('dialog',{name:'Fotografía ampliada'}).count(),0);
+        if(width<=390){
+          const hist=page.locator('.wa-history');
+          await page.waitForFunction(()=>{const h=document.querySelector('.wa-history');return h&&h.scrollHeight>h.clientHeight+200&&h.scrollTop>100;});
+          const bounds=await page.evaluate(()=>{const h=document.querySelector('.wa-history'),c=document.querySelector('.wa-compose'),n=document.querySelector('.barra-inferior-movil');return {height:h.clientHeight,content:h.scrollHeight,composer:c.getBoundingClientRect().bottom,viewport:window.visualViewport?.height||innerHeight,navHidden:!n||getComputedStyle(n).display==='none'};});
+          assert.ok(bounds.height>80&&bounds.content>bounds.height,'Historial con scroll real '+JSON.stringify(bounds));
+          assert.ok(bounds.composer<=bounds.viewport+2&&bounds.navHidden,'Compositor visible y sin navegación superpuesta '+JSON.stringify(bounds));
+          await hist.hover();await page.mouse.wheel(0,-500);
+          await page.waitForFunction(()=>{const h=document.querySelector('.wa-history');return h.scrollHeight-h.clientHeight-h.scrollTop>150;});
+          await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+          await page.waitForTimeout(400);
+          assert.ok(await hist.evaluate(h=>h.scrollHeight-h.clientHeight-h.scrollTop>150),'Actualizar no debe arrastrar al final mientras se lee');
+          await hist.hover();await page.mouse.wheel(0,2000);
+          await page.waitForFunction(()=>{const h=document.querySelector('.wa-history');return h.scrollHeight-h.clientHeight-h.scrollTop<5;});
+        }
         const clip=page.locator('.wa-compose').getByRole('button',{name:'Seleccionar mensaje automatizado'});
         await clip.click();
         const picker=page.getByRole('region',{name:'Seleccionar mensaje automatizado'});
