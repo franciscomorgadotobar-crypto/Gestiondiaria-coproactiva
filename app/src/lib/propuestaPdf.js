@@ -38,16 +38,17 @@ export async function generarPdfPropuesta(vista,cliente){
   if(!rows.length)return;
   const n=rows[0].cells.length;
   const honorarios=!!el.closest('.propuesta-honorarios');
+  const portada=!!el.closest('.propuesta-portada');
   const ratios=n===2?(honorarios?[.68,.32]:[.34,.66]):n===4?[.17,.48,.15,.20]:Array(n).fill(1/n);
   const widths=ratios.map(v=>v*max);
   const head=rows[0].querySelector('th')?rows.shift():null;
   function preparar(row,header){
    const total=honorarios&&[...row.cells].every(c=>{const s=c.style.background.replace(/\s/g,'').toLowerCase();return s==='#2b3138'||s==='rgb(43,49,56)';});
    const cells=[...row.cells].map((c,i)=>{
-    const size=total?(i===0?11:15):header?9:10;
+    const size=portada?(i===0?8:11):total?(i===0?11:15):header?9:10;
     const bold=total||header||i===0||Number(c.style.fontWeight)>=600;
     tipografia(size,bold);
-    return {lines:doc.splitTextToSize(texto(c),widths[i]-6),size,bold,right:honorarios&&i===1,accent:!!el.closest('.propuesta-atencion')&&i===0};
+    return {lines:doc.splitTextToSize(portada&&i===0?texto(c).toUpperCase():texto(c),widths[i]-6),size,bold,right:honorarios&&i===1,accent:!!el.closest('.propuesta-atencion')&&i===0,meta:portada&&i===0};
    });
    return {cells,total,lines:Math.max(1,...cells.map(c=>c.lines.length))};
   }
@@ -55,8 +56,8 @@ export async function generarPdfPropuesta(vista,cliente){
    const h=count*5+4;let x=m;
    r.cells.forEach((c,i)=>{
     doc.setFillColor(...(r.total?tinta:header?tinta:idx%2?[255,255,255]:[250,246,240]));
-    doc.setDrawColor(232,228,224);doc.rect(x,y-3,widths[i],h,'FD');
-    tipografia(c.size,c.bold,header||r.total?[255,255,255]:c.accent?naranja:tinta);
+    doc.setDrawColor(232,228,224);if(portada){doc.setLineWidth(.18);doc.line(x,y-3+h,x+widths[i],y-3+h);}else doc.rect(x,y-3,widths[i],h,'FD');
+    tipografia(c.size,c.bold,header||r.total?[255,255,255]:c.accent?naranja:c.meta?gris:tinta);
     c.lines.slice(offset,offset+count).forEach((l,k)=>doc.text(l,c.right?x+widths[i]-3:x+3,y+1.8+k*5,{align:c.right?'right':'left'}));
     x+=widths[i];
    });y+=h;
@@ -93,7 +94,7 @@ export async function generarPdfPropuesta(vista,cliente){
   if(tag==='TABLE'){tabla(n);return;}
   if(tag==='IMG'){
    const img=await logoDesdeImagen(n);if(!img)throw new Error('No se pudo cargar el logotipo corporativo.');
-   const w=55,h=w/img.ratio;asegurar(h+8);doc.addImage(img.data,'PNG',m,y-4,w,h);y+=h+9;regla();return;
+   const w=38,h=w/img.ratio;asegurar(h+8);doc.addImage(img.data,'PNG',m,y-4,w,h);y+=h+9;regla(tinta);return;
   }
   if(n.classList.contains('propuesta-cierre')){
    const img=await logoDesdeImagen(n.querySelector('img'));
@@ -113,8 +114,9 @@ export async function generarPdfPropuesta(vista,cliente){
     crop.getContext('2d').drawImage(canvas,0,0);asegurar(w*150/crop.width+5);doc.addImage(crop.toDataURL('image/png'),'PNG',m,y-3,w,w*150/crop.width);y+=w*150/crop.width+4;
    }return;
   }
+  if(n.classList.contains('propuesta-etiqueta-portada')){y+=4;escribir(texto(n).toUpperCase(),{size:9,bold:true,color:naranja,gap:6});return;}
   if(tag==='H1'||tag==='H2'||tag==='H3'){
-   asegurar(22);escribir(texto(n),{size:tag==='H1'?29:tag==='H2'?17:10,bold:tag!=='H1',color:tag==='H3'?naranja:tinta,gap:5});return;
+   asegurar(22);escribir(texto(n),{size:tag==='H1'?25:tag==='H2'?17:10,bold:tag!=='H1',color:tag==='H3'?naranja:tinta,gap:5});return;
   }
   if(tag==='UL'||tag==='OL'){
    for(const li of n.children){
@@ -123,7 +125,7 @@ export async function generarPdfPropuesta(vista,cliente){
     tipografia(12,true,naranja);doc.text('•',m,y);escribir(str,{indent:6,gap:3});
    }return;
   }
-  if(tag==='P'){escribir(texto(n));return;}
+  if(tag==='P'){escribir(texto(n));if(n.closest('.propuesta-portada'))y+=10;return;}
   // El encabezado de sección incluye el número y el título.
   if(n.querySelector(':scope > h2')){
    asegurar(30);const numero=n.querySelector(':scope > span');
