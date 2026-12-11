@@ -40,3 +40,7 @@ test('señales del interlocutor y plan seguro', () => {
   assert.equal(s.replies.length, 1);
   assert.deepEqual(s.data, { a: 1 });
 });
+
+test('la bienvenida tras «menu» (paso retomar) no cuenta como saludo repetido', () => {
+  assert.deepEqual(auditarPlan(plan('Bienvenido a Coproactiva. ¿En qué podemos ayudarte?'), { conversacion: conv({}, 'retomar') }), []);
+});

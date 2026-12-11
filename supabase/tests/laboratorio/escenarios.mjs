@@ -62,7 +62,8 @@ export function generarEscenarios() {
   // 7. Avería de residente con dos unidades.
   AVERIAS.forEach(a => lista.push(nuevo('averia_dos_unidades', [t('Hola'), t(a)], { sinCriticos: true, paso: 'res_contexto' }, DOS_UNIDADES)));
   // 8. Solicitud de persona.
-  HUMANO.forEach(h => SALUDOS.slice(0, 5).forEach((s, j) => lista.push(nuevo('humano', [t(s + h)], { estado: 'derivada', sinCriticos: true }, j % 2 ? [RESIDENTE] : []))));
+  // Sin motivo, primero se pregunta (una vez) y luego se deriva con contexto.
+  HUMANO.forEach(h => SALUDOS.slice(0, 5).forEach((s, j) => lista.push(nuevo('humano', [t(s + h), t('es por un problema con los gastos comunes')], { estado: 'derivada', sinCriticos: true, pasoUno: 'humano_motivo' }, j % 2 ? [RESIDENTE] : []))));
   // 9. Proveedores.
   PROVEEDOR.forEach(p => SALUDOS.slice(0, 4).forEach(s => lista.push(nuevo('proveedor', [t(s + p), t('Empresa Demo SpA')], { sinCriticos: true, accion: 'proveedor' }))));
   // 10. Postulación.

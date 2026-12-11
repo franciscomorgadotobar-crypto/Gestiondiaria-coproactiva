@@ -375,7 +375,13 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(intent==='saludo')return reply(step==='motivo'&&!primerContacto?text('Cuéntanos en qué te podemos ayudar. Por ejemplo: cotizar administración, reportar algo en tu comunidad o hablar con una persona.'):WELCOME);
     if(intent==='cortesia')return reply(text('¡De nada! Si necesitas algo más, estamos para ayudarte.'));
     if(intent==='finalizar')return finish();
-    if(intent==='humano'){d.descripcion=v;return handoff();}
+    if(intent==='humano'){
+      d.descripcion=v;
+      // Pedido sin contexto: una sola pregunta para que la persona que atienda llegue informada.
+      const resto=norm(sustantivo(v)).replace(/[¿?¡!.,;:]+/g,' ').replace(/\b(?:hola+|buenas|buenos|buen|dias|dia|tardes|noches|necesito|quiero|quisiera|prefiero|puedo|podria|me|puede[n]?|por favor|hablar|conversar|comunicarme|contactarme|atender|atiendame|atenderme|con|un|una|el|la|alguien|persona|humano|real|ejecutiv[oa]|encargad[oa]|administrador[a]?|administracion|admin)\b/g,' ').trim();
+      if(resto.split(/\s+/).filter(Boolean).length<3)return go('humano_motivo',text('Claro, te comunicaremos con una persona de Coproactiva. Para que te atienda con contexto, cuéntanos brevemente el motivo.'));
+      return handoff();
+    }
     if(intent==='propiedades'){d={nombre:profileName||undefined,descripcion:v,tema:'propiedades'};result.data=d;result.motive='otro';result.state='derivada';return go('humano',text('Gracias por tu interés en nuestras propiedades. Una persona de Coproactiva revisará tu consulta y te contactará para orientarte.'));}
     if(intent==='proveedor_aclarar'){
       d.relacion='proveedor';result.motive='proveedor';return go('prov_motivo',providerPrompt());
@@ -435,6 +441,13 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
       d.relacion='residente';return askIdentity();
     }
     result.step='motivo';return naturalReception(v,false);
+  }
+  // Respuesta al motivo antes de derivar: cualquier respuesta se adjunta y pasa a una persona.
+  if(step==='humano_motivo'){
+    const extra=incoming.tipo==='texto'?String(v??'').trim():'[Archivo adjunto]';
+    d.descripcion=[d.descripcion,extra].filter(Boolean).join('\n').slice(0,1500);
+    if(incoming.tipo==='texto'&&riskSignal(v))return fastUrgent();
+    return handoff();
   }
   if(natural&&!test&&step==='motivo'&&['info_servicios','humano'].includes(norm(v))){if(norm(v)==='humano')return handoff();d.aclaraciones=0;return go('info_servicios',serviceInfo());}
   if(natural&&!test&&step==='info_servicios'){
