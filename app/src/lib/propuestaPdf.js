@@ -57,7 +57,7 @@ export async function generarPdfPropuesta(vista,cliente){
     doc.setFillColor(...(r.total?tinta:header?tinta:idx%2?[255,255,255]:[250,246,240]));
     doc.setDrawColor(232,228,224);doc.rect(x,y-3,widths[i],h,'FD');
     tipografia(c.size,c.bold,header||r.total?[255,255,255]:c.accent?naranja:tinta);
-    c.lines.slice(offset,offset+count).forEach((l,k)=>doc.text(l,c.right?x+widths[i]-3:x+3,y+1+k*5,{align:c.right?'right':'left'}));
+    c.lines.slice(offset,offset+count).forEach((l,k)=>doc.text(l,c.right?x+widths[i]-3:x+3,y+1.8+k*5,{align:c.right?'right':'left'}));
     x+=widths[i];
    });y+=h;
   }
@@ -107,10 +107,10 @@ export async function generarPdfPropuesta(vista,cliente){
     const canvas=document.createElement('canvas');canvas.width=1000;canvas.height=150;
     const ctx=canvas.getContext('2d');ctx.font="78px 'Retro Signature', cursive";ctx.fillStyle='#2b3138';
     const ancho=ctx.measureText(firma).width;ctx.fillText(firma,5,105,980);
-    const w=Math.min(max,Math.max(30,ancho*.18));asegurar(26);
+    const w=Math.min(max,Math.max(30,ancho*.18));
     // Recorta el margen derecho sin cambiar la proporción de la firma.
     const crop=document.createElement('canvas');crop.width=Math.min(1000,Math.ceil(ancho+20));crop.height=150;
-    crop.getContext('2d').drawImage(canvas,0,0);doc.addImage(crop.toDataURL('image/png'),'PNG',m,y-3,w,w*150/crop.width);y+=w*150/crop.width+4;
+    crop.getContext('2d').drawImage(canvas,0,0);asegurar(w*150/crop.width+5);doc.addImage(crop.toDataURL('image/png'),'PNG',m,y-3,w,w*150/crop.width);y+=w*150/crop.width+4;
    }return;
   }
   if(tag==='H1'||tag==='H2'||tag==='H3'){
@@ -137,7 +137,7 @@ export async function generarPdfPropuesta(vista,cliente){
  // El footer está en un slot; se reconstruye como pie repetido.
  const bloques=[...vista.children].filter(n=>n.getAttribute('slot')!=='footer');
  for(const b of bloques){
-  if(b.style.breakBefore==='page'||b.style.pageBreakBefore==='always'){if(y>24)pagina();}
+  if(b.style.breakBefore==='page'||b.style.pageBreakBefore==='always'){if(y>inicio)pagina();}
   // Mantener secciones cortas con su tabla cuando caben en una hoja.
   const tablaPrincipal=b.querySelector('table');
   if(b.classList.contains('propuesta-seccion')&&tablaPrincipal){
