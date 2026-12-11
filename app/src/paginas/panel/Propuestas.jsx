@@ -253,7 +253,7 @@ export default function Propuestas() {
     return()=>{window.removeEventListener('afterprint',finalizar);finalizar();};
   },[]);
 
-  const guardar = async () => {
+  const guardar = async ({regenerar=false}={}) => {
     if(bloqueoGuardado.current||guardando||cargando)return;
     if(!prospectoId&&!sel){setAviso('Selecciona un prospecto del CRM antes de guardar.');return;}
     if(!sel&&!plantillaLista){setAviso('No se ha cargado la plantilla.');return;}
@@ -281,7 +281,7 @@ export default function Propuestas() {
       prospecto_id:prospectoId||null,
       actualizado_por:perfil?.id,actualizado_en:new Date().toISOString()
     };
-    if(guardadaActual?.datos?.pdfArchivado?.id&&guardadaActual.nombre===nombre&&
+    if(!regenerar&&guardadaActual?.datos?.pdfArchivado?.versionGenerador===2&&guardadaActual?.datos?.pdfArchivado?.id&&guardadaActual.nombre===nombre&&
       guardadaActual.prospecto_id===(prospectoId||null)&&
       canonico(datosPropuesta({...guardadaActual.datos,pdfArchivado:null}))===canonico(payload.datos)&&
       canonico({...OPCIONES_PROPUESTA,...guardadaActual.opciones})===canonico(opts)){
@@ -316,7 +316,7 @@ export default function Propuestas() {
         if(prospectoId)await sincronizarCarpetaProspecto(prospectoId);
         const {generarPdfPropuesta}=await import('../../lib/propuestaPdf');
         const archivo=await archivarPdfPropuesta(await generarPdfPropuesta(vista,cliente),data.id);
-        const datos={...data.datos,pdfArchivado:{id:archivo.id,nombre:archivo.nombre,mime:archivo.mime||'application/pdf',fecha:new Date().toISOString()}};
+        const datos={...data.datos,pdfArchivado:{id:archivo.id,nombre:archivo.nombre,mime:archivo.mime||'application/pdf',versionGenerador:2,fecha:new Date().toISOString()}};
         const {data:final,error:errorVinculo}=await supabase.from('propuestas_comerciales').update({datos,actualizado_en:new Date().toISOString()})
           .eq('id',data.id).eq('actualizado_en',data.actualizado_en)
           .select('id,nombre,datos,opciones,prospecto_id,actualizado_en').single();
@@ -418,9 +418,10 @@ export default function Propuestas() {
           <p style={{margin:'0 0 8px',fontSize:13}}><strong>{nombreDocumento}</strong></p>
           <p style={{margin:'0 0 12px',fontSize:12,color:'#696969'}}>{prospectoId?'Se guarda automáticamente en la ficha comercial.':'Selecciona un prospecto para vincular el documento al CRM.'}</p>
           {opts.honorarios&&!calc.total&&<p style={p.warn}>Completa los honorarios si están disponibles. Si aún no los conoces, puedes guardar la propuesta como borrador.</p>}
-          <button style={{...p.btn,width:'100%'}} onClick={guardar} disabled={guardando||cargando||!d.comunidad.trim()||(!sel&&(!prospectoId||!plantillaLista))}>{guardando?'Guardando…':sel?'Guardar cambios':'Guardar documento en CRM'}</button>
+          <button style={{...p.btn,width:'100%'}} onClick={()=>guardar()} disabled={guardando||cargando||!d.comunidad.trim()||(!sel&&(!prospectoId||!plantillaLista))}>{guardando?'Guardando…':sel?'Guardar cambios':'Guardar documento en CRM'}</button>
           <button type="button" style={{...p.btnGhost,width:'100%',marginTop:8}} onClick={()=>{setVistaMovil('doc');document.querySelector('.propuesta-docwrap')?.scrollTo({top:0});}}>Vista previa</button>
           {registros[sel]?.datos?.pdfArchivado&&<button type="button" style={{...p.btnGhost,width:'100%',marginTop:8}} disabled={descargando||guardando} onClick={descargarArchivado}>{descargando?'Descargando…':'Descargar PDF guardado'}</button>}
+          {registros[sel]?.datos?.pdfArchivado&&<button type="button" style={{...p.btnGhost,width:'100%',marginTop:8}} disabled={descargando||guardando||cargando} onClick={()=>guardar({regenerar:true})}>Regenerar PDF y guardar versión</button>}
           {sel&&!registros[sel]?.datos?.pdfArchivado&&<small style={{display:'block',marginTop:8}}>PDF pendiente de archivar.</small>}
           {sel&&prospectoId&&<Link style={{display:'block',marginTop:10,fontSize:13}} to={'/pipeline?prospecto='+encodeURIComponent(prospectoId)}>Ir a la ficha comercial →</Link>}
         </div>
