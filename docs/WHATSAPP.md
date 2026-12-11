@@ -126,3 +126,18 @@ El flujo conserva datos aunque lleguen fuera de orden. Reconoce localmente direc
 ## v2.2: proveedores y contexto de recepción
 
 Se amplía el vocabulario permitido de Groq (ofertas, rubros, inscripción, colaboración y cotizaciones plurales). Se usa contexto previo filtrado de aclaraciones de la atención, no historial completo ni texto íntegro. Las señales explícitas de inscripción/presentación de proveedor prevalecen sobre palabras comerciales genéricas. Extracción local de empresa y rubro; si están disponibles se registra mediante la transacción existente y se solicita enviar presentación a contacto@coproactiva.cl. Si faltan datos se indica el correo desde la primera respuesta y se pregunta solo lo pendiente. No es validación de proveedor ni confirmación de una reunión. Facturas e incidencias siguen rutas separadas. Worker v34 y webhook v35 activos. Pruebas locales y transacción revertida verificadas; Groq respondió HTTP 200. No se modificaron las conversaciones humanas ni se enviaron mensajes reales. Respaldo worker v33/webhook v34.
+
+## Memoria por contacto (motor 2.4, P0)
+
+- Identidad: el número (`whatsapp_contacts`). El nombre es un atributo.
+- `whatsapp_contacts.memoria`: datos de la persona (nombre, correo, rol) y, por separado, de cada comunidad (nombre, dirección, comuna, unidades). Cada dato tiene estado (`confirmado`, `inferido`, `corregido`), fuente, mensaje, conversación, fecha y versión.
+- `whatsapp_memoria_cambios`: auditoría de cada cambio (valor anterior y nuevo). Solo lectura para administradores.
+- Se guarda en la misma transacción que confirma el lote (`whatsapp_process_commit_lote`), con control de versión. Requiere `agrupacion_activa=true`. Los contactos de prueba no generan memoria.
+- Interruptor `whatsapp_config.memoria_modo`:
+  - `apagada`: sin memoria.
+  - `sombra`: registra memoria y auditoría; el bot no la usa al responder.
+  - `activa`: no vuelve a pedir nombre ni correo confirmados; con una comunidad conocida pregunta una vez «¿La cotización es para X?»; con varias, solo usa los datos de la que la persona nombre. Los datos inferidos o aproximados no se reutilizan.
+- Siempre activo en 2.4 (independiente del interruptor): correcciones explícitas en cualquier paso de la cotización («son 84, no 80», «mi correo correcto es…», «la dirección es…») y respuesta a «ya te lo mandé» (con `activa`, además revisa los mensajes anteriores de la atención).
+- Pendiente (P1): marcar como desactualizados cotización y borrador cuando una corrección afecta un prospecto ya creado.
+
+Reversión: `update whatsapp_config set memoria_modo='apagada' where id;`. Código: volver a publicar worker v35 y webhook v36 (commit `a92e0587`).
