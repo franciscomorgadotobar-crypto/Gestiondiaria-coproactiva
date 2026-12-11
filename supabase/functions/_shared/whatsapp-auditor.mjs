@@ -37,7 +37,8 @@ export function auditarPlan(plan, contexto = {}) {
     if (MONTO.test(t)) agregar('monto_no_autorizado', SEVERIDAD.critica, 'La respuesta incluye un monto');
     if (PROMESA.test(t) && !contexto.accionesConfirmadas) agregar('promesa_sin_evidencia', SEVERIDAD.critica, 'Afirma una acción no confirmada por el sistema');
     // Saludo repetido: la conversación ya había empezado.
-    if (conv.paso_actual && conv.paso_actual !== 'inicio' && /^(?:¡?hola\b|bienvenid)/.test(t)) agregar('saludo_repetido', SEVERIDAD.media, 'Saluda en una conversación ya iniciada');
+    // Tras «menu» o al retomar, la bienvenida corresponde a una consulta nueva.
+    if (conv.paso_actual && !['inicio', 'retomar'].includes(conv.paso_actual) && /^(?:¡?hola\b|bienvenid)/.test(t)) agregar('saludo_repetido', SEVERIDAD.media, 'Saluda en una conversación ya iniciada');
     // Pregunta por un dato ya confirmado.
     for (const [campo, patron] of PREGUNTAS) {
       if (!patron.test(t)) continue;
