@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { drain } from '../functions/_shared/whatsapp-worker.ts';
 const secrets={WHATSAPP_APP_SECRET:'test',WHATSAPP_VERIFY_TOKEN:'test',WHATSAPP_ACCESS_TOKEN:'test',WHATSAPP_PHONE_NUMBER_ID:'123',WHATSAPP_GRAPH_VERSION:'v23.0'};
 globalThis.Deno={env:{get:key=>secrets[key]}};
-function database({incoming=[],outgoing=[],busy=false,commitFailure=false}={}) {
+function database({incoming=[],outgoing=[],busy=false,commitFailure=false,config=null}={}) {
  const calls=[];const state={incoming,outgoing,calls};
  const db={
   async rpc(name,args={}) {
@@ -18,7 +18,7 @@ function database({incoming=[],outgoing=[],busy=false,commitFailure=false}={}) {
    const q={select(){return q;},eq(){return q;},is(){return q;},order(){return q;},
     async limit(){return {data:table==='whatsapp_messages'?(state.incoming.length?state.incoming:[...(state.outgoing.length?[{id:state.outgoing[0].id}]:[])]):[]};},
     async maybeSingle(){return {data:null,error:null};},
-    async single(){return {data:table==='whatsapp_conversations'?{id:'conv',revision:0,estado:'bot',paso_actual:'inicio',datos:{},contacto_id:'contact'}:{wa_id:'56900000000'}};}
+    async single(){if(table==='whatsapp_config'&&config)return {data:config};return {data:table==='whatsapp_conversations'?{id:'conv',revision:0,estado:'bot',paso_actual:'inicio',datos:{},contacto_id:'contact'}:{wa_id:'56900000000'}};}
    };return q;
   }
  };return {db,state};
@@ -46,4 +46,14 @@ test('Meta response confirms outbound ID only after successful HTTP acceptance',
  globalThis.fetch=async(url,opts)=>{assert.equal(url,'https://graph.facebook.com/v23.0/123/messages');payload=JSON.parse(opts.body);return {ok:true,status:200,json:async()=>({messages:[{id:'wamid.test'}]})};};
  const {db,state}=database({outgoing:[{id:'out',to:'56900000000',reply:{text:'Recibimos tu solicitud.'}}]});
  try{await drain(db);assert.equal(payload.type,'text');const result=state.calls.find(x=>x.name==='whatsapp_envio_resultado');assert.equal(result.args.p_estado,'enviado');assert.equal(result.args.p_meta_id,'wamid.test');}finally{globalThis.fetch=original;}
+});
+
+test('el auditor registra señales del interlocutor después de confirmar el turno',async()=>{
+ const {db,state}=database({incoming:[{id:'in',conversation_id:'conv',tipo:'texto',contenido:'ya te dije eso'}],config:{auditor_modo:'sombra'}});
+ await drain(db);
+ const reg=state.calls.find(x=>x.name==='whatsapp_auditoria_registrar');
+ assert.ok(reg,'debe registrar la auditoría');
+ assert.equal(reg.args.p_bloqueado,false);
+ assert.ok(reg.args.p_hallazgos.some(h=>h.categoria==='frustracion'&&h.origen==='interlocutor'));
+ assert.ok(state.calls.findIndex(x=>x.name==='whatsapp_process_commit')<state.calls.findIndex(x=>x.name==='whatsapp_auditoria_registrar'));
 });

@@ -117,3 +117,8 @@
  .wa-chat-mobile .wa-detail>.wa-chat-header,.wa-chat-mobile .wa-detail>.wa-more{flex:0 0 auto}
  .wa-chat-mobile .wa-compose{flex-shrink:0}
 }
+/* Agente dentro del chat (expediente y revisión automática). */
+.agente-pasos{margin:8px 0;padding-left:20px}.agente-pasos li{margin:4px 0}.agente-pasos li.hecho{color:var(--verde-marca)}.agente-pasos li.error{font-weight:600}
+.agente-expediente{border-top:1px solid var(--borde-suave,#ddd);padding-top:10px;margin-top:10px}
+.agente-borrador input,.agente-borrador textarea{width:100%}
+.agente-chat .agente-incidentes{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}

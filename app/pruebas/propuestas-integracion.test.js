@@ -120,7 +120,9 @@ test('Accesos contextuales desde CRM, Correo, Comunidades, Proveedores y Operaci
 const pdfPropuesta=leer('src/lib/propuestaPdf.js');
 const drive=leer('src/lib/drive.js');
 const vinculados=leer('src/componentes/DocumentosVinculados.jsx');
-const correoArchivos=leer('../supabase/functions/correo-archivos/index.ts');
+// La sincronización de la carpeta CRM vive en un módulo compartido (también lo usa el agente comercial).
+const correoArchivosIndex=leer('../supabase/functions/correo-archivos/index.ts');
+const correoArchivos=correoArchivosIndex+'\n'+leer('../supabase/functions/_compartido/drive-prospecto.ts');
 test('Guardar propuesta archiva el PDF real y solo confirma cuando el vínculo persistió',()=>{
  assert.match(propuestas,/archivarPdfPropuesta\(await generarPdfPropuesta\(vista,cliente\),data\.id\)/);
  assert.match(propuestas,/pdfArchivado:\{id:archivo\.id/);
@@ -144,6 +146,7 @@ test('El PDF archivado se descarga en la ficha del CRM sin crear enlace público
 });
 
 test('Carpeta CRM identificada por UUID y movida según etapa real, no por nombre',()=>{
+ assert.match(correoArchivosIndex,/from '\.\.\/_compartido\/drive-prospecto\.ts'/);
  assert.match(correoArchivos,/buscarPorPropiedad\(db,'coproactiva_prospecto_id',id\)/);
  assert.match(correoArchivos,/ETAPAS_CRM\[p\.etapa\]/);
  assert.match(correoArchivos,/params\.set\('addParents',destino\)/);
