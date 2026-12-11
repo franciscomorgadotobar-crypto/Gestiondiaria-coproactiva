@@ -57,19 +57,45 @@ export function supplierIntent(value){
  if(business&&offer&&!existing&&!incident&&!/\b(?:buscamos contratar|necesitamos contratar|quiero contratar|busco trabajo|busco empleo|quiero postular)\b/.test(n))return 'proveedor';
  return null;
 }
-export function receptionIntent(value){
+// Abreviaciones habituales del español chileno, solo para interpretar la
+// intención: el texto original se conserva intacto para registros y datos.
+const ADM_TOKEN=/^(?:adm|admi|admin|admon|adms|admins|administracion|administrador|administradora)$/;
+export function expandirAbreviaciones(n){
+ return String(n??'')
+  .replace(/\b(?:adm|admi|admin|admon|adms|admins)\b/g,'administracion')
+  .replace(/\bcotiz\b/g,'cotizar')
+  .replace(/\b(?:dpto|dptos|depto|deptos|depa|depas)\b/g,'departamentos')
+  .replace(/\bcond\b/g,'condominio')
+  .replace(/\bggcc\b/g,'gastos comunes')
+  .replace(/\binfo\b/g,'informacion');
+}
+// "Por adm", "x adm", "tema admin", "busco admin": mencionan la administración
+// sin decir si quieren cotizar o si ya son clientes. No es sinónimo de cotizar.
+const RELLENO_ADM=new Set(['hola','holi','holis','ola','wena','wenas','buenas','buenos','dias','tardes','noches','por','favor','x','tema','temas','con','la','el','los','las','de','del','una','un','necesito','necesitamos','busco','buscamos','quiero','queremos','quisiera','consulta','consultar','sobre','para','info','informacion','ver','lo','que','es','pregunta']);
+export function admAmbigua(value){
  const n=normalize(value).replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
+ const palabras=n.split(' ').filter(Boolean);
+ if(!palabras.some(w=>ADM_TOKEN.test(w)))return false;
+ return palabras.every(w=>ADM_TOKEN.test(w)||RELLENO_ADM.has(w));
+}
+export function receptionIntent(value){
+ const n=expandirAbreviaciones(normalize(value).replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim());
  if(!n)return 'detalle';
+ if(admAmbigua(value))return 'adm_ambigua';
+ // Una negación no activa el flujo de cambio: "no queremos cambiar al admin".
+ if(/\bno (?:queremos|quiero|vamos a|pensamos|necesitamos|buscamos|nos interesa|me interesa)\b.*\b(?:cambiar|cambio|cotizar|cotizacion|contratar)\b/.test(n))return 'detalle';
  const supplier=supplierIntent(value);if(supplier)return supplier;
  if(/\b(?:conocer|informacion|informarme|saber|explicar|cuentame|cuentenme|cuales son|que ofrecen|que hacen|que servicios)\b.*\b(?:servicios|seevicios|servicos|serviccios|ofrecen)\b|\b(?:sus|tus|nuestros)\s+(?:servicios|seevicios|servicos|serviccios)\b/.test(n)&&!/\b(?:ofrezco|ofrecemos|presentar|proveedor|proveedores|contratista|empresa dedicada|ponemos a su disposicion)\b/.test(n))return 'servicios';
  const web=websiteIntent(value);if(web)return web;
- if(/^(hola|buenas|buenos dias|buenas tardes|buenas noches)( (como estas|como esta|que tal))?$/.test(n))return 'saludo';
+ if(/^(hola|holi|holis|ola|wena|wenas|buenas|buenos dias|buenas tardes|buenas noches)( (como estas|como esta|que tal))?$/.test(n))return 'saludo';
  if(/^(gracias|muchas gracias|perfecto gracias|ok gracias|vale gracias|muy amable|entendido|ok|de acuerdo)$/.test(n))return 'cortesia';
  if(/^(cancelar|finalizar|terminar|eso es todo|hasta luego|no necesito nada mas|no gracias)$/.test(n))return 'finalizar';
  if(/^(?:hola )?(?:(?:quiero|necesito|quisiera|puedo|podria) )?(?:hablar|conversar|contactarme|comunicarme) con (?:un |una |el |la )?(?:persona|alguien|humano|administrador|administracion|ejecutivo|encargado|admin)(?: por favor)?$/.test(n)||/^(humano|atencion humana)$/.test(n))return 'humano';
  if(/^(?:hola )?(?:(?:quiero|quisiera|necesito) )?(?:cotizar|cotizacion|presupuesto)$/.test(n))return 'cotizacion';
  if(/\b(?:primera administracion|primer administrador)\b/.test(n)||/\b(?:quiero|quisiera|necesito|busco|solicito|cotizar)\b.*\b(?:auditoria|asesoria)\b/.test(n))return 'cotizacion';
  if(/\b(?:cotizar|cotizacion|presupuesto|contratar|cambiar|buscamos|busco|oferta)\b.*\b(?:administracion|administrador|administrar|condominio|comunidad)\b|\b(?:administracion|administrador)\b.*\b(?:cotizacion|cotizar|presupuesto)\b/.test(n))return 'cotizacion';
+ // Pedir precio o cotizar mencionando el tamaño o el tipo de inmueble también es una cotización.
+ if(/\b(?:cotizar|cotizacion|presupuesto|cuanto cobran|cuanto cuesta|cuanto sale|valor|precio|tarifa)\b/.test(n)&&/\b(?:torres?|departamentos|casas|unidades|edificios?|condominios?|comunidad|administracion)\b/.test(n))return 'cotizacion';
  if(/\b(?:postular|postulacion|empleo|curriculum|vacante|vacantes|busco trabajo|quiero trabajar|trabajar con ustedes|trabajar en coproactiva)\b/.test(n))return 'postulacion';
  if(/\b(?:soy proveedor|somos proveedores|soy contratista|somos contratistas|soy tecnico|soy visitante|estoy de visita|soy repartidor)\b/.test(n)){
    if(/\b(?:no funciona|no abre|no cierra|no puedo entrar|no puedo ingresar|no me dejan entrar|esta malo|esta mala|esta roto|esta rota|falla|fallando|averia|desperfecto|problema|incidencia|reclamo|reportar|informar|fuga|filtracion|sin luz)\b/.test(n))return 'solicitud';

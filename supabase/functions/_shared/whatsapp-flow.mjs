@@ -1,6 +1,6 @@
-import { CATEGORIES, validCategory, localCategory, parseIdentity, riskSignal, receptionIntent, websiteIntent } from './whatsapp-ai.mjs';
+import { CATEGORIES, validCategory, localCategory, parseIdentity, riskSignal, receptionIntent, websiteIntent, expandirAbreviaciones } from './whatsapp-ai.mjs';
 // Deterministic, versioned flows. Only text and attachment metadata enter here.
-export const FLOW_VERSION = '2.2';
+export const FLOW_VERSION = '2.3';
 export const FILE_REPLY = 'Por favor, envía los archivos a contacto@coproactiva.cl para que podamos revisarlos.';
 export const APPLICANT_REPLY = 'Gracias. Registramos tu postulación. Para completarla, envía tu currículum a contacto@coproactiva.cl.';
 export const PROVIDER_REPLY = 'Gracias. Quedaste registrado en nuestra base de proveedores. Para completar tu ficha, envía tu presentación de servicios a contacto@coproactiva.cl.';
@@ -31,8 +31,9 @@ const SERVICES = [['primera_administracion','Primera administración'],['adminis
 const SERVICE_PRIMARY=[['administracion','Cambio de admin.'],['primera_administracion','Primera admin.'],['cot_mas','Otros servicios']];
 const SERVICE_OTHER=[['auditoria','Auditoría'],['asesoria','Asesoría'],['otro','Otro servicio']];
 const serviceIntent=value=>{
- const n=norm(value);
- if(/\b(?:cambi(?:ar|o|amos)|reemplaz(?:ar|o))\s+(?:de\s+)?(?:la\s+|el\s+|nuestro\s+|nuestra\s+)?administr(?:ador[a]?|acion)\b/.test(n)||/\b(?:cambiar de admin|cambio de admin)\b/.test(n))return 'administracion';
+ const n=expandirAbreviaciones(norm(value).replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' '));
+ if(/\bno (?:queremos|quiero|vamos a|pensamos|necesitamos)\b/.test(n))return null;
+ if(/\b(?:cambi(?:ar|o|amos)|reemplaz(?:ar|o))\s+(?:de\s+|al\s+|a la\s+)?(?:la\s+|el\s+|nuestro\s+|nuestra\s+)?administr(?:ador[a]?|acion)\b/.test(n)||/\b(?:cambiar de admin|cambio de admin)\b/.test(n))return 'administracion';
  if(/\b(?:primera administracion|primer administrador|condominio nuevo|comunidad nueva)\b/.test(n))return 'primera_administracion';
  if(/\bauditoria\b/.test(n))return 'auditoria';
  if(/\basesoria\b/.test(n))return 'asesoria';
@@ -40,6 +41,25 @@ const serviceIntent=value=>{
 };
 // Extracción local: los datos identificables nunca se envían a Groq.
 const RM_COMUNAS='Alhué|Buin|Calera de Tango|Cerrillos|Cerro Navia|Colina|Conchalí|Curacaví|El Bosque|El Monte|Estación Central|Huechuraba|Independencia|Isla de Maipo|La Cisterna|La Florida|La Granja|La Pintana|La Reina|Lampa|Las Condes|Lo Barnechea|Lo Espejo|Lo Prado|Macul|Maipú|María Pinto|Melipilla|Ñuñoa|Padre Hurtado|Paine|Pedro Aguirre Cerda|Peñaflor|Peñalolén|Pirque|Providencia|Pudahuel|Puente Alto|Quilicura|Quinta Normal|Recoleta|Renca|San Bernardo|San Joaquín|San José de Maipo|San Miguel|San Pedro|San Ramón|Santiago|Talagante|Tiltil|Vitacura'.split('|');
+const COMUNAS_NORM=RM_COMUNAS.map(x=>[x,norm(x)]);
+const escapar=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+// Comuna mencionada dentro de una frase ("un cond en san bernardo", "Calle 440 recoleta").
+// Solo se acepta si aparece tras "en", "comuna (de)", un número o una coma, y si es única.
+export function comunaEnFrase(value){
+ const n=norm(value);
+ const hits=COMUNAS_NORM.filter(([,c])=>new RegExp('(?:^|\\ben\\b|\\bcomuna(?: de)?\\b|\\d|,)\\s*'+escapar(c)+'(?![a-z])').test(n)).map(([x])=>x);
+ return hits.length===1?hits[0]:null;
+}
+const PARTICULAS=/^(?:de|del|un|una|con|por|para|mas|como|son|unos|unas|y|o|en|que|tiene|tenemos)$/i;
+// Dirección dentro de una frase: "edificio Calle Ficticia 440", "ubicado en Los Aromos 245".
+export function direccionEnFrase(value){
+ const m=String(value??'').match(/\b(?:edificio|condominio|comunidad|calle|avenida|av\.?|pasaje|psje\.?|ubicad[oa] en|direcci[oó]n(?: es)?)\s+([A-Za-zÁÉÍÓÚÑáéíóúñü][A-Za-zÁÉÍÓÚÑáéíóúñü.'\u2019 ]{1,60}?\s+\d{1,5})(?!\d)/i);
+ if(!m)return null;
+ const cand=m[1].trim();
+ if(PARTICULAS.test(cand.split(/\s+/)[0]))return null;
+ return addressLike(cand);
+}
+const ROLES=[['comite','Integrante del comité'],['presidente','Presidente del comité'],['presidenta','Presidenta del comité'],['tesorero','Tesorero del comité'],['tesorera','Tesorera del comité'],['secretario','Secretario del comité'],['secretaria','Secretaria del comité'],['propietario','Propietario'],['propietaria','Propietaria'],['inmobiliaria','Inmobiliaria'],['constructora','Constructora']];
 const comunaExact=value=>RM_COMUNAS.find(x=>norm(x)===norm(value).replace(/[.!]$/,'').replace(/^(?:en|comuna de)\s+/,''));
 const cleanFact=v=>String(v??'').trim().replace(/^[*]+|[*]+$/g,'').replace(/[.;]+$/,'').trim();
 const addressLike=value=>{
@@ -86,6 +106,10 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   const natural=fast&&options.natural===true;
   const test=options.testProfile?.activo===true?options.testProfile:null;
   const profileName=String(options.profileName??'').trim().slice(0,100);
+  // Primer contacto de la conversación: solo entonces corresponde saludar.
+  const primerContacto=step==='inicio';
+  // El nombre de perfil de WhatsApp solo se usa si parece un nombre de pila.
+  const nombrePila=(()=>{const w=profileName.split(/\s+/)[0]||'';return /^[A-Za-zÁÉÍÓÚÑáéíóúñü]{2,20}$/.test(w)?w.charAt(0).toUpperCase()+w.slice(1).toLowerCase():'';})();
   const currentRoot=fast?(test?{...QUICK_ROOT,text:'MODO PRUEBA · Sin registro. '+QUICK_ROOT.text}:QUICK_ROOT):INITIAL;
   const freePrompt=natural?text('Cuéntanos qué necesitas. Puedes escribirlo con tus propias palabras o adjuntar fotografías.'):menu('Cuéntanos en un mensaje qué necesitas, dónde ocurre y desde cuándo si lo sabes. Puedes adjuntar hasta 3 fotos o PDF.',[['humano','Hablar con admin.'],['finalizar','Finalizar']]);
   const identityPrompt=text('En un solo mensaje indica tu nombre, comunidad y número de casa o departamento, separados por comas. Ejemplo: Ana Pérez, Los Aromos, casa 405.');
@@ -169,7 +193,8 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(['proveedor','visitante'].includes(d.relacion))return externalReport();
     return go('aviso_relacion',rolePrompt());
   };
-  const quoteServicePrompt=()=>menu('Con gusto. ¿Qué servicio necesitas?',SERVICE_PRIMARY);
+  const saludoInicio=()=>primerContacto?(nombrePila?'Hola, '+nombrePila+'. ':'¡Hola! '):'';
+  const quoteServicePrompt=()=>menu(saludoInicio()+'Con gusto. ¿Qué servicio necesitas?',SERVICE_PRIMARY);
   const setService=pick=>{d.servicio=pick;d.servicio_nombre=SERVICES.find(x=>x[0]===pick)?.[1]||'Otro';};
   const setQuoteAddress=value=>{d.direccion=cleanFact(value).slice(0,250);d.direccion_preguntada=true;};
   const setQuoteCommunity=value=>{d.comunidad=cleanFact(value).slice(0,160);d.comunidad_confirmada=true;delete d.comunidad_por_confirmar;};
@@ -181,9 +206,19 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   };
   const quoteFacts=(value,expected='')=>{
     const s=String(value??'').trim(),parts=s.split(/[,;\n]+/).map(cleanFact).filter(Boolean),remaining=[];
-    const u=s.match(/\b(\d{1,5})\s*(?:unidades|casas|departamentos|depto(?:s)?)\b/i);
+    const sx=expandirAbreviaciones(norm(s));
+    // "3 torres de 40 deptos": se infiere el total y queda marcado como aproximado.
+    const torres=sx.match(/\b(\d{1,3})\s*torres?\s*de\s*(\d{1,4})\s*(?:unidades|casas|departamentos)\b/);
+    const u=torres?null:sx.match(/\b(\d{1,5})\s*(?:unidades|casas|departamentos)\b/);
     const email=s.match(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i);
+    if(torres&&!Object.hasOwn(d,'unidades')){d.unidades=Number(torres[1])*Number(torres[2]);d.unidades_inferidas=true;}
     if(u&&Number(u[1])>0&&!Object.hasOwn(d,'unidades'))d.unidades=Number(u[1]);
+    if(!expected){
+      // Primer mensaje en lenguaje libre: se registran los datos sin volver a recitarlos.
+      if(!d.comuna){const c=comunaEnFrase(s);if(c)d.comuna=c;}
+      if(!d.direccion){const dir=direccionEnFrase(s);if(dir)setQuoteAddress(dir);}
+      if(!d.rol){const r=ROLES.find(([k])=>new RegExp('\\b'+k+'\\b').test(sx));if(r)d.rol=r[1];}
+    }
     if(email&&!d.email){d.email=email[0].slice(0,254);d.email_preguntado=true;}
     for(const part of parts){
       const label=part.match(/^(?:el\s+)?(comunidad|condominio|edificio|comuna|direcci[oó]n|nombre|contacto|correo|email|unidades)\s*[:=]\s*(.+)$/i);
@@ -205,7 +240,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
       if(/^(?:el\s+)?(?:edificio|condominio|comunidad)\s+[\p{L}\p{N}]/iu.test(part)&&!d.comunidad&&!serviceIntent(part)){
         setQuoteCommunity(part);continue;
       }
-      if((u&&norm(part).includes(norm(u[0])))||(email&&part.includes(email[0])))continue;
+      if((u&&expandirAbreviaciones(norm(part)).includes(u[0]))||(torres&&expandirAbreviaciones(norm(part)).includes(torres[0]))||(email&&part.includes(email[0])))continue;
       remaining.push(part);
     }
     return remaining;
@@ -215,7 +250,11 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(!d.servicio)return go('cot_servicio',quoteServicePrompt());
     recoverQuoteAddress();
     if(!d.comunidad&&d.direccion)return go('cot_comunidad',menu('Ya tengo la dirección: '+d.direccion+(d.comuna?', '+d.comuna:'')+'. ¿Cómo se llama el edificio o lo identificamos por su dirección?',[['usar_direccion','Usar dirección']]));
-    if(!d.comunidad)return go('cot_comunidad',text(d.servicio==='administracion'?'Claro, podemos ayudarte con el cambio de administración. ¿Cómo se llama tu comunidad?':'¿Cómo se llama tu comunidad o condominio?'));
+    if(!d.comunidad){
+      // Nombre y dirección se piden juntos: son datos relacionados y de baja fricción.
+      const pregunta=d.direccion_preguntada?'¿Cómo se llama tu comunidad o condominio?':'¿Cuál es el nombre y la dirección de la comunidad?';
+      return go('cot_comunidad',text(saludoInicio()+(d.servicio==='administracion'?'Claro. ':'')+pregunta));
+    }
     if(!d.comuna)return go('cot_comuna',text('¿En qué comuna está la comunidad?'));
     if(!d.direccion_preguntada&&!d.direccion)return go('cot_direccion',menu('¿Cuál es la dirección de la comunidad? Indica calle y número.',[['direccion_no_se','No la sé']]));
     if(!Object.hasOwn(d,'unidades'))return go('cot_unidades',menu('¿Cuántas casas o departamentos tiene aproximadamente? Puedes escribir la cantidad.',[['no_se','No sé']]));
@@ -275,10 +314,30 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(n===2)return go('motivo',menu('Para orientarte mejor, ¿buscas información sobre nuestros servicios, necesitas reportar algo en una comunidad o prefieres hablar con una persona?',[['info_servicios','Nuestros servicios'],['residente','Consulta comunidad'],['humano','Hablar con alguien']]));
     return go('motivo',text('Claro, ¿en qué podemos ayudarte? Cuéntanos un poco más.'));
   };
-  const interpretedIntent=v=>websiteIntent(v)||options.intent||receptionIntent(v);
+  // Varios mensajes agrupados llegan separados por saltos de línea. Las líneas
+  // que solo saludan (o el texto precargado de la web) no definen la intención.
+  const sustantivo=v=>{
+    const lineas=String(v??'').split(/\n+/).map(s=>s.trim()).filter(Boolean);
+    if(lineas.length<2)return String(v??'');
+    const resto=lineas.filter(l=>(websiteIntent(l)||receptionIntent(l))!=='saludo');
+    return resto.length?resto.join('\n'):String(v??'');
+  };
+  const interpretedIntent=v=>{
+    const s=sustantivo(v),local=receptionIntent(s);
+    if(local==='adm_ambigua')return local;
+    const ia=s!==String(v??'')&&options.intent==='saludo'?null:options.intent;
+    return websiteIntent(s)||ia||local;
+  };
+  const ADM_OPCIONES=[['cotizacion','Cotizar admin.'],['adm_actual','Mi admin. actual']];
+  const admPregunta=()=>{
+    const saludo=primerContacto?(nombrePila?'Hola, '+nombrePila+'. ':'Hola. '):'';
+    result.motive=null;
+    return go('adm_aclarar',menu(saludo+'¿Buscas cotizar administración o necesitas ayuda con tu administración actual?',ADM_OPCIONES));
+  };
   const naturalReception=(v,known=false)=>{
     const intent=interpretedIntent(v);
     if(riskSignal(v)){d.descripcion=v;return fastUrgent();}
+    if(intent==='adm_ambigua')return admPregunta();
     if(intent==='saludo')return reply(WELCOME);
     if(intent==='cortesia')return reply(text('¡De nada! Si necesitas algo más, estamos para ayudarte.'));
     if(intent==='finalizar')return finish();
@@ -331,6 +390,16 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(intent==='saludo')return resetRoot();
     if(contexts.length===1){d={...d,contexts,context:contexts[0],offset:0};result.data=d;result.motive='residente';result.step='res_libre';return naturalReception(v,true);}
     if(contexts.length>1&&['solicitud','residente'].includes(intent)&&!riskSignal(v)){d={contexts,offset:0};if(intent==='solicitud')d.pendiente_descripcion=v;result.data=d;result.motive='residente';return go('res_contexto',contextMenu(d));}
+    result.step='motivo';return naturalReception(v,false);
+  }
+  if(natural&&!test&&step==='adm_aclarar'&&incoming.tipo!=='audio'){
+    const p=choice(v,ADM_OPCIONES)||(/^(?:cotizar|cotizacion|cotizar administracion|la primera|primera)$/.test(norm(v))?'cotizacion':/^(?:mi administracion actual|administracion actual|la segunda|segunda|soy residente|soy cliente)$/.test(norm(v))?'adm_actual':null);
+    if(p==='cotizacion')return startQuote('');
+    if(p==='adm_actual'){
+      if(contexts.length===1){d={contexts,context:contexts[0],offset:0};result.data=d;result.motive='residente';return go('res_libre',freePrompt);}
+      if(contexts.length>1){d={contexts,offset:0};result.data=d;result.motive='residente';return go('res_contexto',contextMenu(d));}
+      d.relacion='residente';return askIdentity();
+    }
     result.step='motivo';return naturalReception(v,false);
   }
   if(natural&&!test&&step==='motivo'&&['info_servicios','humano'].includes(norm(v))){if(norm(v)==='humano')return handoff();d.aclaraciones=0;return go('info_servicios',serviceInfo());}

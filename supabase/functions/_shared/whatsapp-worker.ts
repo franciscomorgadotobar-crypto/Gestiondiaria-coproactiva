@@ -1,5 +1,6 @@
 import { flow, metaPayload } from './whatsapp-flow.mjs';
-import { classifyResident, interpretReception } from './whatsapp-ai.mjs';
+import { classifyResident, interpretReception, riskSignal } from './whatsapp-ai.mjs';
+import { combinarLote, esperaAcotada } from './whatsapp-lote.mjs';
 export const requiredSecrets = ['WHATSAPP_APP_SECRET','WHATSAPP_VERIFY_TOKEN','WHATSAPP_ACCESS_TOKEN','WHATSAPP_PHONE_NUMBER_ID','WHATSAPP_GRAPH_VERSION'];
 export function ready() { return requiredSecrets.every(key=>Boolean(Deno.env.get(key))); }
 export async function rpc(db:any,name:string,args:any={}) {const {data,error}=await db.rpc(name,args);if(error)throw error;return data;}
@@ -43,55 +44,95 @@ export async function drain(db:any) {
   const deadline=Date.now()+45000;let processed=0;
   try {
     const phone=await phoneId(db);
-    const {data:aiConfig}=await db.from('whatsapp_config').select('ia_habilitada,flujo_rapido').eq('id',true).single();
+    const {data:aiConfig}=await db.from('whatsapp_config').select('ia_habilitada,flujo_rapido,agrupacion_activa').eq('id',true).single();
+    // Agrupación: varios textos seguidos de un mismo contacto se responden una sola vez.
+    const agrupar=aiConfig?.agrupacion_activa===true;
     const aiKey=Deno.env.get('GROQ_API_KEY')?.trim();
     const fast=aiConfig?.flujo_rapido===true;
     const aiEnabled=aiConfig?.ia_habilitada===true;
-    while(processed<30&&Date.now()<deadline) {
-      const {data:messages,error}=await db.from('whatsapp_messages').select('*').eq('direccion','entrante').is('procesado_en',null).order('orden').limit(1);
-      if(error)throw error;const m=messages?.[0];if(!m)break;
-      const {data:c,error:ce}=await db.from('whatsapp_conversations').select('*').eq('id',m.conversation_id).single();if(ce)throw ce;
-      const {data:contact,error:te}=await db.from('whatsapp_contacts').select('wa_id,nombre_whatsapp').eq('id',c.contacto_id).single();if(te)throw te;
-      let contexts=[],communities=[];
-      const {data:testProfile,error:testError}=await db.from('whatsapp_contactos_prueba').select('activo,nombre,comunidad,unidad').eq('contacto_id',c.contacto_id).maybeSingle();
-      if(testError)throw testError;
-      const residentPick=c.paso_actual==='motivo'&&['residente','soy residente','residente/copropietario','1'].includes(String(m.contenido).trim().toLowerCase());
-      const input=String(m.contenido??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
-      const active=['bot','esperando_usuario'].includes(c.estado);
-      const checkPhone=residentPick||(fast&&active&&(['inicio','retomar','motivo'].includes(c.paso_actual)||input==='menu'));
-      if(checkPhone&&!testProfile?.activo)contexts=await rpc(db,'whatsapp_contextos',{p_telefono:contact.wa_id});
-      if(residentPick||(fast&&active&&['inicio','motivo','prov_motivo','aviso_externo_detalle','res_libre'].includes(c.paso_actual))){
-        if(fast&&(contexts.length===0||/\b(?:proveedor|contratista|visitante|repartidor|tecnico)\b/.test(input))){const {data:list,error:communityError}=await db.from('comunidades').select('nombre').in('estado',['activo','marcha_blanca']).order('nombre').limit(10);if(!communityError)communities=(list??[]).map((x:any)=>x.nombre);}
+    let rechazos=0;
+    const enviarPendientes=async()=>{
+      while(Date.now()<deadline) {
+        const {data:list,error}=await db.from('whatsapp_messages').select('id').eq('estado','pendiente').order('orden').limit(1);
+        if(error)throw error;if(!list?.length)break;
+        const item=await rpc(db,'whatsapp_preparar_envio',{p_token:token,p_message:list[0].id});if(!item)continue;
+        const version=Deno.env.get('WHATSAPP_GRAPH_VERSION')!;
+        if(!/^v\d+\.\d+$/.test(version)) {await rpc(db,'whatsapp_envio_resultado',{p_token:token,p_message:item.id,p_estado:'fallido',p_error:'version_api_invalida'});continue;}
+        try {
+          const response=await fetch(`https://graph.facebook.com/${version}/${phone}/messages`,{
+            method:'POST',headers:{Authorization:`Bearer ${Deno.env.get('WHATSAPP_ACCESS_TOKEN')}`,'Content-Type':'application/json'},body:JSON.stringify(metaPayload(item.to,item.reply)),signal:AbortSignal.timeout(12000)
+          });
+          const payload=await response.json();
+          const metaId=payload?.messages?.[0]?.id;
+          await rpc(db,'whatsapp_envio_resultado',{p_token:token,p_message:item.id,p_estado:response.ok&&metaId?'enviado':response.status>=500?'incierto':'fallido',p_meta_id:metaId??null,p_error:response.ok&&metaId?null:String(payload?.error?.code??response.status)});
+        } catch {
+          await rpc(db,'whatsapp_envio_resultado',{p_token:token,p_message:item.id,p_estado:'incierto',p_error:'respuesta_meta_no_confirmada'});
+        }
       }
-      const freeText=m.tipo==='texto'&&['bot','esperando_usuario'].includes(c.estado)&&((c.paso_actual==='res_libre')||(fast&&['inicio','motivo','info_servicios','info_auditoria','info_cotizar','res_menu','prueba_inicio','prov_motivo','aviso_externo_detalle'].includes(c.paso_actual)));
-      const reception=fast&&freeText&&['inicio','motivo','res_libre','info_servicios','info_auditoria','info_cotizar'].includes(c.paso_actual)?await interpretReception(db,String(m.contenido??''),aiEnabled?aiKey:undefined,fetch,String(c.datos?.recepcion_contexto??'')):undefined;
-      const category=reception?.category??(fast&&aiEnabled&&freeText?await classifyResident(db,String(m.contenido??''),aiKey):undefined);
-      const plan=flow(c,m,contexts,{fast,natural:fast,category,intent:reception?.intent,communities,profileName:contact.nombre_whatsapp,contactPhone:contact.wa_id,testProfile});
-      try {
-        const committed=await rpc(db,'whatsapp_process_commit',{p_token:token,p_message:m.id,p_revision:c.revision,p_plan:plan});
-        if(!committed)break;
-      } catch {
-        // A failed registration must hand off, never claim that a case exists.
-        await rpc(db,'whatsapp_process_error',{p_token:token,p_message:m.id,p_revision:c.revision});
+    };
+    // Varias rondas: si entra un mensaje mientras se envía, se atiende sin esperar al cron.
+    for(let ronda=0;ronda<4&&Date.now()<deadline;ronda++) {
+      while(processed<30&&Date.now()<deadline) {
+        let m:any,lote:any[]=[];
+        if(agrupar) {
+          const sel=await rpc(db,'whatsapp_lote_siguiente',{p_token:token});
+          if(!sel)break;
+          const ids:string[]=Array.isArray(sel.ids)?sel.ids:[];
+          if(!ids.length)break;
+          const {data:filas,error:le}=await db.from('whatsapp_messages').select('*').in('id',ids).order('orden');
+          if(le)throw le;
+          lote=filas??[];if(!lote.length)break;
+          if(!sel.listo) {
+            // Una señal de riesgo no espera el silencio: se atiende de inmediato.
+            const urgente=lote.some((x:any)=>x.tipo==='texto'&&riskSignal(String(x.contenido??'')));
+            if(!urgente) {
+              await enviarPendientes();
+              const espera=esperaAcotada(sel.espera_ms,deadline-Date.now());
+              if(espera===null)break;
+              await new Promise(r=>setTimeout(r,espera));
+              continue;
+            }
+          }
+          m=combinarLote(lote);
+        } else {
+          const {data:messages,error}=await db.from('whatsapp_messages').select('*').eq('direccion','entrante').is('procesado_en',null).order('orden').limit(1);
+          if(error)throw error;m=messages?.[0];if(!m)break;lote=[m];
+        }
+        const {data:c,error:ce}=await db.from('whatsapp_conversations').select('*').eq('id',m.conversation_id).single();if(ce)throw ce;
+        const {data:contact,error:te}=await db.from('whatsapp_contacts').select('wa_id,nombre_whatsapp').eq('id',c.contacto_id).single();if(te)throw te;
+        let contexts=[],communities=[];
+        const {data:testProfile,error:testError}=await db.from('whatsapp_contactos_prueba').select('activo,nombre,comunidad,unidad').eq('contacto_id',c.contacto_id).maybeSingle();
+        if(testError)throw testError;
+        const residentPick=c.paso_actual==='motivo'&&['residente','soy residente','residente/copropietario','1'].includes(String(m.contenido).trim().toLowerCase());
+        const input=String(m.contenido??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+        const active=['bot','esperando_usuario'].includes(c.estado);
+        const checkPhone=residentPick||(fast&&active&&(['inicio','retomar','motivo','adm_aclarar'].includes(c.paso_actual)||input==='menu'));
+        if(checkPhone&&!testProfile?.activo)contexts=await rpc(db,'whatsapp_contextos',{p_telefono:contact.wa_id});
+        if(residentPick||(fast&&active&&['inicio','motivo','prov_motivo','aviso_externo_detalle','res_libre'].includes(c.paso_actual))){
+          if(fast&&(contexts.length===0||/\b(?:proveedor|contratista|visitante|repartidor|tecnico)\b/.test(input))){const {data:list,error:communityError}=await db.from('comunidades').select('nombre').in('estado',['activo','marcha_blanca']).order('nombre').limit(10);if(!communityError)communities=(list??[]).map((x:any)=>x.nombre);}
+        }
+        const freeText=m.tipo==='texto'&&['bot','esperando_usuario'].includes(c.estado)&&((c.paso_actual==='res_libre')||(fast&&['inicio','motivo','info_servicios','info_auditoria','info_cotizar','res_menu','prueba_inicio','prov_motivo','aviso_externo_detalle'].includes(c.paso_actual)));
+        const reception=fast&&freeText&&['inicio','motivo','res_libre','info_servicios','info_auditoria','info_cotizar'].includes(c.paso_actual)?await interpretReception(db,String(m.contenido??''),aiEnabled?aiKey:undefined,fetch,String(c.datos?.recepcion_contexto??'')):undefined;
+        const category=reception?.category??(fast&&aiEnabled&&freeText?await classifyResident(db,String(m.contenido??''),aiKey):undefined);
+        const plan=flow(c,m,contexts,{fast,natural:fast,category,intent:reception?.intent,communities,profileName:contact.nombre_whatsapp,contactPhone:contact.wa_id,testProfile});
+        try {
+          const agrupados=Array.isArray(m.metadatos?.agrupados)?lote.slice(1).map((x:any)=>x.id):[];
+          const committed=agrupar
+            ?await rpc(db,'whatsapp_process_commit_lote',{p_token:token,p_message:m.id,p_revision:c.revision,p_plan:plan,p_agrupados:agrupados,p_ultimo_orden:lote[lote.length-1].orden})
+            :await rpc(db,'whatsapp_process_commit',{p_token:token,p_message:m.id,p_revision:c.revision,p_plan:plan});
+          // Con agrupación, un rechazo suele significar que llegó otro mensaje mientras se
+          // preparaba la respuesta: se vuelve a armar el lote (con un límite de intentos).
+          if(!committed){if(agrupar&&++rechazos<=4)continue;break;}
+        } catch {
+          // A failed registration must hand off, never claim that a case exists.
+          await rpc(db,'whatsapp_process_error',{p_token:token,p_message:m.id,p_revision:c.revision});
+        }
+        processed++;
       }
-      processed++;
-    }
-    while(Date.now()<deadline) {
-      const {data:list,error}=await db.from('whatsapp_messages').select('id').eq('estado','pendiente').order('orden').limit(1);
-      if(error)throw error;if(!list?.length)break;
-      const item=await rpc(db,'whatsapp_preparar_envio',{p_token:token,p_message:list[0].id});if(!item)continue;
-      const version=Deno.env.get('WHATSAPP_GRAPH_VERSION')!;
-      if(!/^v\d+\.\d+$/.test(version)) {await rpc(db,'whatsapp_envio_resultado',{p_token:token,p_message:item.id,p_estado:'fallido',p_error:'version_api_invalida'});continue;}
-      try {
-        const response=await fetch(`https://graph.facebook.com/${version}/${phone}/messages`,{
-          method:'POST',headers:{Authorization:`Bearer ${Deno.env.get('WHATSAPP_ACCESS_TOKEN')}`,'Content-Type':'application/json'},body:JSON.stringify(metaPayload(item.to,item.reply)),signal:AbortSignal.timeout(12000)
-        });
-        const payload=await response.json();
-        const metaId=payload?.messages?.[0]?.id;
-        await rpc(db,'whatsapp_envio_resultado',{p_token:token,p_message:item.id,p_estado:response.ok&&metaId?'enviado':response.status>=500?'incierto':'fallido',p_meta_id:metaId??null,p_error:response.ok&&metaId?null:String(payload?.error?.code??response.status)});
-      } catch {
-        await rpc(db,'whatsapp_envio_resultado',{p_token:token,p_message:item.id,p_estado:'incierto',p_error:'respuesta_meta_no_confirmada'});
-      }
+      await enviarPendientes();
+      if(!agrupar||Date.now()>deadline-3000)break;
+      const {count,error:pe}=await db.from('whatsapp_messages').select('id',{count:'exact',head:true}).eq('direccion','entrante').is('procesado_en',null);
+      if(pe||!count)break;
     }
     try {await guardarAdjuntos(db,deadline);} catch {console.error('Adjuntos pendientes; se reintentará');}
     return {ready:true,processed};
