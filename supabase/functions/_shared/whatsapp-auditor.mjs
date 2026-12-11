@@ -9,10 +9,10 @@ export const SEVERIDAD = Object.freeze({ critica: 'critica', alta: 'alta', media
 // Preguntas por datos concretos: [campo, patrón de la pregunta].
 const PREGUNTAS = [
   ['nombre', /\b(?:cual es tu nombre|tu nombre y apellido|nombre y apellido del contacto|a nombre de quien)\b/],
-  ['email', /\b(?:a que correo|cual es tu correo|tu correo electronico)\b/],
-  ['direccion', /\b(?:cual es la direccion|indica calle y numero|nombre y la direccion)\b/],
+  ['email', /\b(?:a que correo|cual es tu correo|tu correo electronico|me indicas tu correo|me puedes indicar tu correo)\b/],
+  ['direccion', /\b(?:cual es la direccion|indica calle y numero|nombre y la direccion|me indicas la direccion|me puedes indicar la direccion)\b/],
   ['comuna', /\ben que comuna\b/],
-  ['unidades', /\b(?:cuantas casas o departamentos|cuantas unidades)\b/],
+  ['unidades', /\b(?:cuantas casas o departamentos|cuantas unidades|cuantos departamentos|cuantos deptos|cuantas viviendas|cantidad de unidades)\b/],
   ['comunidad', /\b(?:como se llama (?:tu comunidad|la comunidad|el edificio)|nombre y la direccion de la comunidad)\b/]
 ];
 const TEXTO_INTERNO = /\b(?:json|base de datos|herramienta interna|prompt|modelo de lenguaje|soy una ia|inteligencia artificial|estado interno|sql|supabase|groq|webhook|token)\b/;
@@ -26,6 +26,9 @@ export function auditarPlan(plan, contexto = {}) {
   const hallazgos = [], conv = contexto.conversacion ?? {}, d0 = conv.datos ?? {};
   const replies = Array.isArray(plan?.replies) ? plan.replies : [];
   const textos = replies.map(r => norm(r?.text));
+  // El plan contiene los datos extraídos del turno actual, además de los anteriores.
+  // Solo usar valores explícitos del estado resultante; no reintroducir datos borrados.
+  const datos = { ...d0, ...(plan?.data ?? {}) };
   const agregar = (categoria, severidad, detalle) => hallazgos.push({ categoria, severidad, detalle });
 
   // Una respuesta por lote. La única excepción aprobada: aviso de emergencia + derivación.
@@ -42,11 +45,11 @@ export function auditarPlan(plan, contexto = {}) {
     // Pregunta por un dato ya confirmado.
     for (const [campo, patron] of PREGUNTAS) {
       if (!patron.test(t)) continue;
-      const conocido = campo === 'nombre' ? d0.nombre_confirmado && d0.nombre
-        : campo === 'email' ? d0.email_preguntado && d0.email
-        : campo === 'unidades' ? Number.isInteger(d0.unidades) && !d0.unidades_inferidas
-        : campo === 'comunidad' ? d0.comunidad_confirmada && d0.comunidad
-        : d0[campo];
+      const conocido = campo === 'nombre' ? datos.nombre_confirmado && datos.nombre
+        : campo === 'email' ? datos.email_preguntado && datos.email
+        : campo === 'unidades' ? Number.isInteger(datos.unidades) && datos.unidades > 0 && !datos.unidades_inferidas
+        : campo === 'comunidad' ? datos.comunidad_confirmada && datos.comunidad
+        : datos[campo];
       if (conocido) agregar('pregunta_dato_conocido', SEVERIDAD.alta, 'Vuelve a pedir ' + campo);
     }
   }
@@ -68,8 +71,8 @@ export const esCritico = h => (h ?? []).some(x => x.severidad === SEVERIDAD.crit
 // Señales del interlocutor que merecen revisión (no implican error por sí solas).
 export function senalesInterlocutor(texto) {
   const n = norm(texto), s = [];
-  if (/\b(?:no (?:me )?entiendes|no entiendo nada|ya te (?:lo )?dije|otra vez lo mismo|me estas preguntando lo mismo|que lata|pesimo|horrible|no sirve)\b/.test(n) || /[!?]{3,}/.test(String(texto))) s.push('frustracion');
-  if (/\b(?:no,? eso no|no es eso|te equivocaste|esta mal|no es correcto)\b/.test(n)) s.push('correccion');
+  if (/\b(?:no (?:me )?entiendes|no entiendo nada|ya te (?:lo )?(?:dije|mande|envie|pase|escribi)|ya (?:lo )?(?:mande|envie|dije|escribi)|te acabo de (?:decir|mandar|enviar)|otra vez lo mismo|me estas preguntando lo mismo|que lata|pesimo|horrible|no sirve)\b/.test(n) || /[!?]{3,}/.test(String(texto))) s.push('frustracion');
+  if (/\b(?:no,? eso no|no es eso|te equivocaste|me entendiste mal|eso no pedi|eso no te pedi|esta mal|no es correcto)\b/.test(n)) s.push('correccion');
   return s;
 }
 
