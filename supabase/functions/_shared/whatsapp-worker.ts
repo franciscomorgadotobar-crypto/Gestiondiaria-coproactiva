@@ -3,6 +3,7 @@ import { classifyResident, interpretReception, riskSignal } from './whatsapp-ai.
 import { combinarLote, esperaAcotada } from './whatsapp-lote.mjs';
 import { planMemoria } from './whatsapp-memoria-plan.mjs';
 import { planCopiloto } from './whatsapp-copiloto.mjs';
+import { auditarPlan, esCritico, planSeguro, senalesInterlocutor } from './whatsapp-auditor.mjs';
 export const requiredSecrets = ['WHATSAPP_APP_SECRET','WHATSAPP_VERIFY_TOKEN','WHATSAPP_ACCESS_TOKEN','WHATSAPP_PHONE_NUMBER_ID','WHATSAPP_GRAPH_VERSION'];
 export function ready() { return requiredSecrets.every(key=>Boolean(Deno.env.get(key))); }
 export async function rpc(db:any,name:string,args:any={}) {const {data,error}=await db.rpc(name,args);if(error)throw error;return data;}
@@ -46,12 +47,13 @@ export async function drain(db:any) {
   const deadline=Date.now()+45000;let processed=0;
   try {
     const phone=await phoneId(db);
-    const {data:aiConfig}=await db.from('whatsapp_config').select('ia_habilitada,flujo_rapido,agrupacion_activa,memoria_modo').eq('id',true).single();
+    const {data:aiConfig}=await db.from('whatsapp_config').select('ia_habilitada,flujo_rapido,agrupacion_activa,memoria_modo,auditor_modo').eq('id',true).single();
     // Agrupación: varios textos seguidos de un mismo contacto se responden una sola vez.
     const agrupar=aiConfig?.agrupacion_activa===true;
     // Memoria por contacto: 'sombra' registra sin usarla al responder; 'activa' también la usa.
     // Se guarda en la misma transacción del lote, por eso requiere la agrupación activa.
     const memoriaModo=agrupar&&['sombra','activa'].includes(aiConfig?.memoria_modo)?aiConfig.memoria_modo:'apagada';
+    const auditorModo=['sombra','bloqueo'].includes(aiConfig?.auditor_modo)?aiConfig.auditor_modo:'apagado';
     const aiKey=Deno.env.get('GROQ_API_KEY')?.trim();
     const fast=aiConfig?.flujo_rapido===true;
     const aiEnabled=aiConfig?.ia_habilitada===true;
@@ -134,6 +136,14 @@ export async function drain(db:any) {
             :planMemoria(contact.memoria,contact.memoria_version,plan,fuente);
           if(mem)plan.memoria=mem;
         }
+        // Auditor independiente: revisa la respuesta antes de enviarla. En modo bloqueo,
+        // lo crítico no sale: la conversación pasa a una persona con un texto seguro.
+        let hallazgos:any[]=[],bloqueado=false;
+        if(auditorModo!=='apagado'&&['bot','esperando_usuario'].includes(c.estado)&&!testProfile?.activo){
+          hallazgos=auditarPlan(plan,{conversacion:c,entrada:String(m.contenido??'')});
+          if(m.tipo==='texto')for(const s of senalesInterlocutor(String(m.contenido??'')))hallazgos.push({categoria:s,severidad:'media',detalle:'Señal del interlocutor',origen:'interlocutor'});
+          if(auditorModo==='bloqueo'&&esCritico(hallazgos)){bloqueado=true;Object.assign(plan,planSeguro(plan));}
+        }
         try {
           const agrupados=Array.isArray(m.metadatos?.agrupados)?lote.slice(1).map((x:any)=>x.id):[];
           const committed=agrupar
@@ -142,6 +152,7 @@ export async function drain(db:any) {
           // Con agrupación, un rechazo suele significar que llegó otro mensaje mientras se
           // preparaba la respuesta: se vuelve a armar el lote (con un límite de intentos).
           if(!committed){if(agrupar&&++rechazos<=4)continue;break;}
+          if(hallazgos.length)await rpc(db,'whatsapp_auditoria_registrar',{p_conv:c.id,p_message:m.id,p_paso:String(c.paso_actual??''),p_hallazgos:hallazgos,p_bloqueado:bloqueado}).catch(()=>console.error('Auditoría no registrada'));
         } catch {
           // A failed registration must hand off, never claim that a case exists.
           await rpc(db,'whatsapp_process_error',{p_token:token,p_message:m.id,p_revision:c.revision});

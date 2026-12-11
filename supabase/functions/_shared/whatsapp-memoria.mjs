@@ -125,7 +125,9 @@ export function detectarCorreccion(texto) {
   m = n.match(new RegExp('^no\\s+(?:son|eran|tiene)\\s+(\\d{1,5})(?:\\s*\\w+)?,?\\s+(?:son|sino|tiene)\\s+' + NUM_UNIDADES + '\\b'));
   if (m && m[1] !== m[2]) return { campo: 'unidades', valor: Number(m[2]) };
   const correctivo = /^(?:perdon|perdona|disculpa|ups|me equivoque|error|corrijo|correccion|en realidad|mejor dicho|no,)\b[,:]?\s*/;
-  if (!correctivo.test(n) && !/\b(?:correcto|correcta|bien escrito)\s+es\b/.test(n)) return null;
+  // También cuenta una afirmación directa del dato: "la comuna es Buin", "mi correo es ...".
+  const directo = /^(?:la |el |mi )?(?:comuna|direccion|correo|mail|email|nombre)(?:\s+correct[oa])?\s+es\b/.test(n);
+  if (!correctivo.test(n) && !directo && !/\b(?:correcto|correcta|bien escrito)\s+es\b/.test(n)) return null;
   const resto = n.replace(correctivo, '');
   m = resto.match(new RegExp('^(?:son|eran|tiene|tenemos|somos)\\s+' + NUM_UNIDADES + '\\s*$'));
   if (m) return { campo: 'unidades', valor: Number(m[1]) };

@@ -3,6 +3,10 @@ on:
   push:
     branches: [develop]
   pull_request:
+  # Regresión nocturna del laboratorio (03:30 en Chile).
+  schedule:
+    - cron: '30 6 * * *'
+  workflow_dispatch:
 jobs:
   flujos:
     runs-on: ubuntu-latest
@@ -11,5 +15,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Flujos, firma y fallas de entrega (sin mensajes reales)
+      - name: Flujos, laboratorio de 300+ escenarios, auditor y fallas de entrega (sin mensajes reales)
         run: node --test supabase/tests/whatsapp-*.test.mjs supabase/tests/agente-*.test.mjs

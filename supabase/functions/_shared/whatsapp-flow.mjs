@@ -371,7 +371,8 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     const intent=interpretedIntent(v);
     if(riskSignal(v)){d.descripcion=v;return fastUrgent();}
     if(intent==='adm_ambigua')return admPregunta();
-    if(intent==='saludo')return reply(WELCOME);
+    // Un segundo saludo no repite la bienvenida: orienta con ejemplos concretos.
+    if(intent==='saludo')return reply(step==='motivo'&&!primerContacto?text('Cuéntanos en qué te podemos ayudar. Por ejemplo: cotizar administración, reportar algo en tu comunidad o hablar con una persona.'):WELCOME);
     if(intent==='cortesia')return reply(text('¡De nada! Si necesitas algo más, estamos para ayudarte.'));
     if(intent==='finalizar')return finish();
     if(intent==='humano'){d.descripcion=v;return handoff();}
@@ -706,7 +707,9 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(!pick){
       const previous=step==='cot_servicio'?serviceIntent(d.comentario):null;
       if(previous){setService(previous);d.nombre||=profileName||undefined;return quoteNext();}
-      return reply(step==='cot_servicio_otro'?menu('Cuéntanos qué servicio necesitas.',SERVICE_OTHER):quoteServicePrompt());
+      if(step==='cot_servicio')quoteFacts(v);
+      // No repetir la misma pregunta: se explica qué falta, con los mismos botones.
+      return reply(step==='cot_servicio_otro'?menu('Cuéntanos qué servicio necesitas.',SERVICE_OTHER):menu('Para seguir, elige el tipo de servicio: cambio de administración, primera administración u otros servicios.',SERVICE_PRIMARY));
     }
     setService(pick);d.nombre||=profileName||undefined;quoteFacts(v);return quoteNext();
   }

@@ -20,7 +20,7 @@ const termSet=new Set(Object.values(TERMS).join(' ').concat(' ',GENERIC).split('
 export function safeTokens(s){return words(s).filter(x=>termSet.has(x)).slice(0,70).join(' ');}
 export function localCategory(s){const ws=words(s);const scores=sets.map(([k,v])=>[k,ws.filter(x=>v.has(x)).length]).sort((a,b)=>b[1]-a[1]);return scores[0][1]>0?scores[0][0]:'otro';}
 export function validCategory(x){return typeof x==='string'&&Object.hasOwn(CATEGORIES,x);}
-export function riskSignal(s){return /\b(incendio|fuego|humo|explosion|electrocucion|cortocircuito|herido[s]?|atrapad[oa]s?|agresion|amenaza[s]?|chispa[s]?|cable[s]? pelad[oa]s?|fuga de gas|olor a gas|peligro inmediato)\b/.test(normalize(s));}
+export function riskSignal(s){return /\b(incendio|incendiando|incendiandose|se esta quemando|se quema|fuego|humo|explosion|electrocucion|cortocircuito|herido[s]?|atrapad[oa]s?|agresion|amenaza[s]?|chispa[s]?|cable[s]? pelad[oa]s?|fuga de gas|olor a gas|peligro inmediato)\b/.test(normalize(s));}
 export function parseIdentity(input){
  const p=String(input??'').trim().split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);if(p.length!==3)return null;
  const nombre=p[0].replace(/^nombre\s*:\s*/i,'').trim(),comunidad=p[1].replace(/^comunidad\s*:\s*/i,'').trim(),unidad=p[2].replace(/^(?:(?:unidad|casa|departamento|depto\.?|dpto\.?)\s*[:#-]?\s*)/i,'').trim();
@@ -88,23 +88,25 @@ export function receptionIntent(value){
  if(/\b(?:conocer|informacion|informarme|saber|explicar|cuentame|cuentenme|cuales son|que ofrecen|que hacen|que servicios)\b.*\b(?:servicios|seevicios|servicos|serviccios|ofrecen)\b|\b(?:sus|tus|nuestros)\s+(?:servicios|seevicios|servicos|serviccios)\b/.test(n)&&!/\b(?:ofrezco|ofrecemos|presentar|proveedor|proveedores|contratista|empresa dedicada|ponemos a su disposicion)\b/.test(n))return 'servicios';
  const web=websiteIntent(value);if(web)return web;
  if(/^(hola|holi|holis|ola|wena|wenas|buenas|buenos dias|buenas tardes|buenas noches)( (como estas|como esta|que tal))?$/.test(n))return 'saludo';
+ // Sin el saludo inicial, para que "Buenas tardes, necesito hablar con una persona" se lea igual.
+ const ns=n.replace(/^(?:(?:buenas tardes|buenas noches|buenos dias|buen dia|hola+|holi|holis|ola|wena|wenas|buenas|estimad[oa]s?|saludos)\s+)+/,'').trim()||n;
  if(/^(gracias|muchas gracias|perfecto gracias|ok gracias|vale gracias|muy amable|entendido|ok|de acuerdo)$/.test(n))return 'cortesia';
  if(/^(cancelar|finalizar|terminar|eso es todo|hasta luego|no necesito nada mas|no gracias)$/.test(n))return 'finalizar';
- if(/^(?:hola )?(?:(?:quiero|necesito|quisiera|puedo|podria) )?(?:hablar|conversar|contactarme|comunicarme) con (?:un |una |el |la )?(?:persona|alguien|humano|administrador|administracion|ejecutivo|encargado|admin)(?: por favor)?$/.test(n)||/^(humano|atencion humana)$/.test(n))return 'humano';
+ if(/^(?:hola )?(?:(?:quiero|necesito|quisiera|puedo|podria) )?(?:hablar|conversar|contactarme|comunicarme) con (?:un |una |el |la )?(?:persona|alguien|humano|administrador|administracion|ejecutivo|encargado|admin)(?: por favor)?$/.test(n)||/^(humano|atencion humana)$/.test(n)||(ns.split(' ').length<=10&&(/\b(?:hablar|conversar) con (?:un |una |alguien|el |la )?(?:persona|alguien|humano|ejecutiv[oa]|encargad[oa])(?: real)?\b/.test(ns)||/\b(?:me puede[n]? atender|atiendame|atenderme)\b.*\b(?:persona|ejecutiv[oa]|humano|alguien)\b/.test(ns))&&!/\b(?:no quiero|no necesito)\b/.test(ns)))return 'humano';
  if(/^(?:hola )?(?:(?:quiero|quisiera|necesito) )?(?:cotizar|cotizacion|presupuesto)$/.test(n))return 'cotizacion';
  if(/\b(?:primera administracion|primer administrador)\b/.test(n)||/\b(?:quiero|quisiera|necesito|busco|solicito|cotizar)\b.*\b(?:auditoria|asesoria)\b/.test(n))return 'cotizacion';
- if(/\b(?:cotizar|cotizacion|presupuesto|contratar|cambiar|buscamos|busco|oferta)\b.*\b(?:administracion|administrador|administrar|condominio|comunidad)\b|\b(?:administracion|administrador)\b.*\b(?:cotizacion|cotizar|presupuesto)\b/.test(n))return 'cotizacion';
+ if(/\b(?:cotizar|cotizacion|presupuesto|propuesta|contratar|cambiar|buscamos|busco|oferta|nueva)\b.*\b(?:administracion|administrador|administrar|condominio|comunidad)\b|\b(?:administracion|administrador)\b.*\b(?:cotizacion|cotizar|presupuesto)\b/.test(n))return 'cotizacion';
  // Pedir precio o cotizar mencionando el tamaño o el tipo de inmueble también es una cotización.
  if(/\b(?:cotizar|cotizacion|presupuesto|cuanto cobran|cuanto cuesta|cuanto sale|valor|precio|tarifa)\b/.test(n)&&/\b(?:torres?|departamentos|casas|unidades|edificios?|condominios?|comunidad|administracion)\b/.test(n))return 'cotizacion';
  if(/\b(?:postular|postulacion|empleo|curriculum|vacante|vacantes|busco trabajo|quiero trabajar|trabajar con ustedes|trabajar en coproactiva)\b/.test(n))return 'postulacion';
  if(/\b(?:soy proveedor|somos proveedores|soy contratista|somos contratistas|soy tecnico|soy visitante|estoy de visita|soy repartidor)\b/.test(n)){
    if(/\b(?:no funciona|no abre|no cierra|no puedo entrar|no puedo ingresar|no me dejan entrar|esta malo|esta mala|esta roto|esta rota|falla|fallando|averia|desperfecto|problema|incidencia|reclamo|reportar|informar|fuga|filtracion|sin luz)\b/.test(n))return 'solicitud';
    if(/\b(?:factura|facturas|pago|pagos|orden de compra|ordenes de compra|coordinar|coordinacion|horario|acceso|visita tecnica|trabajo pendiente|servicio pendiente)\b/.test(n))return 'proveedor_consulta';
-   if(/\b(?:ofrezco|ofrecemos|presentacion de servicios|presentar nuestros servicios|presentar mis servicios|ofertar)\b/.test(n))return 'proveedor';
+   if(/\b(?:ofrezco|ofrecemos|presentacion de servicios|presentar nuestros servicios|presentar mis servicios|presentar (?:mi|nuestra) empresa|ofertar)\b/.test(n))return 'proveedor';
    if(/\b(?:proveedor|proveedores|contratista|contratistas|tecnico)\b/.test(n))return 'proveedor_aclarar';
    return 'detalle';
  }
- if(/\b(?:ofrezco servicios|ofrecemos servicios|presentacion de servicios|ofrezco mis servicios)\b/.test(n))return 'proveedor';
+ if(/\b(?:ofrezco servicios|ofrecemos servicios|presentacion de servicios|ofrezco mis servicios)\b/.test(n)||/^(?:ofrezco|ofrecemos|brindamos|prestamos servicios)\b/.test(ns))return 'proveedor';
  if(/^(?:hola )?(?:soy|vivo|resido) (?:un |una )?(?:residente|copropietario|en la comunidad|en el condominio)\b/.test(n)&&n.split(' ').length<=8)return 'residente';
  if(/\b(?:estado|avance|seguimiento)\b.*\b(?:solicitud|solicitudes|caso|reclamo|ticket)\b|\b(?:mi|la) (?:solicitud|reclamo|caso) (?:anterior|pendiente)\b|\b(?:que paso|como va|en que quedo|cuando van a responder)\b.*\b(?:solicitud|reclamo|caso|reporte)\b/.test(n))return 'estado';
  if(/^(?:hola )?(?:quisiera |quiero |necesito |tengo )?(?:hacer |informar |reportar |presentar |solicitar )?(?:un |una )?(?:problema|gestion|reclamo|consulta|solicitud|pregunta|duda|ayuda)(?: por favor)?$/.test(n)||/^(?:hola )?(?:me pueden ayudar|puedes ayudarme|necesito ayuda|tengo un problema|tengo una consulta|tengo una duda)$/.test(n))return 'detalle';
@@ -117,6 +119,7 @@ export function websiteIntent(value){
  const n=normalize(value).replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
  if(/^(?:hola )?(?:necesito|quiero|quisiera|me gustaria) (?:comunicarme|contactarme|contactarlos|comunicarme con ustedes|contactarme con ustedes)(?: con ustedes)?(?: por favor)?$/.test(n)||/^(?:hola )?(?:necesito|quiero|quisiera) (?:informacion|mas informacion|hacer una consulta)$/.test(n))return 'saludo';
  if(/\b(?:propiedad|propiedades|inmueble|inmuebles)\b/.test(n)&&/\b(?:arriendo|arrendar|venta|comprar|disponible|disponibles|similar|similares|interesa|busco|consultar|coproactiva)\b/.test(n))return 'propiedades';
+ if(/\b(?:departamentos?|deptos?|casas?|oficinas?|bodegas?)\b.*\b(?:disponibles? para arrendar|para arrendar|en arriendo|en venta|disponibles? en arriendo)\b/.test(n)&&!/\b(?:mi|nuestro|nuestra)\s+(?:departamento|depto|casa)\b/.test(n))return 'propiedades';
  return null;
 }
 const INTENTS=new Set(['saludo','cortesia','finalizar','humano','cotizacion','postulacion','proveedor','proveedor_aclarar','proveedor_consulta','residente','estado','consulta','solicitud','detalle','propiedades','servicios']);
