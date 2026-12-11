@@ -246,6 +246,9 @@ jobs:
         run: |
           npm run dev -- --host 127.0.0.1 > vite-ui.log 2>&1 &
           echo $! > vite-ui.pid
+      - name: Verificar fuentes corporativas incrustadas en PDF real
+        working-directory: app
+        run: node pruebas/ui-propuesta-pdf-fuentes.mjs
       - name: Validar resoluciones, formularios y protección de rutas
         working-directory: app
         run: node pruebas/ui-browser-smoke.mjs
