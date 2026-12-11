@@ -12,7 +12,7 @@ out = root / 'pdf'
 out.mkdir(parents=True, exist_ok=True)
 for weight in (300, 600, 700):
     f = TTFont(root / 'Montserrat-VariableFont_wght.ttf')
-    f = instantiateVariableFont(f, {'wght': weight}, inplace=True)
+    f = instantiateVariableFont(f, {'wght': weight}, inplace=True, updateFontNames=True)
     f.save(out / f'Montserrat-{weight}.ttf')
     f.close()
 for style, weight in [('Regular', 400), ('Bold', 700)]:
