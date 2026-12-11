@@ -1,7 +1,7 @@
 import { CATEGORIES, validCategory, localCategory, parseIdentity, riskSignal, receptionIntent, websiteIntent, expandirAbreviaciones } from './whatsapp-ai.mjs';
 import { claveComunidad, comunidadesConocidas, datosComunidad, datosContacto, detectarCorreccion, reclamoRepeticion } from './whatsapp-memoria.mjs';
 // Deterministic, versioned flows. Only text and attachment metadata enter here.
-export const FLOW_VERSION = '2.4';
+export const FLOW_VERSION = '2.5';
 export const FILE_REPLY = 'Por favor, envía los archivos a contacto@coproactiva.cl para que podamos revisarlos.';
 export const APPLICANT_REPLY = 'Gracias. Registramos tu postulación. Para completarla, envía tu currículum a contacto@coproactiva.cl.';
 export const PROVIDER_REPLY = 'Gracias. Quedaste registrado en nuestra base de proveedores. Para completar tu ficha, envía tu presentación de servicios a contacto@coproactiva.cl.';

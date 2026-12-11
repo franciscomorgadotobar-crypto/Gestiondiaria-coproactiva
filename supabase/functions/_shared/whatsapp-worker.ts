@@ -2,6 +2,7 @@ import { flow, metaPayload } from './whatsapp-flow.mjs';
 import { classifyResident, interpretReception, riskSignal } from './whatsapp-ai.mjs';
 import { combinarLote, esperaAcotada } from './whatsapp-lote.mjs';
 import { planMemoria } from './whatsapp-memoria-plan.mjs';
+import { planCopiloto } from './whatsapp-copiloto.mjs';
 export const requiredSecrets = ['WHATSAPP_APP_SECRET','WHATSAPP_VERIFY_TOKEN','WHATSAPP_ACCESS_TOKEN','WHATSAPP_PHONE_NUMBER_ID','WHATSAPP_GRAPH_VERSION'];
 export function ready() { return requiredSecrets.every(key=>Boolean(Deno.env.get(key))); }
 export async function rpc(db:any,name:string,args:any={}) {const {data,error}=await db.rpc(name,args);if(error)throw error;return data;}
@@ -126,7 +127,11 @@ export async function drain(db:any) {
         }
         const plan:any=flow(c,m,contexts,{fast,natural:fast,category,intent:reception?.intent,communities,profileName:contact.nombre_whatsapp,contactPhone:contact.wa_id,testProfile,memoria:memoriaModo==='activa'?contact.memoria:null,textosPrevios});
         if(memoriaModo!=='apagada'&&!testProfile?.activo){
-          const mem=planMemoria(contact.memoria,contact.memoria_version,plan,{mensaje_id:m.id,conversacion_id:c.id});
+          // Copiloto: con una persona atendiendo, el agente no responde; solo extrae datos.
+          const fuente={mensaje_id:m.id,conversacion_id:c.id};
+          const mem=(['derivada','atencion_humana'].includes(c.estado)||c.agente_modo==='copiloto')
+            ?(m.tipo==='texto'?planCopiloto(contact.memoria,contact.memoria_version,String(m.contenido??''),fuente):null)
+            :planMemoria(contact.memoria,contact.memoria_version,plan,fuente);
           if(mem)plan.memoria=mem;
         }
         try {

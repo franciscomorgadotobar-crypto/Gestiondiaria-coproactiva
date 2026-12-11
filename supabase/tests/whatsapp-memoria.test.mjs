@@ -154,3 +154,15 @@ test('planMemoria solo actúa en cotizaciones y no registra nada si no hay cambi
   assert.equal(p.version,3);assert.equal(p.cambios[0].campo,'email');
   assert.equal(planMemoria(p.datos,4,{motive:'cotizacion',data:{email:'a@example.com'}},{}),null);
 });
+
+test('Copiloto: extrae datos del cliente sin responder y sin mezclar comunidades',async()=>{
+  const {extraerHechosLibres,planCopiloto}=await import('../functions/_shared/whatsapp-copiloto.mjs');
+  const h=extraerHechosLibres('Somos del Edificio Los Robles en Recoleta, son 3 torres de 40 deptos. Mi correo es ana@example.com');
+  assert.deepEqual(h.map(x=>[x.campo,x.valor,x.estado]),[['email','ana@example.com','confirmado'],['nombre','Edificio Los Robles','inferido'],['comuna','Recoleta','inferido'],['unidades',120,'inferido']]);
+  assert.deepEqual(extraerHechosLibres('ok gracias, quedo atento'),[]);
+  const p=planCopiloto({},0,'mi correo es ana@example.com',{mensaje_id:'m'});
+  assert.equal(p.datos.contacto.email.fuente,'copiloto');
+  // Datos inferidos por copiloto no se reutilizan como confirmados en una cotización.
+  const p2=planCopiloto({},0,'Edificio Los Robles, 80 departamentos',{});
+  assert.equal(datosComunidad(p2.datos,'los robles').unidades,undefined);
+});
