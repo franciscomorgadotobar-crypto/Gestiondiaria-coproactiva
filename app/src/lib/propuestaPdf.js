@@ -8,10 +8,11 @@ export async function generarPdfPropuesta(vista,cliente){
  if(!vista?.querySelector('.propuesta-presentacion'))throw new Error('La vista previa aún no está disponible.');
  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'letter',compress:true});
  const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
- const m=18,max=W-2*m,lim=H-23;
+ const m=20,max=W-2*m,lim=H-24;
  const tinta=[43,49,56],naranja=[213,134,59],gris=[90,99,108];
  const logo='data:image/png;base64,'+LOGO_PNG;
- let y=24;
+ const inicio=25;
+ let y=inicio;
  const texto=n=>String(n?.textContent||'').replace(/\u00a0/g,' ').trim();
  const tipografia=(size,bold=false,color=tinta)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...color);};
  function pie(){
@@ -20,12 +21,15 @@ export async function generarPdfPropuesta(vista,cliente){
   const etiqueta=doc.splitTextToSize(cliente||'Propuesta comercial',max*.46)[0];
   doc.text(etiqueta,W-m,H-12,{align:'right'});
  }
- function pagina(){pie();doc.addPage();y=24;}
- function asegurar(h){if(y+h>lim&&y>24)pagina();}
+ function pagina(){pie();doc.addPage();y=inicio;}
+ function regla(color=naranja){doc.setDrawColor(...color);doc.setLineWidth(.5);doc.line(m,y,W-m,y);y+=5;}
+ function asegurar(h){if(y+h>lim&&y>inicio)pagina();}
  function escribir(str,{size=11,bold=false,color=tinta,gap=3,indent=0}={}){
   if(!str)return;
-  tipografia(size,bold,color);const alto=size*.42+1;
+  tipografia(size,bold,color);const alto=size*.36+1.3;
   const lineas=doc.splitTextToSize(str,max-indent);
+  // y representa la línea base; reservar la altura ascendente antes de títulos grandes.
+  y+=Math.max(0,(size-11)*.27);
   for(const l of lineas){asegurar(alto);tipografia(size,bold,color);doc.text(l,m+indent,y);y+=alto;}
   y+=gap;
  }
@@ -33,38 +37,42 @@ export async function generarPdfPropuesta(vista,cliente){
   const rows=[...el.querySelectorAll('tr')].filter(r=>r.cells.length);
   if(!rows.length)return;
   const n=rows[0].cells.length;
-  const ratios=n===2?[.34,.66]:n===4?[.17,.48,.15,.20]:Array(n).fill(1/n);
+  const honorarios=!!el.closest('.propuesta-honorarios');
+  const ratios=n===2?(honorarios?[.68,.32]:[.34,.66]):n===4?[.17,.48,.15,.20]:Array(n).fill(1/n);
   const widths=ratios.map(v=>v*max);
   const head=rows[0].querySelector('th')?rows.shift():null;
   function preparar(row,header){
+   const total=honorarios&&[...row.cells].every(c=>{const s=c.style.background.replace(/\s/g,'').toLowerCase();return s==='#2b3138'||s==='rgb(43,49,56)';});
    const cells=[...row.cells].map((c,i)=>{
-    const size=header?9:10;
-    const bold=header||i===0||Number(c.style.fontWeight)>=600;
+    const size=total?(i===0?11:15):header?9:10;
+    const bold=total||header||i===0||Number(c.style.fontWeight)>=600;
     tipografia(size,bold);
-    return {lines:doc.splitTextToSize(texto(c),widths[i]-5),size,bold};
+    return {lines:doc.splitTextToSize(texto(c),widths[i]-6),size,bold,right:honorarios&&i===1,accent:!!el.closest('.propuesta-atencion')&&i===0};
    });
-   return {cells,lines:Math.max(1,...cells.map(c=>c.lines.length))};
+   return {cells,total,lines:Math.max(1,...cells.map(c=>c.lines.length))};
   }
   function segmento(r,offset,count,header,idx){
-   const h=count*4.6+4;let x=m;
+   const h=count*5+4;let x=m;
    r.cells.forEach((c,i)=>{
-    doc.setFillColor(...(header?tinta:idx%2?[255,255,255]:[250,248,245]));
+    doc.setFillColor(...(r.total?tinta:header?tinta:idx%2?[255,255,255]:[250,246,240]));
     doc.setDrawColor(232,228,224);doc.rect(x,y-3,widths[i],h,'FD');
-    tipografia(c.size,c.bold,header?[255,255,255]:tinta);
-    c.lines.slice(offset,offset+count).forEach((l,k)=>doc.text(l,x+2.5,y+1+k*4.6));
+    tipografia(c.size,c.bold,header||r.total?[255,255,255]:c.accent?naranja:tinta);
+    c.lines.slice(offset,offset+count).forEach((l,k)=>doc.text(l,c.right?x+widths[i]-3:x+3,y+1+k*5,{align:c.right?'right':'left'}));
     x+=widths[i];
    });y+=h;
   }
   const cab=head?preparar(head,true):null;
   function cabecera(){if(cab)segmento(cab,0,cab.lines,true,0);}
-  if(cab){asegurar(cab.lines*4.6+4+10);cabecera();}
+  const alturaTabla=(cab?cab.lines*5+4:0)+rows.reduce((sum,row)=>sum+preparar(row,false).lines*5+4,0);
+  if(alturaTabla<=lim-inicio)asegurar(alturaTabla);
+  if(cab){asegurar(cab.lines*5+4+(rows[0]?preparar(rows[0],false).lines*5+4:0));cabecera();}
   rows.forEach((row,i)=>{
    const r=preparar(row,false);let offset=0;
-   const cabH=cab?cab.lines*4.6+4:0;
-   if(y+r.lines*4.6+4>lim&&r.lines*4.6+4<=lim-24-cabH){pagina();cabecera();}
+   const cabH=cab?cab.lines*5+4:0;
+   if(y+r.lines*5+4>lim&&r.lines*5+4<=lim-inicio-cabH){pagina();cabecera();}
    while(offset<r.lines){
-    let caben=Math.floor((lim-y-4)/4.6);
-    if(caben<1){pagina();cabecera();caben=Math.floor((lim-y-4)/4.6);}
+    let caben=Math.floor((lim-y-4)/5);
+    if(caben<1){pagina();cabecera();caben=Math.floor((lim-y-4)/5);}
     const cantidad=Math.min(caben,r.lines-offset);
     segmento(r,offset,cantidad,false,i);offset+=cantidad;
     if(offset<r.lines){pagina();cabecera();}
@@ -83,7 +91,10 @@ export async function generarPdfPropuesta(vista,cliente){
  async function recorrer(n){
   const tag=n.tagName;
   if(tag==='TABLE'){tabla(n);return;}
-  if(tag==='IMG'){doc.addImage(logo,'PNG',m,y-3,50,10);y+=20;return;}
+  if(tag==='IMG'){
+   const img=await logoDesdeImagen(n);if(!img)throw new Error('No se pudo cargar el logotipo corporativo.');
+   const w=55,h=w/img.ratio;asegurar(h+8);doc.addImage(img.data,'PNG',m,y-4,w,h);y+=h+9;regla();return;
+  }
   if(n.classList.contains('propuesta-cierre')){
    const img=await logoDesdeImagen(n.querySelector('img'));
    const w=72,h=img?w/img.ratio:14.4;
@@ -106,26 +117,44 @@ export async function generarPdfPropuesta(vista,cliente){
    asegurar(22);escribir(texto(n),{size:tag==='H1'?29:tag==='H2'?17:10,bold:tag!=='H1',color:tag==='H3'?naranja:tinta,gap:5});return;
   }
   if(tag==='UL'||tag==='OL'){
-   for(const li of n.children)escribir(texto(li),{indent:3,gap:2});return;
+   for(const li of n.children){
+    const str=li.children.length===2?texto(li.children[1]):texto(li).replace(/^[-–•]\s*/, '');
+    tipografia(11);const lines=doc.splitTextToSize(str,max-6);asegurar(Math.min(lines.length*5.3+2,lim-inicio));
+    tipografia(12,true,naranja);doc.text('•',m,y);escribir(str,{indent:6,gap:3});
+   }return;
   }
   if(tag==='P'){escribir(texto(n));return;}
   // El encabezado de sección incluye el número y el título.
   if(n.querySelector(':scope > h2')){
-   asegurar(26);escribir([...n.children].map(texto).join('  '),{size:17,bold:true,gap:5});
-   doc.setDrawColor(...tinta);doc.line(m,y-3,W-m,y-3);y+=3;return;
+   asegurar(30);const numero=n.querySelector(':scope > span');
+   if(numero){tipografia(13,true,naranja);doc.text(texto(numero),m,y+1.6);}
+   escribir(texto(n.querySelector(':scope > h2')),{size:17,bold:true,indent:numero?11:0,gap:3});
+   regla();return;
   }
-  if(!n.children.length){escribir(texto(n),{size:10,color:gris,gap:2});return;}
+  if(!n.children.length){const t=texto(n);if(t==='·')return;escribir(t,{size:10,color:n.style.color.replace(/\s/g,'')==='rgb(213,134,59)'?naranja:gris,gap:4});return;}
   for(const child of n.children)await recorrer(child);
  }
  // El footer está en un slot; se reconstruye como pie repetido.
  const bloques=[...vista.children].filter(n=>n.getAttribute('slot')!=='footer');
  for(const b of bloques){
   if(b.style.breakBefore==='page'||b.style.pageBreakBefore==='always'){if(y>24)pagina();}
+  // Mantener secciones cortas con su tabla cuando caben en una hoja.
+  const tablaPrincipal=b.querySelector('table');
+  if(b.classList.contains('propuesta-seccion')&&tablaPrincipal){
+   const filas=[...tablaPrincipal.querySelectorAll('tr')];
+   const n=filas[0]?.cells.length||2;
+   const anchos=n===4?[.17,.48,.15,.20]:[.34,.66];
+   const estimado=filas.reduce((sum,row)=>{tipografia(10,true);return sum+Math.max(1,...[...row.cells].map((cell,i)=>doc.splitTextToSize(texto(cell),max*(anchos[i]||1/n)-6).length))*5+4;},0)+30;
+   if(estimado<=lim-inicio)asegurar(estimado);
+  }
   await recorrer(b);
   if(b.classList.contains('propuesta-cierre'))continue;
   if(b.style.breakAfter==='page'||b.style.pageBreakAfter==='always')pagina();
   else y+=4;
  }
- pie();doc.setProperties({title:'Propuesta comercial - '+cliente,author:'Coproactiva Administración SpA'});
+ pie();
+ const total=doc.getNumberOfPages();
+ for(let p=1;p<=total;p++){doc.setPage(p);tipografia(8,false,gris);doc.text(String(p)+' / '+total,W/2,H-7,{align:'center'});}
+ doc.setProperties({title:'Propuesta comercial - '+cliente,author:'Coproactiva Administración SpA'});
  return new File([doc.output('blob')],nombreArchivoDePlantilla('propuesta_comercial',cliente),{type:'application/pdf'});
 }
