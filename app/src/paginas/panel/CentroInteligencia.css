@@ -1,0 +1,14 @@
+/* Centro de Inteligencia: reutiliza tarjetas, pestañas y estados de modulos.css. */
+.ci-centro{display:flex;flex-direction:column;gap:var(--esp-4,16px);min-width:0}
+.ci-secciones{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.ci-secciones button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--borde-suave,#d2d7ce);border-radius:999px;background:var(--tarjeta,#fff);color:inherit;font:inherit;cursor:pointer}
+.ci-secciones button.active{background:var(--accion);border-color:var(--accion);color:#fff}
+.ci-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ci-kpi{display:flex;flex-direction:column;gap:6px;padding:var(--relleno-tarjeta,16px);min-width:0}
+.ci-kpi strong{font-size:var(--t-subtitulo,20px);font-weight:600;overflow-wrap:anywhere}
+.ci-centro .wa-box{margin-top:0}
+.ci-centro>section{display:flex;flex-direction:column;gap:12px;min-width:0}
+.agente-incidentes{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px}
+.agente-incidentes li{overflow-wrap:anywhere}
+.ci-acciones-linea{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+@media(min-width:900px){.ci-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}

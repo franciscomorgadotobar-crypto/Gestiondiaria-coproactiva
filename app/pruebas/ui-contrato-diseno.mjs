@@ -26,8 +26,13 @@ const rutas=[
  {ruta:'/propiedades',nombre:'Propiedades',slug:'propiedades',card:'.propiedades-sitio'},
  {ruta:'/seo',nombre:'SEO y Analítica',slug:'seo',card:'.seo-exec-kpi'},
  // Jarvis es transversal: no usa la raíz ni la etiqueta del área Comercial.
- {ruta:'/jarvis',nombre:'Jarvis',slug:'jarvis',card:'.jarvis-indicador',raiz:'.jarvis',sinEtiqueta:true}
+ {ruta:'/jarvis',nombre:'Jarvis',slug:'jarvis',card:'.jarvis-indicador',raiz:'.jarvis',sinEtiqueta:true},
+ // Centro de Inteligencia del agente: pestaña de WhatsApp con indicadores en dos columnas.
+ {ruta:'/whatsapp/inteligencia',nombre:'WhatsApp',slug:'whatsapp-inteligencia',card:'.ci-kpi',raiz:'.wa-page',sinEtiqueta:true}
 ];
+const RESUMEN_AGENTE_QA={conversaciones:12,mensajes_entrantes:70,derivaciones:3,incidentes_criticos:0,borradores_pendientes:1,
+ ejecuciones_bloqueadas:0,propuestas_abiertas:2,ia_solicitudes:10,ia_limite_diario:100,es_superadmin:true,
+ config:{agente_modo:'autonomo',memoria_modo:'activa',auditor_modo:'sombra'}};
 const AGENDA_QA=[
  {clave:'qa-1',ambito:'operacion',tipo:'compromiso',titulo:'Recepción documental del proyecto con un título deliberadamente extenso para forzar el ajuste de línea',detalle:'En ejecución · 64% de avance · Responsable de prueba',comunidad_id:null,comunidad:'Condominio de prueba con nombre largo (Inmobiliaria)',prospecto_id:null,fecha:'2026-11-10',dias:-5,urgencia:'vencido',accion:'Registrar avance o cerrar el compromiso',ruta:'/compromisos'},
  {clave:'qa-2',ambito:'comercial',tipo:'prospecto',titulo:'Hacer seguimiento a la propuesta',detalle:'Etapa: propuesta',comunidad_id:null,comunidad:null,prospecto_id:null,fecha:'2026-11-15',dias:0,urgencia:'hoy',accion:'Hacer seguimiento a la propuesta',ruta:'/pipeline'},
@@ -125,6 +130,7 @@ try{
    if(path.includes('/auth/v1/user'))return json(user);
    if(path.includes('/rest/v1/perfiles'))return json(url.searchParams.has('id')?perfil:[perfil]);
    if(path.includes('/rest/v1/rpc/jarvis_agenda'))return json(AGENDA_QA);
+   if(path.includes('/rest/v1/rpc/agente_resumen'))return json(RESUMEN_AGENTE_QA);
    if(path.includes('/functions/v1/correo-archivos'))return json({ok:true,archivos:[]});
    if(path.includes('/functions/v1/'))return json({
     disponible:false,searchConsole:{disponible:false},analytics:{disponible:false},

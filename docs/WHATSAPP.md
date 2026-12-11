@@ -141,3 +141,34 @@ Se amplía el vocabulario permitido de Groq (ofertas, rubros, inscripción, cola
 - Pendiente (P1): marcar como desactualizados cotización y borrador cuando una corrección afecta un prospecto ya creado.
 
 Reversión: `update whatsapp_config set memoria_modo='apagada' where id;`. Código: volver a publicar worker v35 y webhook v36 (commit `a92e0587`).
+
+## Modos del agente (motor 2.5)
+
+- Global (`whatsapp_config.agente_modo`): `autonomo`, `observador` (prepara respuestas y no envía) o `suspendido` (no responde ni guarda memoria).
+- Por conversación (`whatsapp_conversations.agente_modo`): además `copiloto` (una persona responde; el agente solo ordena datos en la memoria). `heredar` vuelve al modo global.
+- Se aplican en el backend: `whatsapp_process_commit_lote` no deja respuestas en esos modos y `whatsapp_preparar_envio` cancela cualquier respuesta del bot pendiente (`envio_cancelado_por_modo`).
+- Funciones: `whatsapp_agente_modo(conv, modo)` (administradores) y `whatsapp_agente_modo_global(modo)` (superadmin).
+
+## Agente comercial: cotización de administración (P1)
+
+Al vincular un prospecto desde WhatsApp se encola una ejecución (`agente_ejecuciones`) con pasos idempotentes: propuesta en Propuestas (sin montos), seguimiento en el CRM, carpeta del prospecto en Drive y borrador de correo con la plantilla 10 y el PDF archivado. El borrador se bloquea mientras falten honorarios, PDF, carpeta o correo. Proceso: función `agente-comercial` cada minuto (solo si hay trabajo), con reintentos y bloqueo tras 6 intentos.
+
+El agente nunca envía correos: el superadmin revisa el borrador en el chat o en el Centro de Inteligencia y lo envía con el motor de correo existente; luego queda registrado en el expediente y se agenda el seguimiento a 6 días. Pausa: `agente_automatizacion_configurar('cotizacion_administracion', false)` o desde Automatizaciones.
+
+## Auditor, laboratorio y entrenador (P2)
+
+- Auditor (`whatsapp-auditor.mjs`): revisa cada respuesta antes de enviarla, sin enviar contenido a terceros. Críticos: montos, promesas no confirmadas por el sistema y detalles internos. También detecta datos ya conocidos que se vuelven a pedir, varias respuestas en un turno, saludo repetido, pregunta repetida, respuestas genéricas encadenadas y señales de frustración o corrección del interlocutor.
+- Interruptor `whatsapp_config.auditor_modo`: `apagado`, `sombra` (registra incidentes; por defecto) o `bloqueo` (lo crítico no se envía y la conversación pasa a una persona).
+- Incidentes en `agente_incidentes`. El entrenador (cada hora) agrupa los que se repiten (3 o más en 7 días) en `agente_propuestas_mejora`: detectado, propuesto, en prueba, aprobado, activo, revertido o descartado. Solo propone. Aprobar, activar y revertir exigen superadmin; los cambios de código, seguridad o permisos no se activan desde la app.
+- Laboratorio: `supabase/tests/laboratorio`, más de 300 conversaciones sintéticas con un conjunto reservado (1 de cada 5) que no se usa para ajustar reglas. Corre en cada PR y todas las noches (GitHub Actions).
+
+## Vigilancia e informes (P3)
+
+- `agente-vigilancia` (cada 15 min): mensajes sin procesar o respuestas sin despachar por más de 10 minutos y automatizaciones bloqueadas por más de 24 horas generan un incidente, sin duplicar.
+- `agente-informe-diario` (8:10 en Chile) y `agente-informe-semanal` (lunes): métricas sin datos personales en `agente_informes` y aviso en la campana para los superadmin. Incluye consultas de IA frente al límite diario de 100 (`whatsapp_ia_cuota`).
+
+## Centro de Inteligencia
+
+Pestaña «Inteligencia» de WhatsApp (administradores): Resumen, Aprobaciones, Aprendizaje, Automatizaciones, Pruebas e informes y Control (superadmin: modo general, memoria, auditor y suspensión inmediata). En cada chat, «Validación, registros y trazabilidad › Agente y expediente» muestra el modo de la conversación, el expediente comercial y las observaciones del auditor.
+
+Reversión: `update whatsapp_config set auditor_modo='apagado' where id;`, `agente_modo='autonomo'`, `update agente_automatizaciones set activa=false`. Tareas: `select cron.unschedule('agente-vigilancia')` (ídem `agente-entrenador`, `agente-informe-diario`, `agente-informe-semanal`, `agente-comercial`). Código: worker v37 y webhook v38 (commit `ffdc00ca`).
