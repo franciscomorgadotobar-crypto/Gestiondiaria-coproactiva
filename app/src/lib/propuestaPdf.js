@@ -120,7 +120,7 @@ export async function generarPdfPropuesta(vista,cliente){
   }
   if(tag==='UL'||tag==='OL'){
    for(const li of n.children){
-    const str=li.children.length===2?texto(li.children[1]):texto(li).replace(/^[-–•]\s*/, '');
+    const str=li.children.length===2?texto(li.children[1]):texto(li).replace(/^[-\u2013•]\s*/, '');
     tipografia(11);const lines=doc.splitTextToSize(str,max-6);asegurar(Math.min(lines.length*5.3+2,lim-inicio));
     tipografia(12,true,naranja);doc.text('•',m,y);escribir(str,{indent:6,gap:3});
    }return;
