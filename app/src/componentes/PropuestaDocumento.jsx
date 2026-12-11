@@ -140,10 +140,10 @@ function PropuestaDoc({ d, calc, opts, plantillaContenido=null }) {
       </div>
 
       {opts.portada ? (
-        <div style={{ breakAfter: 'page' }}>
+        <div className="propuesta-portada" style={{ breakAfter: 'page' }}>
           <img src={import.meta.env.BASE_URL+"brand/imagologo-horizontal-naranja.svg"} alt="CoproActiva" style={{ display: 'block', height: 31, width: 'auto' }} />
           <div style={{ height: 1.5, background: '#2b3138', marginTop: 28 }}></div>
-          <div style={{ marginTop: 26, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11, letterSpacing: '.36em', textTransform: 'uppercase', color: '#d5863b' }}>{texto('portadaEtiqueta')}</div>
+          <div className="propuesta-etiqueta-portada" style={{ marginTop: 26, fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11, letterSpacing: '.36em', textTransform: 'uppercase', color: '#d5863b' }}>{texto('portadaEtiqueta')}</div>
           <h1 style={{ margin: '16px 0 0', fontFamily: 'var(--font-display)', fontWeight: 300, fontSize: 43, lineHeight: 1.12, letterSpacing: '-.02em', color: '#2b3138' }}>{texto('portadaTitulo')}</h1>
           <p style={{ margin: '22px 0 0', fontSize: 16.5, lineHeight: 1.6, color: '#5a636c', maxWidth: '32em' }}>{texto('portadaSubtitulo')}</p>
           <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 56 }}>
