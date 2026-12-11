@@ -12,4 +12,4 @@ jobs:
         with:
           node-version: '24'
       - name: Flujos, firma y fallas de entrega (sin mensajes reales)
-        run: node --test supabase/tests/whatsapp-*.test.mjs
+        run: node --test supabase/tests/whatsapp-*.test.mjs supabase/tests/agente-*.test.mjs
