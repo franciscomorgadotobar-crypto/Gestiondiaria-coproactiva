@@ -35,3 +35,10 @@ test('automatización comercial aprovecha lo que el cliente ya escribió', () =>
   assert.equal(r.data.unidades, 500);
   assert.notEqual(r.step, 'cot_unidades');
 });
+
+test('consulta que el bot no sabe responder pasa directo al equipo', () => {
+  const r = run(conv(), '¿Cuál es el horario de la piscina?');
+  assert.equal(r.state, 'derivada');
+  assert.match(JSON.stringify(r.replies), /Un miembro de nuestro equipo se comunicará contigo/);
+  assert.doesNotMatch(JSON.stringify(r.replies), /¿Quieres que/);
+});

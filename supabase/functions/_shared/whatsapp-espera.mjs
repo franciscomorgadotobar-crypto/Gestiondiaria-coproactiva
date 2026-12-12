@@ -25,6 +25,13 @@ export function textoTraspaso(fecha = new Date()) {
     : 'Gracias. Ya dejé tu mensaje al equipo de Coproactiva. ' + FUERA + ' Si quieres, déjanos también tu correo.';
 }
 
+// Consulta que el bot no puede responder con información verificada: se deriva sin preguntar.
+export function textoConsultaEquipo(fecha = new Date()) {
+  return dentroDeHorario(fecha)
+    ? 'Gracias por tu consulta. Un miembro de nuestro equipo se comunicará contigo por este mismo chat en las próximas horas.'
+    : 'Gracias por tu consulta. Un miembro de nuestro equipo se comunicará contigo el próximo día hábil por este mismo chat. Si quieres, déjanos también tu correo.';
+}
+
 export const BOTONES_ESPERA = ['wa_continuar_atencion', 'wa_hablar_admin'];
 const SALUDO = /^(?:hola|holi|buenas|buenos dias|buenas tardes|buenas noches|ok|oka|okay|ya|vale|gracias|muchas gracias|si|no|menu)[\s!.¡?¿]*$/;
 const limpio = v => String(v ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
