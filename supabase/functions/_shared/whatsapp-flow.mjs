@@ -240,7 +240,11 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(['proveedor','visitante'].includes(d.relacion))return externalReport();
     return go('aviso_relacion',rolePrompt());
   };
-  const saludoInicio=()=>primerContacto?(nombrePila?'Hola, '+nombrePila+'. ':'¡Hola! '):'';
+  const saludoInicio=()=>{
+    // Al retomar no se saluda de nuevo: se continúa lo conversado.
+    if(mejoras&&d?.retomado){const sv=d.servicio_nombre&&d.servicio_nombre!=='Otro'?' de '+String(d.servicio_nombre).toLowerCase():'';return 'Perfecto, sigamos con la cotización'+sv+'. ';}
+    return primerContacto?(nombrePila?'Hola, '+nombrePila+'. ':'¡Hola! '):'';
+  };
   const quoteServicePrompt=()=>menu(saludoInicio()+'Con gusto. ¿Qué servicio necesitas?',SERVICE_PRIMARY);
   const setService=pick=>{d.servicio=pick;d.servicio_nombre=SERVICES.find(x=>x[0]===pick)?.[1]||'Otro';};
   const setQuoteAddress=value=>{d.direccion=cleanFact(value).slice(0,250);d.direccion_preguntada=true;};
@@ -424,9 +428,16 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(usados.length)d.memoria_usada=usados;
   };
   const startQuote=v=>{
+    const previo=d||{};
     d={nombre:profileName||undefined,comentario:String(v??'').slice(0,1500)};result.data=d;result.motive='cotizacion';
+    // Bot encendido de nuevo: se conserva lo que ya se sabía y se lee lo que el cliente dijo antes.
+    if(mejoras&&previo.retomado){d.retomado=true;for(const k of ['servicio','servicio_nombre','comunidad','comuna','direccion','unidades','email'])if(previo[k]!==undefined&&previo[k]!==null&&previo[k]!=='')d[k]=previo[k];}
     usarDatosContacto();
-    const pick=serviceIntent(v);if(pick)setService(pick);quoteFacts(v);return quoteNext();
+    let pick=serviceIntent(v);
+    if(!pick&&!d.servicio&&mejoras&&previo.retomado)for(const t of [...textosPrevios].reverse()){pick=serviceIntent(t);if(pick)break;}
+    if(pick)setService(pick);
+    if(mejoras&&previo.retomado)for(const t of textosPrevios)quoteFacts(t);
+    quoteFacts(v);return quoteNext();
   };
   const postAreaPrompt=()=>text('¿En qué área te gustaría trabajar? Por ejemplo, conserjería, aseo, mantención o administración.');
   const finishPost=()=>{result.state='cerrada';result.action='postulante';return go('fin',text(APPLICANT_REPLY));};
@@ -508,6 +519,8 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
       if(d.comunidad&&d.unidad)return handoff();
       return go('cobro_datos',text('Con gusto lo revisamos. ¿De qué comunidad eres y cuál es tu número de casa o departamento?'));
     }
+    // Bot encendido de nuevo en una conversación comercial: se sigue con la cotización ya conversada.
+    if(mejoras&&d.retomado&&!['humano','finalizar','cortesia','saludo','proveedor','proveedor_consulta','postulacion'].includes(intent)&&(d.servicio||textosPrevios.some(t=>serviceIntent(t))))return startQuote(v);
     if(mejoras&&esDudaSinDetalle(v)&&!d.duda_pedida){d.duda_pedida=true;result.motive=null;return go('motivo',text('Claro, cuéntame cuál es tu duda y te ayudo.'));}
     if(intent==='adm_ambigua')return admPregunta();
     // Un segundo saludo no repite la bienvenida: orienta con ejemplos concretos.

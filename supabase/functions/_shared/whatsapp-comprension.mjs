@@ -59,12 +59,14 @@ export const ESQUEMA=Object.freeze({
  }
 });
 
-export function armarConsulta({paso,mensaje,historial=[],conocidos=[]}){
+export function armarConsulta({paso,mensaje,historial=[],conocidos=[],conversacion=[]}){
  const lineas=(Array.isArray(historial)?historial:[]).slice(-6).map(x=>'- '+ocultarDatos(x).slice(0,400));
+ const chat=(Array.isArray(conversacion)?conversacion:[]).slice(-12).map(x=>'- '+ocultarDatos(x).slice(0,400));
  return [
   'Paso actual: le preguntamos '+(PREGUNTAS_PASO[paso]||'en qué le podemos ayudar')+'.',
   conocidos.length?'Datos que ya tenemos: '+conocidos.join(', ')+'.':'Aún no tenemos datos de la cotización.',
-  lineas.length?'Mensajes anteriores de la persona:\n'+lineas.join('\n'):'',
+  chat.length?'Conversación reciente (lo que dijo el cliente y lo que respondió Coproactiva). Continúa desde ahí y no repitas preguntas ya respondidas:\n'+chat.join('\n'):'',
+  !chat.length&&lineas.length?'Mensajes anteriores de la persona:\n'+lineas.join('\n'):'',
   'Último mensaje de la persona:\n'+ocultarDatos(mensaje)
  ].filter(Boolean).join('\n\n');
 }
@@ -112,10 +114,10 @@ export function validarComprension(bruto,{mensaje,historial=[],comunas=[],direcc
 }
 
 // llamar(sistema, consulta, esquema) devuelve el texto JSON del modelo, o lanza un error.
-export async function comprenderMensaje(llamar,{paso,mensaje,historial=[],conocidos=[],comunas=[],direccionValida}={}){
+export async function comprenderMensaje(llamar,{paso,mensaje,historial=[],conversacion=[],conocidos=[],comunas=[],direccionValida}={}){
  if(typeof llamar!=='function'||!String(mensaje??'').trim())return null;
  try{
-  const salida=await llamar(INSTRUCCIONES,armarConsulta({paso,mensaje,historial,conocidos}),ESQUEMA);
+  const salida=await llamar(INSTRUCCIONES,armarConsulta({paso,mensaje,historial,conocidos,conversacion}),ESQUEMA);
   const json=String(salida??'').replace(/^```(?:json)?\s*|\s*```$/g,'');
   return validarComprension(JSON.parse(json),{mensaje,historial,comunas,direccionValida});
  }catch{return null;}

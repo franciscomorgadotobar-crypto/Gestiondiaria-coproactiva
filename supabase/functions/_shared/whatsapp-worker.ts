@@ -133,6 +133,14 @@ export async function drain(db:any) {
         }
         // Mejoras 2.6: solo para los números habilitados (WHATSAPP_MEJORAS_MODO).
         const mejoras=fast&&!testProfile?.activo&&mejorasActivas(contact.wa_id);
+        // Bot encendido de nuevo: se lee lo ya conversado (cliente y administración) para no partir de cero.
+        let conversacion:string[]=[];
+        if(mejoras&&c.datos?.retomado){
+          const {data:previos}=await db.from('whatsapp_messages').select('direccion,contenido,orden').eq('conversation_id',c.id).eq('tipo','texto').neq('id',m.id).order('orden',{ascending:false}).limit(12);
+          const lista=(previos??[]).filter((x:any)=>String(x.contenido??'').trim()).reverse();
+          conversacion=lista.map((x:any)=>(x.direccion==='entrante'?'Cliente: ':'Coproactiva: ')+String(x.contenido??'').slice(0,400));
+          if(!textosPrevios.length)textosPrevios=lista.filter((x:any)=>x.direccion==='entrante').map((x:any)=>String(x.contenido??''));
+        }
         let comprension:any=null;
         const pasoComprension=String(c.paso_actual??'');
         if(mejoras&&aiEnabled&&m.tipo==='texto'&&active&&String(m.contenido??'').trim().length>2&&!riskSignal(String(m.contenido??''))
@@ -145,7 +153,7 @@ export async function drain(db:any) {
               const historial=(prev??[]).map((x:any)=>String(x.contenido??'')).reverse();
               const datos=c.datos??{};
               const conocidos=['servicio','comunidad','comuna','direccion','unidades','nombre','email'].filter(k=>datos[k]!==undefined&&datos[k]!==null&&datos[k]!=='');
-              comprension=await comprenderMensaje(llamador,{paso:pasoComprension,mensaje:String(m.contenido??''),historial,conocidos,comunas:COMUNAS_RM,direccionValida} as any);
+              comprension=await comprenderMensaje(llamador,{paso:pasoComprension,mensaje:String(m.contenido??''),historial,conversacion,conocidos,comunas:COMUNAS_RM,direccionValida} as any);
               if(!comprension)console.warn('WhatsApp comprensión: respaldo con reglas');
             }
           }catch{console.warn('WhatsApp comprensión: no disponible');comprension=null;}
