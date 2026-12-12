@@ -2,11 +2,39 @@ import {jsPDF} from 'jspdf';
 import {LOGO_PNG} from './logoCoproactiva.js';
 import {nombreArchivoDePlantilla} from './nombresDocumentales.js';
 
+// Las fuentes estáticas se generan desde los archivos oficiales antes de compilar.
+const FUENTES_PDF = [
+ ['SourceSansPro-400.ttf','SourceSansPro','normal'],
+ ['SourceSansPro-700.ttf','SourceSansPro','bold'],
+ ['Montserrat-300.ttf','MontserratLight','normal'],
+ ['Montserrat-600.ttf','MontserratSemibold','normal'],
+ ['Montserrat-700.ttf','MontserratBold','normal']
+];
+let fuentesPdf;
+async function cargarFuentesPdf(doc){
+ if(!fuentesPdf)fuentesPdf=Promise.all(FUENTES_PDF.map(async ([archivo,familia,estilo])=>{
+  const respuesta=await fetch(import.meta.env.BASE_URL+'fonts/pdf/'+archivo);
+  if(!respuesta.ok)throw new Error('No se pudo cargar la fuente corporativa '+archivo);
+  const bytes=new Uint8Array(await respuesta.arrayBuffer());
+  if(bytes[0]!==0||bytes[1]!==1||bytes[2]!==0||bytes[3]!==0)throw new Error('Fuente PDF inválida: '+archivo);
+  let binario='';
+  for(let i=0;i<bytes.length;i+=8192)binario+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return {archivo,familia,estilo,base64:btoa(binario)};
+ })).catch(error=>{fuentesPdf=null;throw error;});
+ for(const f of await fuentesPdf){
+  doc.addFileToVFS(f.archivo,f.base64);doc.addFont(f.archivo,f.familia,f.estilo);
+  const lista=doc.getFontList();
+  if(!lista[f.familia]?.includes(f.estilo)||!doc.getFont(f.familia,f.estilo)?.metadata?.Unicode)
+   throw new Error('No se pudo incrustar la fuente corporativa '+f.archivo);
+ }
+}
+
 // Exporta el mismo contenido interpolado de PropuestaDocumento, sin abrir
 // la ventana de impresión. Las tablas y los párrafos se paginan como texto.
 export async function generarPdfPropuesta(vista,cliente){
  if(!vista?.querySelector('.propuesta-presentacion'))throw new Error('La vista previa aún no está disponible.');
  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'letter',compress:true});
+ await cargarFuentesPdf(doc);
  const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
  const m=20,max=W-2*m,lim=H-24;
  const tinta=[43,49,56],naranja=[213,134,59],gris=[90,99,108];
@@ -14,7 +42,7 @@ export async function generarPdfPropuesta(vista,cliente){
  const inicio=25;
  let y=inicio;
  const texto=n=>String(n?.textContent||'').replace(/\u00a0/g,' ').trim();
- const tipografia=(size,bold=false,color=tinta)=>{doc.setFont('helvetica',bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...color);};
+ const tipografia=(size,bold=false,color=tinta,familia='SourceSansPro')=>{doc.setFont(familia,familia==='SourceSansPro'&&bold?'bold':'normal');doc.setFontSize(size);doc.setTextColor(...color);};
  function pie(){
   doc.setDrawColor(230,226,222);doc.line(m,H-17,W-m,H-17);
   tipografia(8,false,gris);doc.text('Coproactiva Administración SpA',m,H-12);
@@ -24,13 +52,18 @@ export async function generarPdfPropuesta(vista,cliente){
  function pagina(){pie();doc.addPage();y=inicio;}
  function regla(color=naranja){doc.setDrawColor(...color);doc.setLineWidth(.5);doc.line(m,y,W-m,y);y+=5;}
  function asegurar(h){if(y+h>lim&&y>inicio)pagina();}
- function escribir(str,{size=11,bold=false,color=tinta,gap=3,indent=0}={}){
+ function escribir(str,{size=11,bold=false,color=tinta,gap=3,indent=0,familia='SourceSansPro',tracking=0}={}){
   if(!str)return;
-  tipografia(size,bold,color);const alto=size*.36+1.3;
+  tipografia(size,bold,color,familia);const alto=size*.36+1.3;
+  // El medidor tipográfico trabaja en puntos, text() en unidades del documento.
+  const trackingPt=tracking*size;
+  const charSpace=trackingPt*25.4/72;
+  doc.setCharSpace(trackingPt);
   const lineas=doc.splitTextToSize(str,max-indent);
+  doc.setCharSpace(0);
   // y representa la línea base; reservar la altura ascendente antes de títulos grandes.
   y+=Math.max(0,(size-11)*.27);
-  for(const l of lineas){asegurar(alto);tipografia(size,bold,color);doc.text(l,m+indent,y);y+=alto;}
+  for(const l of lineas){asegurar(alto);tipografia(size,bold,color,familia);doc.text(l,m+indent,y,{charSpace});y+=alto;}
   y+=gap;
  }
  function tabla(el){
@@ -47,8 +80,9 @@ export async function generarPdfPropuesta(vista,cliente){
    const cells=[...row.cells].map((c,i)=>{
     const size=portada?(i===0?8:11):total?(i===0?11:15):header?9:10;
     const bold=total||header||i===0||Number(c.style.fontWeight)>=600;
-    tipografia(size,bold);
-    return {lines:doc.splitTextToSize(portada&&i===0?texto(c).toUpperCase():texto(c),widths[i]-6),size,bold,right:honorarios&&i===1,accent:!!el.closest('.propuesta-atencion')&&i===0,meta:portada&&i===0};
+    const familia=header||total||portada&&i===0?'MontserratBold':bold&&i===0||portada&&bold?'MontserratSemibold':'SourceSansPro';
+    tipografia(size,bold,tinta,familia);
+    return {familia,lines:doc.splitTextToSize(portada&&i===0?texto(c).toUpperCase():texto(c),widths[i]-6),size,bold,right:honorarios&&i===1,accent:!!el.closest('.propuesta-atencion')&&i===0,meta:portada&&i===0};
    });
    return {cells,total,lines:Math.max(1,...cells.map(c=>c.lines.length))};
   }
@@ -57,7 +91,7 @@ export async function generarPdfPropuesta(vista,cliente){
    r.cells.forEach((c,i)=>{
     doc.setFillColor(...(r.total?tinta:header?tinta:idx%2?[255,255,255]:[250,246,240]));
     doc.setDrawColor(232,228,224);if(portada){doc.setLineWidth(.18);doc.line(x,y-3+h,x+widths[i],y-3+h);}else doc.rect(x,y-3,widths[i],h,'FD');
-    tipografia(c.size,c.bold,header||r.total?[255,255,255]:c.accent?naranja:c.meta?gris:tinta);
+    tipografia(c.size,c.bold,header||r.total?[255,255,255]:c.accent?naranja:c.meta?gris:tinta,c.familia);
     c.lines.slice(offset,offset+count).forEach((l,k)=>doc.text(l,c.right?x+widths[i]-3:x+3,y+1.8+k*5,{align:c.right?'right':'left'}));
     x+=widths[i];
    });y+=h;
@@ -114,9 +148,9 @@ export async function generarPdfPropuesta(vista,cliente){
     crop.getContext('2d').drawImage(canvas,0,0);asegurar(w*150/crop.width+5);doc.addImage(crop.toDataURL('image/png'),'PNG',m,y-3,w,w*150/crop.width);y+=w*150/crop.width+4;
    }return;
   }
-  if(n.classList.contains('propuesta-etiqueta-portada')){y+=4;escribir(texto(n).toUpperCase(),{size:9,bold:true,color:naranja,gap:6});return;}
+  if(n.classList.contains('propuesta-etiqueta-portada')){y+=4;escribir(texto(n).toUpperCase(),{size:9,bold:true,color:naranja,gap:6,familia:'MontserratBold',tracking:.36});return;}
   if(tag==='H1'||tag==='H2'||tag==='H3'){
-   asegurar(22);escribir(texto(n),{size:tag==='H1'?25:tag==='H2'?17:10,bold:tag!=='H1',color:tag==='H3'?naranja:tinta,gap:5});return;
+   asegurar(22);escribir(texto(n),{size:tag==='H1'?29:tag==='H2'?17:10,bold:tag!=='H1',familia:tag==='H1'?'MontserratLight':tag==='H2'?'MontserratSemibold':'MontserratBold',color:tag==='H3'?naranja:tinta,tracking:tag==='H1'?-.02:tag==='H3'?.2:-.015,gap:5});return;
   }
   if(tag==='UL'||tag==='OL'){
    for(const li of n.children){
@@ -129,8 +163,8 @@ export async function generarPdfPropuesta(vista,cliente){
   // El encabezado de sección incluye el número y el título.
   if(n.querySelector(':scope > h2')){
    asegurar(30);const numero=n.querySelector(':scope > span');
-   if(numero){tipografia(13,true,naranja);doc.text(texto(numero),m,y+1.6);}
-   escribir(texto(n.querySelector(':scope > h2')),{size:17,bold:true,indent:numero?11:0,gap:3});
+   if(numero){tipografia(13,true,naranja,'MontserratBold');doc.text(texto(numero),m,y+1.6);}
+   escribir(texto(n.querySelector(':scope > h2')),{size:17,bold:true,familia:'MontserratSemibold',tracking:-.015,indent:numero?11:0,gap:3});
    regla();return;
   }
   if(!n.children.length){const t=texto(n);if(t==='·')return;escribir(t,{size:10,color:n.style.color.replace(/\s/g,'')==='rgb(213,134,59)'?naranja:gris,gap:4});return;}

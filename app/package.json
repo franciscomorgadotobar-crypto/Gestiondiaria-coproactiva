@@ -7,8 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "prebuild": "node scripts/generar-iconos.mjs",
-    "predev": "node scripts/generar-iconos.mjs"
+    "prebuild": "node scripts/generar-iconos.mjs && python3 scripts/preparar-fuentes-pdf.py",
+    "predev": "node scripts/generar-iconos.mjs && python3 scripts/preparar-fuentes-pdf.py"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.48.1",

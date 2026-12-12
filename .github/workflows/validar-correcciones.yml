@@ -19,6 +19,11 @@ jobs:
           node-version: '20'
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar herramienta de fuentes PDF
+        run: python3 -m pip install fonttools==4.63.0
       - name: Instalar dependencias
         working-directory: app
         run: npm install
@@ -220,6 +225,11 @@ jobs:
           node-version: '20'
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar herramienta de fuentes PDF
+        run: python3 -m pip install fonttools==4.63.0
       - name: Instalar dependencias
         working-directory: app
         run: npm install
@@ -236,6 +246,11 @@ jobs:
         run: |
           npm run dev -- --host 127.0.0.1 > vite-ui.log 2>&1 &
           echo $! > vite-ui.pid
+      - name: Preparar verificación de fuentes y texto del PDF
+        run: command -v pdffonts >/dev/null && command -v pdftotext >/dev/null || sudo apt-get install -y poppler-utils
+      - name: Verificar fuentes corporativas incrustadas en PDF real
+        working-directory: app
+        run: node pruebas/ui-propuesta-pdf-fuentes.mjs
       - name: Validar resoluciones, formularios y protección de rutas
         working-directory: app
         run: node pruebas/ui-browser-smoke.mjs
