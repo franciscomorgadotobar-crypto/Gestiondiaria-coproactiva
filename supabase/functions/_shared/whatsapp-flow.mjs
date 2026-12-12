@@ -41,6 +41,12 @@ const serviceIntent=value=>{
  if(/\basesoria\b/.test(n))return 'asesoria';
  return null;
 };
+// Solo con las mejoras: quien se presenta como inmobiliaria o constructora busca
+// primera administración, aunque no nombre el servicio.
+const limpioMejoras=v=>norm(String(v??'')).replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
+const esPerfilPrimeraAdmin=v=>/\b(?:inmobiliaria[s]?|constructora[s]?|desarrollador[a]? inmobiliari[oa]|gestora inmobiliaria|proyecto (?:nuevo|inmobiliario)|edificio nuevo|condominio en construccion|entrega de (?:departamentos|casas|viviendas)|primera entrega)\b/.test(limpioMejoras(v));
+// "¿Qué hacen?" y parecidas, sin más contenido: se responde con los servicios.
+const esPreguntaServicios=v=>/^(?:hola |buenas |y )?(?:que hacen|que hacen ustedes|a que se dedican|que ofrecen|que servicios (?:tienen|ofrecen|dan|entregan)|quienes son|que es coproactiva|de que se trata|que hace coproactiva|en que me pueden ayudar)$/.test(limpioMejoras(v));
 // Extracción local: los datos identificables nunca se envían a Groq.
 const RM_COMUNAS='Alhué|Buin|Calera de Tango|Cerrillos|Cerro Navia|Colina|Conchalí|Curacaví|El Bosque|El Monte|Estación Central|Huechuraba|Independencia|Isla de Maipo|La Cisterna|La Florida|La Granja|La Pintana|La Reina|Lampa|Las Condes|Lo Barnechea|Lo Espejo|Lo Prado|Macul|Maipú|María Pinto|Melipilla|Ñuñoa|Padre Hurtado|Paine|Pedro Aguirre Cerda|Peñaflor|Peñalolén|Pirque|Providencia|Pudahuel|Puente Alto|Quilicura|Quinta Normal|Recoleta|Renca|San Bernardo|San Joaquín|San José de Maipo|San Miguel|San Pedro|San Ramón|Santiago|Talagante|Tiltil|Vitacura'.split('|');
 export const COMUNAS_RM=Object.freeze([...RM_COMUNAS]);
@@ -105,11 +111,26 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   const result = { step, data:d, motive, state:'esperando_usuario', replies:[], action:null };
   const reply = r => { result.replies.push(r); return result; };
   const go = (next,r) => { result.step=next;d.last_prompt=r; return reply(r); };
-  const handoff = () => { result.state='derivada'; result.step='humano'; return reply(text(HANDOFF_REPLY)); };
+  const handoff = () => { result.state='derivada'; result.step='humano'; return reply(text(options.mejoras===true&&options.natural?'Gracias. Ya dejé tu mensaje al equipo de Coproactiva y una persona te responderá por este mismo chat.':HANDOFF_REPLY)); };
   const fast=options.fast===true;
   const natural=fast&&options.natural===true;
   // Mejoras 2.6 (reglas de validación y capa de comprensión): solo para quien las tenga activas.
   const mejoras=natural&&options.mejoras===true;
+  // Antes de pasar a una persona se pide una vez un poco de contexto, salvo que ya lo haya dado.
+  const pedirContexto=()=>{
+    const previo=[d.descripcion,d.recepcion_contexto].filter(Boolean).join('\n').trim();
+    if(!d.descripcion&&previo)d.descripcion=previo.slice(0,1500);
+    if(d.contexto_pedido||previo.split(/\s+/).filter(Boolean).length>=12)return handoff();
+    d.contexto_pedido=true;
+    const inmo=d.servicio_info==='primera_administracion'||esPerfilPrimeraAdmin(previo);
+    return go('humano_motivo',text(inmo
+      ?'Claro, le paso tu consulta a una persona del equipo. Para que te contacte con todo claro, ¿me cuentas tu nombre, el de la inmobiliaria y el proyecto?'
+      :'Claro, le paso tu consulta a una persona del equipo. Para que te contacte con todo claro, ¿me cuentas tu nombre y en qué te podemos ayudar?'));
+  };
+  const primeraAdminNatural=()=>{
+    d.servicio_info='primera_administracion';d.aclaraciones=0;result.motive=null;
+    return go('info_cotizar',menu('Para inmobiliarias tenemos la primera administración: acompañamos a la comunidad nueva desde su inicio para que parta bien organizada. ¿Quieres que te preparemos una propuesta?',[['info_si','Solicitar propuesta'],['info_volver','Otros servicios'],['humano','Hablar con alguien']]));
+  };
   const comp=mejoras&&options.comprension&&typeof options.comprension==='object'?options.comprension:null;
   const test=options.testProfile?.activo===true?options.testProfile:null;
   const profileName=String(options.profileName??'').trim().slice(0,100);
@@ -430,7 +451,8 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   const serviceInfo=()=>menu('En Coproactiva administramos edificios y condominios. Ofrecemos administración de comunidades, primera administración para proyectos nuevos y auditoría y asesoría. ¿Qué servicio te interesa?',[['administracion','Administración'],['primera_administracion','Primera admin.'],['info_auditoria','Auditoría y asesoría']]);
   const clarify=()=>{
     const n=Number(d.aclaraciones||0)+1;d.aclaraciones=n;
-    if(n>=3||(mejoras&&n>=2)){d.descripcion=d.recepcion_contexto||'';result.motive='otro';return handoff();}
+    if(mejoras&&n>=2){result.motive='otro';return pedirContexto();}
+    if(n>=3){d.descripcion=d.recepcion_contexto||'';result.motive='otro';return handoff();}
     if(mejoras&&n===1){
       const base='¿Buscas información sobre nuestros servicios, necesitas reportar algo en una comunidad o prefieres hablar con una persona?';
       return go('motivo',menu(comp?.respuesta?comp.respuesta+'\n\n'+base:'Claro, te ayudo. '+base,[['info_servicios','Nuestros servicios'],['residente','Consulta comunidad'],['humano','Hablar con alguien']]));
@@ -461,6 +483,8 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   const naturalReception=(v,known=false)=>{
     const intent=interpretedIntent(v);
     if(riskSignal(v)){d.descripcion=v;return fastUrgent();}
+    if(mejoras&&esPerfilPrimeraAdmin(v)){d.recepcion_contexto=[d.recepcion_contexto,v].filter(Boolean).join('\n').slice(-1500);return primeraAdminNatural();}
+    if(mejoras&&esPreguntaServicios(v)){d.aclaraciones=0;result.motive=null;return go('info_servicios',serviceInfo());}
     if(intent==='adm_ambigua')return admPregunta();
     // Un segundo saludo no repite la bienvenida: orienta con ejemplos concretos.
     if(intent==='saludo')return reply(step==='motivo'&&!primerContacto?text('Cuéntanos en qué te podemos ayudar. Por ejemplo: cotizar administración, reportar algo en tu comunidad o hablar con una persona.'):WELCOME);
@@ -540,18 +564,19 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(incoming.tipo==='texto'&&riskSignal(v))return fastUrgent();
     return handoff();
   }
-  if(natural&&!test&&step==='motivo'&&['info_servicios','humano'].includes(norm(v))){if(norm(v)==='humano')return handoff();d.aclaraciones=0;return go('info_servicios',serviceInfo());}
+  if(natural&&!test&&step==='motivo'&&['info_servicios','humano'].includes(norm(v))){if(norm(v)==='humano')return mejoras?pedirContexto():handoff();d.aclaraciones=0;return go('info_servicios',serviceInfo());}
   if(natural&&!test&&step==='info_servicios'){
     const p=choice(v,[['administracion','Administración'],['primera_administracion','Primera admin.'],['info_auditoria','Auditoría y asesoría']]);
     if(p==='info_auditoria')return go('info_auditoria',menu('Realizamos auditorías y asesorías para comunidades. ¿Quieres conocer alguno de estos servicios en particular?',[['auditoria','Auditoría'],['asesoria','Asesoría'],['humano','Hablar con alguien']]));
+    if(!p&&mejoras&&esPerfilPrimeraAdmin(v)){d.recepcion_contexto=[d.recepcion_contexto,v].filter(Boolean).join('\n').slice(-1500);return primeraAdminNatural();}
     if(p==='administracion'||p==='primera_administracion'){d.servicio_info=p;return go('info_cotizar',menu(p==='administracion'?'Administramos comunidades, incluyendo su gestión operativa y administrativa. ¿Quieres solicitar una propuesta?':'Apoyamos a las comunidades nuevas en su primera administración. ¿Quieres solicitar una propuesta?',[['info_si','Solicitar propuesta'],['info_volver','Otros servicios'],['humano','Hablar con alguien']]));}
     result.step='motivo';return naturalReception(v,Boolean(d.context||d.unidad));
   }
   if(natural&&!test&&step==='info_auditoria'){
-    const p=choice(v,[['auditoria','Auditoría'],['asesoria','Asesoría'],['humano','Hablar con alguien']]);if(p==='humano')return handoff();if(p){d.servicio_info=p;return go('info_cotizar',menu('Podemos ayudarte con ese servicio. ¿Quieres solicitar una propuesta?',[['info_si','Solicitar propuesta'],['info_volver','Otros servicios'],['humano','Hablar con alguien']]));}result.step='motivo';return naturalReception(v,Boolean(d.context||d.unidad));
+    const p=choice(v,[['auditoria','Auditoría'],['asesoria','Asesoría'],['humano','Hablar con alguien']]);if(p==='humano')return mejoras?pedirContexto():handoff();if(p){d.servicio_info=p;return go('info_cotizar',menu('Podemos ayudarte con ese servicio. ¿Quieres solicitar una propuesta?',[['info_si','Solicitar propuesta'],['info_volver','Otros servicios'],['humano','Hablar con alguien']]));}result.step='motivo';return naturalReception(v,Boolean(d.context||d.unidad));
   }
   if(natural&&!test&&step==='info_cotizar'){
-    const p=choice(v,[['info_si','Solicitar propuesta'],['info_volver','Otros servicios'],['humano','Hablar con alguien']]);if(p==='humano')return handoff();if(p==='info_volver')return go('info_servicios',serviceInfo());if(p==='info_si'||['si','si por favor'].includes(norm(v))){const svc=d.servicio_info;d={nombre:profileName||undefined,comentario:'Solicitud de información comercial.'};result.data=d;result.motive='cotizacion';usarDatosContacto();setService(svc);return quoteNext();}result.step='motivo';return naturalReception(v,Boolean(d.context||d.unidad));
+    const p=choice(v,[['info_si','Solicitar propuesta'],['info_volver','Otros servicios'],['humano','Hablar con alguien']]);if(p==='humano')return mejoras?pedirContexto():handoff();if(p==='info_volver')return go('info_servicios',serviceInfo());if(p==='info_si'||['si','si por favor'].includes(norm(v))){const svc=d.servicio_info;d={nombre:profileName||undefined,comentario:'Solicitud de información comercial.'};result.data=d;result.motive='cotizacion';usarDatosContacto();setService(svc);return quoteNext();}result.step='motivo';return naturalReception(v,Boolean(d.context||d.unidad));
   }
   if(natural&&!test&&step==='motivo'&&incoming.tipo==='texto'&&!choice(v,QUICK_ROOT.choices.map(x=>[x.id,x.title]))&&!choice(v,INITIAL.choices.map(x=>[x.id,x.title]))){
     if(contexts.length===1){d={...d,contexts,context:contexts[0],offset:0};result.data=d;result.motive='residente';result.step='res_libre';return naturalReception(v,true);}

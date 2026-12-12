@@ -73,7 +73,8 @@ test('sin las mejoras activas el flujo se comporta como antes',()=>{
 test('un mensaje sin asunto muestra opciones de inmediato y no repite la misma pregunta',()=>{
  const s=sesion();s.say('Hola');
  const r1=s.say('Buenas tardes, tengo una duda');assert.equal(r1.replies[0].choices.length,3);
- const r2=s.say('es sobre algo');assert.equal(r2.state,'derivada');
+ const r2=s.say('es sobre algo');assert.equal(r2.step,'humano_motivo');assert.match(textos(r2),/tu nombre/);
+ const r3=s.say('Soy Ana, quiero saber cuánto cobran');assert.equal(r3.state,'derivada');
 });
 test('un saludo a mitad de la cotización dice en qué quedamos',()=>{
  const s=enCotizacion({paso:'cot_comuna',datos:{servicio:'asesoria',servicio_nombre:'Asesoría',comunidad:'Los Aromos'}});
@@ -122,4 +123,38 @@ test('las mejoras quedan apagadas salvo para los números habilitados',async()=>
   assert.equal(await crearLlamador(),null);
   env.GROQ_API_KEY='k';assert.equal(typeof await crearLlamador(),'function');
  }finally{globalThis.Deno=previo;}
+});
+
+test('"¿Qué hacen?" responde con los servicios y "soy una inmobiliaria" lleva a primera administración',()=>{
+ const s=sesion({paso:'motivo'});
+ let r=s.say('Que hacen?');
+ assert.equal(r.step,'info_servicios');assert.match(textos(r),/administramos edificios y condominios/);
+ r=s.say('Soy una inmobiliaria');
+ assert.equal(r.step,'info_cotizar');assert.equal(s.c.datos.servicio_info,'primera_administracion');
+ assert.match(textos(r),/primera administración/);assert.doesNotMatch(textos(r),/Buscas información sobre nuestros servicios/);
+ r=s.say('info_si');
+ assert.equal(s.c.motivo,'cotizacion');assert.equal(s.c.datos.servicio,'primera_administracion');
+});
+test('una constructora que escribe directo también llega a primera administración',()=>{
+ const s=sesion({paso:'motivo'});
+ const r=s.say('Hola, somos una constructora con un edificio nuevo en Ñuñoa');
+ assert.equal(r.step,'info_cotizar');assert.equal(s.c.datos.servicio_info,'primera_administracion');
+});
+test('antes de pasar a una persona se pide contexto una sola vez',()=>{
+ const s=sesion({paso:'info_cotizar',datos:{servicio_info:'primera_administracion',recepcion_contexto:'Soy una inmobiliaria'}});
+ let r=s.say('humano');
+ assert.equal(r.step,'humano_motivo');assert.notEqual(r.state,'derivada');assert.match(textos(r),/inmobiliaria y el proyecto/);
+ r=s.say('Soy Juan, de Inmobiliaria Los Robles, proyecto Altos del Parque');
+ assert.equal(r.state,'derivada');assert.match(s.c.datos.descripcion,/Altos del Parque/);assert.match(s.c.datos.descripcion,/Soy una inmobiliaria/);
+ assert.match(textos(r),/una persona te responderá/);
+});
+test('con suficiente contexto previo se pasa a una persona sin preguntar de nuevo',()=>{
+ const s=sesion({paso:'motivo',datos:{recepcion_contexto:'Necesito hablar sobre el cobro del gasto común de noviembre porque me llegó duplicado en la boleta'}});
+ const r=s.say('humano');
+ assert.equal(r.state,'derivada');
+});
+test('sin las mejoras, "soy una inmobiliaria" y el botón de persona siguen como antes',()=>{
+ const s=sesion({paso:'info_cotizar',datos:{servicio_info:'administracion'},mejoras:false});
+ const r=s.say('humano');
+ assert.equal(r.state,'derivada');assert.doesNotMatch(textos(r),/una persona te responderá/);
 });
