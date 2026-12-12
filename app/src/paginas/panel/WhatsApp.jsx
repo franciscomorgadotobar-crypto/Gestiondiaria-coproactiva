@@ -159,6 +159,13 @@ function WhatsAppInterno({perfil}) {
    if(error)setError(error.message);else {if(name==='responder')setAnswer('');await Promise.all([load(),history()]);window.dispatchEvent(new CustomEvent('coproactiva:whatsapp-cambio'));if(name==='responder')supabase.functions.invoke('whatsapp-worker').then(r=>{if(r.error)setError('Mensaje en cola. Revisa su estado de envío.');});}
    setBusy(false);
  }
+ async function encenderBot(){
+   if(busy||!current?.id)return;
+   setBusy(true);setError('');
+   const {error}=await supabase.rpc('whatsapp_activar_bot',{p_conv:current.id});
+   if(error)setError(error.message);else {await Promise.all([load(),history()]);window.dispatchEvent(new CustomEvent('coproactiva:whatsapp-cambio'));}
+   setBusy(false);
+ }
  async function iniciarCotizacion(){
    if(busy||!current?.id||!autoService||!autoIntro.trim())return;
    setBusy(true);setError('');
@@ -226,7 +233,13 @@ function WhatsAppInterno({perfil}) {
    <div className="wa-bottom"><p className="sr-only">Este canal recibe solicitudes. No compartir información privada, financiera ni gastos.</p>
    {isOwner&&!openWindow&&<p className="aviso">Pasaron 24 horas desde el último mensaje. Espera a que la persona vuelva a escribir para responder por aquí.</p>}
    {current.datos?.automatizacion_manual&&['bot','esperando_usuario'].includes(current.estado)&&<div className="wa-automation-active"><span>Automatización comercial activa</span><button type="button" className="boton boton-texto" disabled={busy||Boolean(current.asignado_a&&current.asignado_a!==perfil.id)} onClick={()=>action('tomar')}>Retomar atención</button></div>}
-   {!isOwner&&current.estado!=='cerrada'&&!(current.datos?.automatizacion_manual&&['bot','esperando_usuario'].includes(current.estado))&&<button type="button" className="boton boton-texto" disabled={busy||Boolean(current.asignado_a&&current.asignado_a!==perfil.id)} onClick={()=>action('tomar')}>Tomar conversación</button>}
+   {current.estado!=='cerrada'&&!(current.datos?.automatizacion_manual&&['bot','esperando_usuario'].includes(current.estado))&&(()=>{
+     const botOn=!['derivada','atencion_humana'].includes(current.estado),ajena=Boolean(current.asignado_a&&current.asignado_a!==perfil.id);
+     return <div className={'wa-automation-active wa-bot-switch'+(botOn?'':' apagado')}><span>{botOn?'Bot encendido en este chat':'Bot apagado en este chat'}</span><div className="wa-controls">
+       {!botOn&&!isOwner&&<button type="button" className="boton boton-texto" disabled={busy||ajena} onClick={()=>action('tomar')}>Tomar conversación</button>}
+       <button type="button" className="boton boton-texto" disabled={busy||ajena} title={botOn?'El bot deja de responder y tú atiendes el chat':'El bot vuelve a responder desde el saludo cuando la persona escriba'} onClick={botOn?()=>action('tomar'):encenderBot}>{botOn?'Apagar bot':'Encender bot'}</button>
+     </div></div>;
+   })()}
    {canAutomate&&autoOpen&&!autoService&&<div id="wa-automation-picker" className="wa-automation-form wa-automation-picker" role="region" aria-label="Seleccionar mensaje automatizado">
      <div className="wa-picker-heading"><strong>Mensajes automatizados</strong><button type="button" className="wa-icon-button" aria-label="Cerrar selector" onClick={()=>setAutoOpen(false)}>×</button></div>
      <p className="chico apagado">Selecciona el mensaje que quieres enviar.</p>
