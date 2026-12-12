@@ -1,4 +1,6 @@
-import { flow, metaPayload } from './whatsapp-flow.mjs';
+import { flow, metaPayload, COMUNAS_RM, direccionValida } from './whatsapp-flow.mjs';
+import { comprenderMensaje } from './whatsapp-comprension.mjs';
+import { crearLlamador, mejorasActivas } from './whatsapp-modelo.ts';
 import { classifyResident, interpretReception, riskSignal } from './whatsapp-ai.mjs';
 import { combinarLote, esperaAcotada } from './whatsapp-lote.mjs';
 import { planMemoria } from './whatsapp-memoria-plan.mjs';
@@ -58,6 +60,7 @@ export async function drain(db:any) {
     const fast=aiConfig?.flujo_rapido===true;
     const aiEnabled=aiConfig?.ia_habilitada===true;
     let rechazos=0;
+    let llamador:any;
     const enviarPendientes=async()=>{
       while(Date.now()<deadline) {
         const {data:list,error}=await db.from('whatsapp_messages').select('id').eq('estado','pendiente').order('orden').limit(1);
@@ -127,7 +130,26 @@ export async function drain(db:any) {
           const {data:prev}=await db.from('whatsapp_messages').select('contenido').eq('conversation_id',c.id).eq('direccion','entrante').eq('tipo','texto').not('procesado_en','is',null).order('orden',{ascending:false}).limit(15);
           textosPrevios=(prev??[]).map((x:any)=>String(x.contenido??'')).reverse();
         }
-        const plan:any=flow(c,m,contexts,{fast,natural:fast,category,intent:reception?.intent,communities,profileName:contact.nombre_whatsapp,contactPhone:contact.wa_id,testProfile,memoria:memoriaModo==='activa'?contact.memoria:null,textosPrevios});
+        // Mejoras 2.6: solo para los números habilitados (WHATSAPP_MEJORAS_MODO).
+        const mejoras=fast&&!testProfile?.activo&&mejorasActivas(contact.wa_id);
+        let comprension:any=null;
+        const pasoComprension=String(c.paso_actual??'');
+        if(mejoras&&aiEnabled&&m.tipo==='texto'&&active&&String(m.contenido??'').trim().length>2&&!riskSignal(String(m.contenido??''))
+          &&((pasoComprension.startsWith('cot_')&&!['cot_confirmar','cot_corregir'].includes(pasoComprension))||(['motivo'].includes(pasoComprension)&&reception?.intent==='detalle'))){
+          try{
+            if(llamador===undefined)llamador=await crearLlamador();
+            const {data:cupo,error:cupoError}=llamador?await db.rpc('whatsapp_ia_reservar'):{data:false,error:null};
+            if(llamador&&!cupoError&&cupo===true){
+              const {data:prev}=await db.from('whatsapp_messages').select('contenido').eq('conversation_id',c.id).eq('direccion','entrante').eq('tipo','texto').not('procesado_en','is',null).order('orden',{ascending:false}).limit(6);
+              const historial=(prev??[]).map((x:any)=>String(x.contenido??'')).reverse();
+              const datos=c.datos??{};
+              const conocidos=['servicio','comunidad','comuna','direccion','unidades','nombre','email'].filter(k=>datos[k]!==undefined&&datos[k]!==null&&datos[k]!=='');
+              comprension=await comprenderMensaje(llamador,{paso:pasoComprension,mensaje:String(m.contenido??''),historial,conocidos,comunas:COMUNAS_RM,direccionValida} as any);
+              if(!comprension)console.warn('WhatsApp comprensión: respaldo con reglas');
+            }
+          }catch{console.warn('WhatsApp comprensión: no disponible');comprension=null;}
+        }
+        const plan:any=flow(c,m,contexts,{fast,natural:fast,category,intent:reception?.intent,communities,profileName:contact.nombre_whatsapp,contactPhone:contact.wa_id,testProfile,memoria:memoriaModo==='activa'?contact.memoria:null,textosPrevios,mejoras,comprension});
         if(memoriaModo!=='apagada'&&!testProfile?.activo){
           // Copiloto: con una persona atendiendo, el agente no responde; solo extrae datos.
           const fuente={mensaje_id:m.id,conversacion_id:c.id};

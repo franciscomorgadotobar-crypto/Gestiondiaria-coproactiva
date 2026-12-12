@@ -1,7 +1,8 @@
 import { CATEGORIES, validCategory, localCategory, parseIdentity, riskSignal, receptionIntent, websiteIntent, expandirAbreviaciones } from './whatsapp-ai.mjs';
+import { preguntaRobot, RESPUESTA_ROBOT } from './whatsapp-comprension.mjs';
 import { claveComunidad, comunidadesConocidas, datosComunidad, datosContacto, detectarCorreccion, reclamoRepeticion } from './whatsapp-memoria.mjs';
 // Deterministic, versioned flows. Only text and attachment metadata enter here.
-export const FLOW_VERSION = '2.5';
+export const FLOW_VERSION = '2.6';
 export const FILE_REPLY = 'Por favor, envía los archivos a contacto@coproactiva.cl para que podamos revisarlos.';
 export const APPLICANT_REPLY = 'Gracias. Registramos tu postulación. Para completarla, envía tu currículum a contacto@coproactiva.cl.';
 export const PROVIDER_REPLY = 'Gracias. Quedaste registrado en nuestra base de proveedores. Para completar tu ficha, envía tu presentación de servicios a contacto@coproactiva.cl.';
@@ -42,6 +43,7 @@ const serviceIntent=value=>{
 };
 // Extracción local: los datos identificables nunca se envían a Groq.
 const RM_COMUNAS='Alhué|Buin|Calera de Tango|Cerrillos|Cerro Navia|Colina|Conchalí|Curacaví|El Bosque|El Monte|Estación Central|Huechuraba|Independencia|Isla de Maipo|La Cisterna|La Florida|La Granja|La Pintana|La Reina|Lampa|Las Condes|Lo Barnechea|Lo Espejo|Lo Prado|Macul|Maipú|María Pinto|Melipilla|Ñuñoa|Padre Hurtado|Paine|Pedro Aguirre Cerda|Peñaflor|Peñalolén|Pirque|Providencia|Pudahuel|Puente Alto|Quilicura|Quinta Normal|Recoleta|Renca|San Bernardo|San Joaquín|San José de Maipo|San Miguel|San Pedro|San Ramón|Santiago|Talagante|Tiltil|Vitacura'.split('|');
+export const COMUNAS_RM=Object.freeze([...RM_COMUNAS]);
 const COMUNAS_NORM=RM_COMUNAS.map(x=>[x,norm(x)]);
 const escapar=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 // Comuna mencionada dentro de una frase ("un cond en san bernardo", "Calle 440 recoleta").
@@ -71,6 +73,7 @@ const addressLike=value=>{
  if(!m||!/\p{L}/u.test(s)||/^(?:son|tiene|tenemos|somos|aproximadamente|unas?|unos?|hay|cerca de)\b/i.test(s))return null;
  return s;
 };
+export function direccionValida(value){return addressLike(value);}
 const AREAS = ['Administración','Conserjería','Aseo','Mantención','Contabilidad','Operaciones','Otra'].map((v,i)=>['area_'+i,v]);
 const areaIntent=value=>{
  const n=norm(value);
@@ -105,6 +108,9 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   const handoff = () => { result.state='derivada'; result.step='humano'; return reply(text(HANDOFF_REPLY)); };
   const fast=options.fast===true;
   const natural=fast&&options.natural===true;
+  // Mejoras 2.6 (reglas de validación y capa de comprensión): solo para quien las tenga activas.
+  const mejoras=natural&&options.mejoras===true;
+  const comp=mejoras&&options.comprension&&typeof options.comprension==='object'?options.comprension:null;
   const test=options.testProfile?.activo===true?options.testProfile:null;
   const profileName=String(options.profileName??'').trim().slice(0,100);
   // Memoria del contacto (solo con memoria_modo='activa'). Sin ella, el motor se comporta como 2.3.
@@ -287,6 +293,87 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(!d.email_preguntado)return go('cot_email',menu('¿A qué correo podemos enviarte la información y la propuesta?',[['email_no_tengo','No tengo correo']]));
     return go('cot_confirmar',confirmation(d,'cotizacion'));
   };
+  // Mejoras 2.6 en la cotización: no guardar frases o preguntas como datos, responder
+  // preguntas antes de seguir y no repetir la misma pregunta sin explicar qué falta.
+  const CAMPO_PASO={cot_comunidad:'comunidad',cot_comuna:'comuna',cot_direccion:'direccion',cot_unidades:'unidades',cot_nombre:'nombre'};
+  const PISTA_PASO={
+    cot_comunidad:'No alcancé a entender el nombre de la comunidad. Escríbelo tal como la conocen, por ejemplo: Condominio Los Aromos.',
+    cot_comuna:'Escribe solo la comuna, por ejemplo: Ñuñoa.',
+    cot_direccion:'Necesito calle y número, por ejemplo: Los Aromos 245. Si no la tienes, escribe “No la sé”.',
+    cot_unidades:'Escribe solo el número aproximado, por ejemplo: 40. Si no lo sabes, escribe “No sé”.',
+    cot_nombre:'Escribe tu nombre y apellido, por ejemplo: Ana Pérez.'
+  };
+  const pareceFrase=val=>{
+    const n=norm(val).replace(/[¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
+    return /[?¿]/.test(val)||n.split(' ').length>8||/^(?:somos|soy|dije|te dije|ya te|ya les|eres|tu eres|usted es|es que|no|si|ok|tengo|tenemos|quiero|queremos|necesito|necesitamos|cotizar|como|que|cual|por que|para que|gracias|hola)\b/.test(n);
+  };
+  const preguntaDe=v=>/[?¿]/.test(v)||/^(?:como|cual|cuales|cuanto|cuanta|cuantos|cuando|donde|quien|quienes|que|por que|eres|tienen|hacen|pueden|puedo|podrian|me pueden|se puede)\b/.test(norm(v));
+  const conPrefijo=(prefijo,r)=>{
+    const i=r.replies.length-1;
+    if(prefijo&&i>=0)r.replies[i]={...r.replies[i],text:prefijo+'\n\n'+r.replies[i].text};
+    return r;
+  };
+  const datoValido=(campo,val)=>{
+    const s=cleanFact(val);
+    if(!s||pareceFrase(s))return false;
+    if(campo==='comuna')return Boolean(comunaExact(s))||(/^[\p{L} .'-]{3,40}$/u.test(s)&&s.split(/\s+/).length<=4);
+    if(campo==='direccion')return Boolean(addressLike(s));
+    if(campo==='comunidad')return s.length>=2&&s.length<=160&&!addressLike(s)&&!/@|\b\d{5,}\b/.test(s);
+    if(campo==='nombre')return /^[\p{L}][\p{L}' .-]{1,159}$/u.test(s)&&s.split(/\s+/).length<=6;
+    return true;
+  };
+  const reintento=(prefijo)=>{
+    const r=d.reintentos&&typeof d.reintentos==='object'?d.reintentos:{};
+    const n=Number(r[step]||0)+1;d.reintentos={...r,[step]:n};
+    if(n>=3){
+      d.descripcion=[d.descripcion,'Cotización detenida en el paso '+step+'. Último mensaje: '+v].filter(Boolean).join('\n').slice(0,1500);
+      result.state='derivada';result.step='humano';
+      return reply(text('No logré tomar ese dato y no quiero hacerte repetirlo. Le paso tu cotización a una persona de Coproactiva para que siga contigo por aquí.'));
+    }
+    if(n===2)return conPrefijo((prefijo?prefijo+' ':'')+(PISTA_PASO[step]||'')+' Si prefieres, escribe “hablar con una persona”.',quoteNext());
+    return conPrefijo(prefijo||'Perdona, no logré tomar ese dato.',quoteNext());
+  };
+  const aplicarComprension=()=>{
+    const antes=JSON.stringify([d.servicio,d.comunidad,d.comuna,d.direccion,d.unidades,d.nombre_confirmado&&d.nombre]);
+    const x=comp?.datos||{},campoPaso=CAMPO_PASO[step];
+    const puede=c=>c===campoPaso||(c==='unidades'?!Object.hasOwn(d,'unidades'):!d[c]);
+    if(x.servicio&&!d.servicio)setService(x.servicio);
+    if(x.comunidad&&puede('comunidad')&&datoValido('comunidad',x.comunidad))setQuoteCommunity(x.comunidad);
+    if(x.direccion&&puede('direccion')&&datoValido('direccion',x.direccion))setQuoteAddress(x.direccion);
+    if(x.comuna&&puede('comuna')&&datoValido('comuna',x.comuna))d.comuna=x.comuna;
+    if(Number.isInteger(x.unidades)&&puede('unidades'))d.unidades=x.unidades;
+    if(x.nombre&&(campoPaso==='nombre'||!d.nombre_confirmado)&&datoValido('nombre',x.nombre)&&(step==='cot_nombre'||step==='cot_nombre_confirmar'||!d.nombre)){d.nombre=x.nombre.slice(0,160);d.nombre_confirmado=true;}
+    if(x.rol&&!d.rol)d.rol=x.rol.slice(0,60);
+    return antes!==JSON.stringify([d.servicio,d.comunidad,d.comuna,d.direccion,d.unidades,d.nombre_confirmado&&d.nombre]);
+  };
+  const mejorarCotizacion=v=>{
+    // Botones y respuestas directas siguen por el camino de siempre.
+    const botones=(d.last_prompt?.choices||[]).map(c=>[c.id,c.title]);
+    if(botones.length&&choice(v,botones))return null;
+    if(['no se','no la se','omitir','no tengo correo'].includes(norm(v)))return null;
+    if(step==='cot_unidades'&&/^\d{1,6}$/.test(v.trim()))return null;
+    if(step==='cot_email'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()))return null;
+    if(receptionIntent(v)==='saludo'||comp?.tipo==='saludo')return null;
+    if(comp?.tipo==='humano'){d.descripcion=[d.descripcion,v].filter(Boolean).join('\n').slice(0,1500);return handoff();}
+    const rolAntes=d.rol;
+    quoteFacts(v,step);
+    const avanzo=comp?aplicarComprension():false;
+    if(comp?.respuesta)return conPrefijo(comp.respuesta,quoteNext());
+    if(avanzo)return quoteNext();
+    if(preguntaRobot(v))return conPrefijo(RESPUESTA_ROBOT,quoteNext());
+    if(preguntaDe(v))return conPrefijo('Una persona del equipo te responderá eso al revisar tu solicitud. Mientras, sigo con unos datos.',quoteNext());
+    const campo=CAMPO_PASO[step];
+    if(!campo)return null;
+    if(campo==='unidades'){
+      const u=expandirAbreviaciones(norm(v)).match(/\b(\d{1,5})\b/);
+      if(u&&Number(u[1])>0&&!pareceFrase(v.replace(/\d+/g,'').trim()||'x')){d.unidades=Number(u[1]);return quoteNext();}
+      if(Object.hasOwn(d,'unidades'))return quoteNext();
+      return reintento(d.rol!==rolAntes?'Gracias por contarnos.':'');
+    }
+    if((campo==='comunidad'&&d.comunidad)||(campo==='comuna'&&d.comuna)||(campo==='direccion'&&d.direccion)||(campo==='nombre'&&d.nombre_confirmado))return quoteNext();
+    if(datoValido(campo,v))return null;
+    return reintento(d.rol!==rolAntes?'Gracias por contarnos.':'');
+  };
   // Nombre y correo ya confirmados por este número no se vuelven a pedir; quedan
   // visibles en el resumen final, donde la persona puede corregirlos.
   const usarDatosContacto=()=>{
@@ -343,7 +430,11 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   const serviceInfo=()=>menu('En Coproactiva administramos edificios y condominios. Ofrecemos administración de comunidades, primera administración para proyectos nuevos y auditoría y asesoría. ¿Qué servicio te interesa?',[['administracion','Administración'],['primera_administracion','Primera admin.'],['info_auditoria','Auditoría y asesoría']]);
   const clarify=()=>{
     const n=Number(d.aclaraciones||0)+1;d.aclaraciones=n;
-    if(n>=3){d.descripcion=d.recepcion_contexto||'';result.motive='otro';return handoff();}
+    if(n>=3||(mejoras&&n>=2)){d.descripcion=d.recepcion_contexto||'';result.motive='otro';return handoff();}
+    if(mejoras&&n===1){
+      const base='¿Buscas información sobre nuestros servicios, necesitas reportar algo en una comunidad o prefieres hablar con una persona?';
+      return go('motivo',menu(comp?.respuesta?comp.respuesta+'\n\n'+base:'Claro, te ayudo. '+base,[['info_servicios','Nuestros servicios'],['residente','Consulta comunidad'],['humano','Hablar con alguien']]));
+    }
     if(n===2)return go('motivo',menu('Para orientarte mejor, ¿buscas información sobre nuestros servicios, necesitas reportar algo en una comunidad o prefieres hablar con una persona?',[['info_servicios','Nuestros servicios'],['residente','Consulta comunidad'],['humano','Hablar con alguien']]));
     return go('motivo',text('Claro, ¿en qué podemos ayudarte? Cuéntanos un poco más.'));
   };
@@ -472,10 +563,16 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(command==='humano'){if(!d.descripcion)d.descripcion=v;return handoff();}
     if(command==='finalizar'&&/^(?:cancelar|finalizar|terminar|hasta luego|eso es todo)[.!]?$/.test(norm(v)))return finish();
   }
+  if(mejoras&&incoming.tipo==='texto'&&String(step).startsWith('cot_')&&!['cot_confirmar','cot_corregir','cot_servicio','cot_servicio_otro','cot_comunidad_memoria'].includes(step)){
+    const r=mejorarCotizacion(v);if(r)return r;
+  }
+  if(mejoras&&incoming.tipo==='texto'&&['cot_servicio','cot_servicio_otro'].includes(step)&&comp?.respuesta&&!comp?.datos?.servicio)return conPrefijo(comp.respuesta,quoteNext());
   if(natural&&step==='res_libre'&&receptionIntent(v)==='saludo')return reply(WELCOME);
   if(fast&&!test&&step==='motivo'&&contexts.length>0&&['hola','buenas','buenos dias','buenas tardes','buenas noches'].includes(norm(v)))return startRecognized();
   if (step !== 'inicio' && step !== 'retomar' && ['hola','buenos dias','buenas tardes','buenas noches'].includes(norm(v))) {
-    d.resume_step=step;d.resume_prompt=d.last_prompt;return go('retomar',menu('Tienes una atención en curso.',[['continuar','Continuar'],['menu','Menú inicial']]));
+    d.resume_step=step;d.resume_prompt=d.last_prompt;
+    const enCurso=!mejoras?'Tienes una atención en curso.':motive==='cotizacion'?'Hola de nuevo. Estábamos armando tu cotización. ¿Seguimos donde quedamos?':motive==='residente'?'Hola de nuevo. Estábamos registrando tu solicitud. ¿Seguimos donde quedamos?':'Hola de nuevo. Tenemos una conversación en curso. ¿Seguimos donde quedamos?';
+    return go('retomar',menu(enCurso,[['continuar','Continuar'],['menu','Menú inicial']]));
   }
   if(step==='retomar') {
     if(['continuar','1'].includes(norm(v))) {result.step=d.resume_step;return reply(d.resume_prompt||text('Continúa contándonos qué necesitas.'));}
