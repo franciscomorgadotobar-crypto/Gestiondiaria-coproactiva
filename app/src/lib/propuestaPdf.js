@@ -52,13 +52,18 @@ export async function generarPdfPropuesta(vista,cliente){
  function pagina(){pie();doc.addPage();y=inicio;}
  function regla(color=naranja){doc.setDrawColor(...color);doc.setLineWidth(.5);doc.line(m,y,W-m,y);y+=5;}
  function asegurar(h){if(y+h>lim&&y>inicio)pagina();}
- function escribir(str,{size=11,bold=false,color=tinta,gap=3,indent=0,familia='SourceSansPro'}={}){
+ function escribir(str,{size=11,bold=false,color=tinta,gap=3,indent=0,familia='SourceSansPro',tracking=0}={}){
   if(!str)return;
   tipografia(size,bold,color,familia);const alto=size*.36+1.3;
+  // El medidor tipográfico trabaja en puntos, text() en unidades del documento.
+  const trackingPt=tracking*size;
+  const charSpace=trackingPt*25.4/72;
+  doc.setCharSpace(trackingPt);
   const lineas=doc.splitTextToSize(str,max-indent);
+  doc.setCharSpace(0);
   // y representa la línea base; reservar la altura ascendente antes de títulos grandes.
   y+=Math.max(0,(size-11)*.27);
-  for(const l of lineas){asegurar(alto);tipografia(size,bold,color,familia);doc.text(l,m+indent,y);y+=alto;}
+  for(const l of lineas){asegurar(alto);tipografia(size,bold,color,familia);doc.text(l,m+indent,y,{charSpace});y+=alto;}
   y+=gap;
  }
  function tabla(el){
@@ -143,9 +148,9 @@ export async function generarPdfPropuesta(vista,cliente){
     crop.getContext('2d').drawImage(canvas,0,0);asegurar(w*150/crop.width+5);doc.addImage(crop.toDataURL('image/png'),'PNG',m,y-3,w,w*150/crop.width);y+=w*150/crop.width+4;
    }return;
   }
-  if(n.classList.contains('propuesta-etiqueta-portada')){y+=4;escribir(texto(n).toUpperCase(),{size:9,bold:true,color:naranja,gap:6,familia:'MontserratBold'});return;}
+  if(n.classList.contains('propuesta-etiqueta-portada')){y+=4;escribir(texto(n).toUpperCase(),{size:9,bold:true,color:naranja,gap:6,familia:'MontserratBold',tracking:.36});return;}
   if(tag==='H1'||tag==='H2'||tag==='H3'){
-   asegurar(22);escribir(texto(n),{size:tag==='H1'?29:tag==='H2'?17:10,bold:tag!=='H1',familia:tag==='H1'?'MontserratLight':tag==='H2'?'MontserratSemibold':'MontserratBold',color:tag==='H3'?naranja:tinta,gap:5});return;
+   asegurar(22);escribir(texto(n),{size:tag==='H1'?29:tag==='H2'?17:10,bold:tag!=='H1',familia:tag==='H1'?'MontserratLight':tag==='H2'?'MontserratSemibold':'MontserratBold',color:tag==='H3'?naranja:tinta,tracking:tag==='H1'?-.02:tag==='H3'?.2:-.015,gap:5});return;
   }
   if(tag==='UL'||tag==='OL'){
    for(const li of n.children){
@@ -159,7 +164,7 @@ export async function generarPdfPropuesta(vista,cliente){
   if(n.querySelector(':scope > h2')){
    asegurar(30);const numero=n.querySelector(':scope > span');
    if(numero){tipografia(13,true,naranja,'MontserratBold');doc.text(texto(numero),m,y+1.6);}
-   escribir(texto(n.querySelector(':scope > h2')),{size:17,bold:true,familia:'MontserratSemibold',indent:numero?11:0,gap:3});
+   escribir(texto(n.querySelector(':scope > h2')),{size:17,bold:true,familia:'MontserratSemibold',tracking:-.015,indent:numero?11:0,gap:3});
    regla();return;
   }
   if(!n.children.length){const t=texto(n);if(t==='·')return;escribir(t,{size:10,color:n.style.color.replace(/\s/g,'')==='rgb(213,134,59)'?naranja:gris,gap:4});return;}

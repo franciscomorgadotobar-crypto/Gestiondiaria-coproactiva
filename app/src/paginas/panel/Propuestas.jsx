@@ -10,8 +10,8 @@ import {archivarPdfPropuesta,descargarPdfPropuestaArchivado,sincronizarCarpetaPr
 import {nombreDocumentoDePlantilla,prepararTituloImpresion} from '../../lib/nombresDocumentales';
 import '../../lib/propuestaDocPage';
 import './Propuestas.css';
-import { OPCIONES_PROPUESTA, etiquetaProspecto, datosDesdeProspecto,
-  propuestaDelProspecto, conflictoAsociacion } from '../../lib/propuestasProspectos';
+import { VERSION_GENERADOR_PDF_PROPUESTA, OPCIONES_PROPUESTA, etiquetaProspecto, datosDesdeProspecto,
+  propuestaDelProspecto, conflictoAsociacion, pdfArchivadoVigente } from '../../lib/propuestasProspectos';
 
 const COMUNAS_RM = ['Alhué', 'Buin', 'Calera de Tango', 'Cerrillos', 'Cerro Navia', 'Colina', 'Conchalí', 'Curacaví', 'El Bosque', 'El Monte', 'Estación Central', 'Huechuraba', 'Independencia', 'Isla de Maipo', 'La Cisterna', 'La Florida', 'La Granja', 'La Pintana', 'La Reina', 'Lampa', 'Las Condes', 'Lo Barnechea', 'Lo Espejo', 'Lo Prado', 'Macul', 'Maipú', 'María Pinto', 'Melipilla', 'Ñuñoa', 'Padre Hurtado', 'Paine', 'Pedro Aguirre Cerda', 'Peñaflor', 'Peñalolén', 'Pirque', 'Providencia', 'Pudahuel', 'Puente Alto', 'Quilicura', 'Quinta Normal', 'Recoleta', 'Renca', 'San Bernardo', 'San Joaquín', 'San José de Maipo', 'San Miguel', 'San Pedro', 'San Ramón', 'Santiago', 'Talagante', 'Tiltil', 'Vitacura'];
 
@@ -28,7 +28,6 @@ const cargarFuenteFirma = () => Promise.race([
 ]).catch(() => {});
 
 const clp = n => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(n);
-const canonico=valor=>JSON.stringify(valor,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
 const datosPropuesta = valor => {
   const {urgencia, ...datos} = valor || {};
   return {...BLANK, ...datos};
@@ -281,13 +280,14 @@ export default function Propuestas() {
       prospecto_id:prospectoId||null,
       actualizado_por:perfil?.id,actualizado_en:new Date().toISOString()
     };
-    if(!regenerar&&guardadaActual?.datos?.pdfArchivado?.versionGenerador===3&&guardadaActual?.datos?.pdfArchivado?.id&&guardadaActual.nombre===nombre&&
-      guardadaActual.prospecto_id===(prospectoId||null)&&
-      canonico(datosPropuesta({...guardadaActual.datos,pdfArchivado:null}))===canonico(payload.datos)&&
-      canonico({...OPCIONES_PROPUESTA,...guardadaActual.opciones})===canonico(opts)){
+    const pdfAnterior=pdfArchivadoVigente(guardadaActual,payload,datosPropuesta);
+    if(!regenerar&&pdfAnterior?.versionGenerador===VERSION_GENERADOR_PDF_PROPUESTA){
       if(prospectoId)await sincronizarCarpetaProspecto(prospectoId);
       setAviso('La propuesta y su PDF ya están guardados en el CRM.');return;
     }
+    // Mantén la descarga válida anterior si fallan las fuentes o la subida de una
+    // regeneración; si cambió la propuesta, no anuncies un PDF de otra versión.
+    if(pdfAnterior)payload.datos.pdfArchivado=pdfAnterior;
     // Reubica el PDF previo antes de sustituir su referencia por una versión nueva.
     if(prospectoId&&guardadaActual?.datos?.pdfArchivado?.id)await sincronizarCarpetaProspecto(prospectoId);
     const consulta=supabase.from('propuestas_comerciales');
@@ -316,7 +316,7 @@ export default function Propuestas() {
         if(prospectoId)await sincronizarCarpetaProspecto(prospectoId);
         const {generarPdfPropuesta}=await import('../../lib/propuestaPdf');
         const archivo=await archivarPdfPropuesta(await generarPdfPropuesta(vista,cliente),data.id);
-        const datos={...data.datos,pdfArchivado:{id:archivo.id,nombre:archivo.nombre,mime:archivo.mime||'application/pdf',versionGenerador:3,fecha:new Date().toISOString()}};
+        const datos={...data.datos,pdfArchivado:{id:archivo.id,nombre:archivo.nombre,mime:archivo.mime||'application/pdf',versionGenerador:VERSION_GENERADOR_PDF_PROPUESTA,fecha:new Date().toISOString()}};
         const {data:final,error:errorVinculo}=await supabase.from('propuestas_comerciales').update({datos,actualizado_en:new Date().toISOString()})
           .eq('id',data.id).eq('actualizado_en',data.actualizado_en)
           .select('id,nombre,datos,opciones,prospecto_id,actualizado_en').single();
@@ -325,7 +325,7 @@ export default function Propuestas() {
         setRegistros(actual=>({...actual,[nombre]:final}));
         setD(datosPropuesta(final.datos));
         setAviso('Documento guardado, PDF archivado en la carpeta comercial y disponible en el CRM.');
-      }catch(e){setAviso('Propuesta guardada en el CRM, pero el PDF no quedó vinculado. Guarda de nuevo para reintentar. '+(e?.message||''));}
+      }catch(e){setAviso((pdfAnterior?'No se pudo archivar el nuevo PDF. Sigue disponible la descarga anterior. ':'Propuesta guardada en el CRM, pero el PDF no quedó vinculado. Guarda de nuevo para reintentar. ')+(e?.message||''));}
     }
     }catch(e){setAviso('No se pudo completar el guardado: '+(e?.message||''));}
     finally{bloqueoGuardado.current=false;setGuardando(false);}
