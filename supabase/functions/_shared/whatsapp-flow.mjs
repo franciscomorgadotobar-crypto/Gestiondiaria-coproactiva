@@ -48,6 +48,9 @@ const limpioMejoras=v=>norm(String(v??'')).replace(/[¿?¡!.,;:]+/g,' ').replace
 const esPerfilPrimeraAdmin=v=>/\b(?:inmobiliaria[s]?|constructora[s]?|desarrollador[a]? inmobiliari[oa]|gestora inmobiliaria|proyecto (?:nuevo|inmobiliario)|edificio nuevo|condominio en construccion|entrega de (?:departamentos|casas|viviendas)|primera entrega)\b/.test(limpioMejoras(v));
 // "Tengo una duda" y parecidas, sin decir cuál: se pregunta directo por la duda.
 const esDudaSinDetalle=v=>/^(?:(?:hola|buenas|buenos dias|buenas tardes|buenas noches)\s+)?(?:tengo|tenia|quiero hacer|quisiera hacer|necesito hacer|me surgio|una)\s+(?:una\s+)?(?:duda|consulta|pregunta)(?:\s+(?:por favor|porfa))?$/.test(limpioMejoras(v));
+// Consultas de gastos comunes, boletas o cobros de un residente: no son reclamos.
+// Se piden comunidad y casa o departamento en un mensaje y pasan a una persona.
+const esConsultaCobro=v=>{const t=limpioMejoras(v);return /\b(?:gastos? comun(?:es)?|g ?c|boletas?|cobros?|cobraron|cuotas?|deudas?|estado de cuenta|aviso de cobro|pagar (?:el|los|mis|mi) gastos?)\b/.test(t)&&!/\b(?:factura[s]?|soy proveedor|somos proveedores|soy contratista|orden de compra)\b/.test(t);};
 // "¿Qué hacen?" y parecidas, sin más contenido: se responde con los servicios.
 const esPreguntaServicios=v=>/^(?:hola |buenas |y )?(?:que hacen|que hacen ustedes|a que se dedican|que ofrecen|que servicios (?:tienen|ofrecen|dan|entregan)|quienes son|que es coproactiva|de que se trata|que hace coproactiva|en que me pueden ayudar)$/.test(limpioMejoras(v));
 // Extracción local: los datos identificables nunca se envían a Groq.
@@ -500,6 +503,11 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(riskSignal(v)){d.descripcion=v;return fastUrgent();}
     if(mejoras&&esPerfilPrimeraAdmin(v)){d.recepcion_contexto=[d.recepcion_contexto,v].filter(Boolean).join('\n').slice(-1500);return primeraAdminNatural();}
     if(mejoras&&esPreguntaServicios(v)){d.aclaraciones=0;result.motive=null;return go('info_servicios',serviceInfo());}
+    if(mejoras&&esConsultaCobro(v)){
+      d.descripcion=v;d.tema='gastos_comunes';result.motive='otro';
+      if(d.comunidad&&d.unidad)return handoff();
+      return go('cobro_datos',text('Con gusto lo revisamos. ¿De qué comunidad eres y cuál es tu número de casa o departamento?'));
+    }
     if(mejoras&&esDudaSinDetalle(v)&&!d.duda_pedida){d.duda_pedida=true;result.motive=null;return go('motivo',text('Claro, cuéntame cuál es tu duda y te ayudo.'));}
     if(intent==='adm_ambigua')return admPregunta();
     // Un segundo saludo no repite la bienvenida: orienta con ejemplos concretos.
@@ -572,6 +580,12 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
       d.relacion='residente';return askIdentity();
     }
     result.step='motivo';return naturalReception(v,false);
+  }
+  // Comunidad y casa o departamento de una consulta de cobro: se guardan y pasa a una persona.
+  if(step==='cobro_datos'){
+    const datos=incoming.tipo==='texto'?cleanFact(v).slice(0,200):'';
+    if(datos){d.comunidad=d.comunidad||datos;d.ubicacion_declarada=datos;d.descripcion=[d.descripcion,'Comunidad y unidad: '+datos].filter(Boolean).join('\n').slice(0,1500);}
+    return handoff();
   }
   // Respuesta al motivo antes de derivar: cualquier respuesta se adjunta y pasa a una persona.
   if(step==='humano_motivo'){
