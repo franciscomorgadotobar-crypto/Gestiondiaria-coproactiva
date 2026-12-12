@@ -163,7 +163,7 @@ function WhatsAppInterno({perfil}) {
    if(busy||!current?.id)return;
    setBusy(true);setError('');
    const {error}=await supabase.rpc('whatsapp_activar_bot',{p_conv:current.id});
-   if(error)setError(error.message);else {await Promise.all([load(),history()]);window.dispatchEvent(new CustomEvent('coproactiva:whatsapp-cambio'));}
+   if(error)setError(error.message);else {await Promise.all([load(),history()]);window.dispatchEvent(new CustomEvent('coproactiva:whatsapp-cambio'));supabase.functions.invoke('whatsapp-worker').then(()=>Promise.all([load(),history()]));}
    setBusy(false);
  }
  async function iniciarCotizacion(){
