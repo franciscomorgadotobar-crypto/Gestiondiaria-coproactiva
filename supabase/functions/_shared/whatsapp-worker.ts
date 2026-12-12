@@ -1,7 +1,7 @@
 import { flow, metaPayload, COMUNAS_RM, direccionValida } from './whatsapp-flow.mjs';
 import { comprenderMensaje } from './whatsapp-comprension.mjs';
 import { crearLlamador, mejorasActivas } from './whatsapp-modelo.ts';
-import { avisarDerivacion } from './whatsapp-avisos.ts';
+import { avisarDerivacion, acusarEspera } from './whatsapp-avisos.ts';
 import { classifyResident, interpretReception, riskSignal } from './whatsapp-ai.mjs';
 import { combinarLote, esperaAcotada } from './whatsapp-lote.mjs';
 import { planMemoria } from './whatsapp-memoria-plan.mjs';
@@ -177,6 +177,8 @@ export async function drain(db:any) {
           if(!committed){if(agrupar&&++rechazos<=4)continue;break;}
           // Con las mejoras, pasar a una persona avisa al equipo (campanita y correo).
           if(mejoras&&plan?.state==='derivada'&&c.estado!=='derivada')await avisarDerivacion(db,{nombre:contact.nombre_whatsapp,telefono:contact.wa_id,motivo:plan.motive??c.motivo,datos:plan.data}).catch(()=>console.error('Aviso WhatsApp no enviado'));
+          // Con las mejoras, quien ya esperaba a una persona recibe confirmación y el equipo un aviso.
+          if(mejoras&&['derivada','atencion_humana'].includes(c.estado))await acusarEspera(db,{conversacion:c,entradas:lote,contacto:contact}).catch(()=>console.error('Acuse WhatsApp no enviado'));
           if(hallazgos.length)await rpc(db,'whatsapp_auditoria_registrar',{p_conv:c.id,p_message:m.id,p_paso:String(c.paso_actual??''),p_hallazgos:hallazgos,p_bloqueado:bloqueado}).catch(()=>console.error('Auditoría no registrada'));
         } catch {
           // A failed registration must hand off, never claim that a case exists.

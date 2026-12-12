@@ -1,6 +1,7 @@
 import { CATEGORIES, validCategory, localCategory, parseIdentity, riskSignal, receptionIntent, websiteIntent, expandirAbreviaciones } from './whatsapp-ai.mjs';
 import { preguntaRobot, RESPUESTA_ROBOT } from './whatsapp-comprension.mjs';
 import { claveComunidad, comunidadesConocidas, datosComunidad, datosContacto, detectarCorreccion, reclamoRepeticion } from './whatsapp-memoria.mjs';
+import { textoTraspaso } from './whatsapp-espera.mjs';
 // Deterministic, versioned flows. Only text and attachment metadata enter here.
 export const FLOW_VERSION = '2.6';
 export const FILE_REPLY = 'Por favor, envía los archivos a contacto@coproactiva.cl para que podamos revisarlos.';
@@ -113,7 +114,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   const result = { step, data:d, motive, state:'esperando_usuario', replies:[], action:null };
   const reply = r => { result.replies.push(r); return result; };
   const go = (next,r) => { result.step=next;d.last_prompt=r; return reply(r); };
-  const handoff = () => { result.state='derivada'; result.step='humano'; return reply(text(options.mejoras===true&&options.natural?'Gracias. Ya dejé tu mensaje al equipo de Coproactiva y una persona te responderá por este mismo chat.':HANDOFF_REPLY)); };
+  const handoff = () => { result.state='derivada'; result.step='humano'; return reply(text(options.mejoras===true&&options.natural?textoTraspaso(options.ahora??new Date()):HANDOFF_REPLY)); };
   const fast=options.fast===true;
   const natural=fast&&options.natural===true;
   // Mejoras 2.6 (reglas de validación y capa de comprensión): solo para quien las tenga activas.

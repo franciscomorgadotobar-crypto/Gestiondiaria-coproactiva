@@ -2,6 +2,7 @@
 // Diaria y correo desde la casilla de Coproactiva. Los destinatarios (ids de perfil)
 // se definen en la entrada publicada, no en este repositorio público.
 // El aviso al celular ya existe: lo envía whatsapp-push a quien activó las alertas.
+import { acuseEspera } from './whatsapp-espera.mjs';
 const esc=(s:unknown)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const MOTIVOS:Record<string,string>={cotizacion:'Cotización',residente:'Residente',proveedor:'Proveedor',postulacion:'Postulación',otro:'Consulta general'};
 
@@ -55,4 +56,21 @@ async function enviarCorreo(para:string[],asunto:string,html:string){
     try{await cliente.close();}catch{}
     return r;
   }catch{return 'no disponible';}
+}
+
+// Conversación que ya esperaba a una persona: tras el "¡Hola nuevamente!", el cliente
+// toca "Continuar atención" o "Hablar con admin." o escribe su consulta. Antes no
+// recibía respuesta y nadie se enteraba. Ahora se le confirma y se avisa al equipo.
+// El mensaje lleva reentrada=true para que salga aunque la conversación esté en atención humana.
+export async function acusarEspera(db:any,p:{conversacion:any,entradas:any[],contacto:any}){
+  const c=p.conversacion;
+  const {data:ult,error}=await db.from('whatsapp_messages').select('respuesta,es_bot,estado').eq('conversation_id',c.id).eq('direccion','saliente').neq('estado','cancelado').order('creado_en',{ascending:false}).limit(1);
+  if(error)return;
+  const a=acuseEspera({estado:c.estado,entradas:p.entradas,ultimaSaliente:ult?.[0]??null} as any);
+  if(!a)return;
+  const ins=await db.from('whatsapp_messages').insert({conversation_id:c.id,direccion:'saliente',tipo:'texto',contenido:a.text,respuesta:{text:a.text,reentrada:true,acuse:true},estado:'pendiente',es_bot:true});
+  if(ins.error){console.error('Acuse WhatsApp: no guardado');return;}
+  console.log('Acuse WhatsApp: '+a.tipo);
+  const datos={...(c.datos??{})};if(a.detalle)datos.descripcion=a.detalle;
+  await avisarDerivacion(db,{nombre:p.contacto?.nombre_whatsapp,telefono:p.contacto?.wa_id,motivo:c.motivo,datos});
 }

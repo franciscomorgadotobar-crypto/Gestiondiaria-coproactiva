@@ -147,7 +147,7 @@ test('antes de pasar a una persona se pide contexto una sola vez',()=>{
  assert.equal(r.step,'humano_motivo');assert.notEqual(r.state,'derivada');assert.match(textos(r),/inmobiliaria y el proyecto/);
  r=s.say('Soy Juan, de Inmobiliaria Los Robles, proyecto Altos del Parque');
  assert.equal(r.state,'derivada');assert.match(s.c.datos.descripcion,/Altos del Parque/);assert.match(s.c.datos.descripcion,/Soy una inmobiliaria/);
- assert.match(textos(r),/una persona te responderá/);
+ assert.match(textos(r),/dejé tu mensaje al equipo de Coproactiva/);
 });
 test('con suficiente contexto previo se pasa a una persona sin preguntar de nuevo',()=>{
  const s=sesion({paso:'motivo',datos:{recepcion_contexto:'Necesito hablar sobre el cobro del gasto común de noviembre porque me llegó duplicado en la boleta'}});
