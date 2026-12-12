@@ -122,3 +122,4 @@
 .agente-expediente{border-top:1px solid var(--borde-suave,#ddd);padding-top:10px;margin-top:10px}
 .agente-borrador input,.agente-borrador textarea{width:100%}
 .agente-chat .agente-incidentes{list-style:none;padding:0;display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere}
+.wa-bot-switch .wa-controls{display:flex;gap:6px;margin:0;flex-wrap:wrap;justify-content:flex-end}.wa-bot-switch.apagado>span{color:var(--texto-apagado)}
