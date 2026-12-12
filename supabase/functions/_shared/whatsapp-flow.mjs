@@ -509,9 +509,18 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     result.motive=null;
     return go('adm_aclarar',menu(saludo+'¿Buscas cotizar administración o necesitas ayuda con tu administración actual?',ADM_OPCIONES));
   };
+  const BOTONES_PERSONA=['consulta_humano','humano','wa_hablar_admin','hablar_admin','administracion'];
+  const esIdBoton=(v)=>incoming.tipo==='interaccion'?/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(String(v||'').trim()):/^[a-z0-9]+(?:_[a-z0-9]+)+$/.test(String(v||'').trim());
   const naturalReception=(v,known=false)=>{
     const intent=interpretedIntent(v);
     if(riskSignal(v)){d.descripcion=v;return fastUrgent();}
+    // Botón de un menú anterior que llega fuera de su paso (por ejemplo, al encender el bot):
+    // se responde por lo que significa el botón y nunca se trata como un aviso.
+    if(mejoras&&esIdBoton(v)){
+      const id=norm(v);
+      if(BOTONES_PERSONA.includes(id)){d.descripcion=d.descripcion||'Pidió hablar con una persona desde el menú del chat.';result.motive=result.motive||'otro';return handoff();}
+      if(id==='finalizar')return finish();
+    }
     if(mejoras&&esPerfilPrimeraAdmin(v)){d.recepcion_contexto=[d.recepcion_contexto,v].filter(Boolean).join('\n').slice(-1500);return primeraAdminNatural();}
     if(mejoras&&esPreguntaServicios(v)){d.aclaraciones=0;result.motive=null;return go('info_servicios',serviceInfo());}
     if(mejoras&&esConsultaCobro(v)){
@@ -557,6 +566,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(['proveedor','visitante'].includes(d.relacion)){delete d.context;delete d.contexts;delete d.unidad;delete d.comunidad;}
     // Avisos de problemas: sin residentes cargados no se valida quién escribe; se piden
     // comunidad y casa o depto en una sola pregunta y pasa a una persona.
+    if(mejoras&&esIdBoton(v)){result.motive=null;return reply(text('Cuéntanos en qué te podemos ayudar. Por ejemplo: cotizar administración, reportar algo en tu comunidad o hablar con una persona.'));}
     if(mejoras){d.descripcion=v;d.tema='aviso';d.categoria=localCategory(v);d.categoria_nombre=CATEGORIES[d.categoria];result.motive='otro';
       if(d.comunidad&&d.unidad)return handoff();
       return go('aviso_datos',text('Gracias por avisarnos. ¿En qué comunidad ocurre y cuál es tu número de casa o departamento?'));}

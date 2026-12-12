@@ -42,3 +42,15 @@ test('consulta que el bot no sabe responder pasa directo al equipo', () => {
   assert.match(JSON.stringify(r.replies), /Un miembro de nuestro equipo se comunicará contigo/);
   assert.doesNotMatch(JSON.stringify(r.replies), /¿Quieres que/);
 });
+
+test('botón "Sí, por favor" de un menú anterior pasa a una persona y no se trata como aviso', () => {
+  const r = flow(conv('inicio', { retomado: true }), { tipo: 'interaccion', contenido: 'consulta_humano' }, [], base);
+  assert.equal(r.state, 'derivada');
+  assert.doesNotMatch(JSON.stringify(r.replies), /Gracias por avisarnos/);
+});
+
+test('un id de botón desconocido no se convierte en aviso', () => {
+  const r = flow(conv('inicio', { retomado: true }), { tipo: 'interaccion', contenido: 'consulta_volver' }, [], base);
+  assert.notEqual(r.step, 'aviso_datos');
+  assert.doesNotMatch(JSON.stringify(r.replies), /Gracias por avisarnos/);
+});
