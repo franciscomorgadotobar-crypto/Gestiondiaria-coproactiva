@@ -114,6 +114,11 @@ test('las mejoras quedan apagadas salvo para los números habilitados',async()=>
   env.WHATSAPP_MEJORAS_MODO='numeros';env.WHATSAPP_MEJORAS_NUMEROS='+56 9 1111 2222, 56933334444';
   assert.equal(mejorasActivas('56911112222'),true);assert.equal(mejorasActivas('56955556666'),false);
   env.WHATSAPP_MEJORAS_MODO='todos';assert.equal(mejorasActivas('56955556666'),true);
+  delete env.WHATSAPP_MEJORAS_MODO;delete env.WHATSAPP_MEJORAS_NUMEROS;
+  globalThis.WHATSAPP_MEJORAS={modo:'numeros',numeros:'56977778888'};
+  try{assert.equal(mejorasActivas('56977778888'),true);assert.equal(mejorasActivas('56955556666'),false);
+   env.WHATSAPP_MEJORAS_MODO='apagado';assert.equal(mejorasActivas('56977778888'),false);delete env.WHATSAPP_MEJORAS_MODO;}
+  finally{delete globalThis.WHATSAPP_MEJORAS;}
   assert.equal(await crearLlamador(),null);
   env.GROQ_API_KEY='k';assert.equal(typeof await crearLlamador(),'function');
  }finally{globalThis.Deno=previo;}

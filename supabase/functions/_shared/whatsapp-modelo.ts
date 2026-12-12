@@ -22,11 +22,14 @@ export async function crearLlamador():Promise<((sistema:string,consulta:string,e
   return llamadorGroq(Deno.env.get('GROQ_API_KEY')?.trim());
 }
 // Quién recibe las mejoras: 'apagado' (por defecto, nadie), 'numeros' (solo los
-// números de WHATSAPP_MEJORAS_NUMEROS, para probar) o 'todos'.
+// números de WHATSAPP_MEJORAS_NUMEROS, para probar) o 'todos'. Los secretos de
+// Supabase mandan; si no existen, se usa globalThis.WHATSAPP_MEJORAS, que la entrada
+// publicada puede fijar ({modo,numeros}) sin dejar números en el repositorio.
 export function mejorasActivas(waId:string):boolean {
-  const modo=(Deno.env.get('WHATSAPP_MEJORAS_MODO')??'apagado').trim();
+  const respaldo=(globalThis as any).WHATSAPP_MEJORAS??{};
+  const modo=String(Deno.env.get('WHATSAPP_MEJORAS_MODO')??respaldo.modo??'apagado').trim();
   if(modo==='todos')return true;
   if(modo!=='numeros')return false;
-  const lista=(Deno.env.get('WHATSAPP_MEJORAS_NUMEROS')??'').split(',').map(x=>x.replace(/\D/g,'')).filter(Boolean);
+  const lista=String(Deno.env.get('WHATSAPP_MEJORAS_NUMEROS')??respaldo.numeros??'').split(',').map(x=>x.replace(/\D/g,'')).filter(Boolean);
   return lista.includes(String(waId??'').replace(/\D/g,''));
 }
