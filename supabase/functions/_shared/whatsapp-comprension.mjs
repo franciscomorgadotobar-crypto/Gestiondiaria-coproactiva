@@ -27,7 +27,7 @@ export const PREGUNTAS_PASO=Object.freeze({
  cot_comunidad:'el nombre y la dirección de la comunidad o condominio',
  cot_comunidad_memoria:'si la cotización es para la comunidad que ya conocemos',
  cot_comuna:'en qué comuna está la comunidad',
- cot_direccion:'la dirección de la comunidad (calle y número)',
+ cot_direccion:'la dirección de la comunidad (calle, número y comuna)',
  cot_unidades:'cuántas casas o departamentos tiene la comunidad',
  cot_nombre:'su nombre y apellido',
  cot_nombre_confirmar:'si la solicitud queda a su nombre',

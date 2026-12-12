@@ -74,8 +74,18 @@ export function direccionEnFrase(value){
 const ROLES=[['comite','Integrante del comité'],['presidente','Presidente del comité'],['presidenta','Presidenta del comité'],['tesorero','Tesorero del comité'],['tesorera','Tesorera del comité'],['secretario','Secretario del comité'],['secretaria','Secretaria del comité'],['propietario','Propietario'],['propietaria','Propietaria'],['inmobiliaria','Inmobiliaria'],['constructora','Constructora']];
 const comunaExact=value=>RM_COMUNAS.find(x=>norm(x)===norm(value).replace(/[.!]$/,'').replace(/^(?:en|comuna de)\s+/,''));
 const cleanFact=v=>String(v??'').trim().replace(/^[*]+|[*]+$/g,'').replace(/[.;]+$/,'').trim();
+// "Los Aromos 245, Ñuñoa" o "Los Aromos 245 Ñuñoa": la comuna al final no impide
+// reconocer la dirección (se guarda completa; la comuna se toma aparte).
+const sinComunaFinal=value=>{
+ const n=norm(value);
+ const c=COMUNAS_NORM.find(([,x])=>new RegExp('(?:,|\\s)\\s*(?:comuna(?: de)?\\s+)?'+escapar(x)+'[.]?$').test(n));
+ if(!c)return value;
+ const corte=value.length-c[1].length;
+ return value.slice(0,Math.max(0,corte)).replace(/(?:,|\s)*(?:comuna(?: de)?)?[\s,]*$/i,'').trim();
+};
 const addressLike=value=>{
  const s=cleanFact(value);
+ if(sinComunaFinal(s)!==s){const base=addressLike(sinComunaFinal(s));return base?s:null;}
  if(s.length<5||s.length>180||/@|https?:|[?!]/i.test(s)||/\b(?:unidades|casas|departamentos|deptos?|torres|pisos|telefono|contacto|rut|correo)\b/i.test(norm(s)))return null;
  if(/^(?:edificio|condominio|comunidad|residencial|torre)\b/i.test(s))return null;
  const m=s.match(/^(?:[a-záéíóúüñ0-9][a-záéíóúüñ0-9 .'\u2019-]*?\s+)(?:(?:n[°ºo.]|#)\s*)?\d{1,6}(?:\s*[-/]\s*\d{1,5}|\s*[a-z])?$/iu);
@@ -307,8 +317,10 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
       const pregunta=d.direccion_preguntada?'¿Cómo se llama tu comunidad o condominio?':'¿Cuál es el nombre y la dirección de la comunidad?';
       return go('cot_comunidad',text(saludoInicio()+(d.servicio==='administracion'?'Claro. ':'')+pregunta));
     }
-    if(!d.comuna)return go('cot_comuna',text('¿En qué comuna está la comunidad?'));
-    if(!d.direccion_preguntada&&!d.direccion)return go('cot_direccion',menu('¿Cuál es la dirección de la comunidad? Indica calle y número.',[['direccion_no_se','No la sé']]));
+    // La comuna va dentro de la dirección: se pide una sola vez y solo se
+    // pregunta aparte si la dirección no la trae.
+    if(!d.direccion_preguntada&&!d.direccion)return go('cot_direccion',menu('¿Cuál es la dirección de la comunidad? Indica calle, número y comuna.',[['direccion_no_se','No la sé']]));
+    if(!d.comuna)return go('cot_comuna',text(d.direccion?'¿En qué comuna está '+String(d.direccion).slice(0,120)+'?':'¿En qué comuna está la comunidad?'));
     if(!Object.hasOwn(d,'unidades'))return go('cot_unidades',menu('¿Cuántas casas o departamentos tiene aproximadamente? Puedes escribir la cantidad.',[['no_se','No sé']]));
     if(!d.nombre_confirmado){
       if(d.nombre)return go('cot_nombre_confirmar',menu('¿La solicitud quedará a nombre de '+String(d.nombre).slice(0,100)+'?',[['nombre_si','Sí, es mi nombre'],['nombre_otro','Otro nombre']]));
@@ -323,7 +335,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
   const PISTA_PASO={
     cot_comunidad:'No alcancé a entender el nombre de la comunidad. Escríbelo tal como la conocen, por ejemplo: Condominio Los Aromos.',
     cot_comuna:'Escribe solo la comuna, por ejemplo: Ñuñoa.',
-    cot_direccion:'Necesito calle y número, por ejemplo: Los Aromos 245. Si no la tienes, escribe “No la sé”.',
+    cot_direccion:'Necesito calle, número y comuna, por ejemplo: Los Aromos 245, Ñuñoa. Si no la tienes, escribe “No la sé”.',
     cot_unidades:'Escribe solo el número aproximado, por ejemplo: 40. Si no lo sabes, escribe “No sé”.',
     cot_nombre:'Escribe tu nombre y apellido, por ejemplo: Ana Pérez.'
   };
@@ -869,7 +881,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(d.direccion&&(!pending.length||recovered||/^(?:ya (?:te |les )?la di|ya (?:te |les )?la dije|es la misma|la anterior|esa misma|la misma direccion)[.!]?$/i.test(norm(v))))return quoteNext();
     if(pending.length===1&&pending[0].length>=4&&pending[0].length<=250&&!/^(?:si|no|correcto|ok|gracias)$/i.test(norm(pending[0]))){setQuoteAddress(pending[0]);return quoteNext();}
     if(d.direccion)return quoteNext();
-    return reply(text('Indica calle y número, o escribe “No la sé”.'));
+    return reply(text('Indica calle, número y comuna, o escribe “No la sé”.'));
   }
   if(natural&&['cot_nombre','cot_comunidad','cot_comuna','cot_unidades','cot_email','cot_comentario'].includes(step)){
     recoverQuoteAddress();
