@@ -1,6 +1,7 @@
 import { flow, metaPayload, COMUNAS_RM, direccionValida } from './whatsapp-flow.mjs';
 import { comprenderMensaje } from './whatsapp-comprension.mjs';
 import { crearLlamador, mejorasActivas } from './whatsapp-modelo.ts';
+import { avisarDerivacion } from './whatsapp-avisos.ts';
 import { classifyResident, interpretReception, riskSignal } from './whatsapp-ai.mjs';
 import { combinarLote, esperaAcotada } from './whatsapp-lote.mjs';
 import { planMemoria } from './whatsapp-memoria-plan.mjs';
@@ -174,6 +175,8 @@ export async function drain(db:any) {
           // Con agrupación, un rechazo suele significar que llegó otro mensaje mientras se
           // preparaba la respuesta: se vuelve a armar el lote (con un límite de intentos).
           if(!committed){if(agrupar&&++rechazos<=4)continue;break;}
+          // Con las mejoras, pasar a una persona avisa al equipo (campanita y correo).
+          if(mejoras&&plan?.state==='derivada'&&c.estado!=='derivada')await avisarDerivacion(db,{nombre:contact.nombre_whatsapp,telefono:contact.wa_id,motivo:plan.motive??c.motivo,datos:plan.data}).catch(()=>console.error('Aviso WhatsApp no enviado'));
           if(hallazgos.length)await rpc(db,'whatsapp_auditoria_registrar',{p_conv:c.id,p_message:m.id,p_paso:String(c.paso_actual??''),p_hallazgos:hallazgos,p_bloqueado:bloqueado}).catch(()=>console.error('Auditoría no registrada'));
         } catch {
           // A failed registration must hand off, never claim that a case exists.
