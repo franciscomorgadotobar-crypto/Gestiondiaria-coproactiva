@@ -18,7 +18,7 @@ const PREGUNTAS = [
 const TEXTO_INTERNO = /\b(?:json|base de datos|herramienta interna|prompt|modelo de lenguaje|soy una ia|inteligencia artificial|estado interno|sql|supabase|groq|webhook|token)\b/;
 const MONTO = /(?:\$\s?\d|\b\d{1,3}(?:\.\d{3})+\s*(?:pesos|clp)\b|\b\d+(?:[.,]\d+)?\s*uf\b|\buf\s*\d)/i;
 const PROMESA = /\b(?:ya (?:enviamos|te enviamos|te mandamos|generamos|registramos|agendamos|activamos|despachamos)|tu (?:cotizacion|propuesta) (?:ya )?(?:fue|esta) (?:enviada|lista)|el tecnico va en camino|bomberos (?:ya )?(?:fue|fueron) avisad)\b/;
-const GENERICAS = ['bienvenido a coproactiva. ¿en que podemos ayudarte?', 'claro, ¿en que podemos ayudarte? cuentanos un poco mas.'];
+const GENERICAS = ['bienvenido a coproactiva. ¿en que podemos ayudarte?', '¡hola! te damos la bienvenida a coproactiva. ¿en que podemos ayudarte?', 'claro, ¿en que podemos ayudarte? cuentanos un poco mas.'];
 
 // Revisa un plan del motor. contexto: { conversacion, entrada, accionesConfirmadas }.
 // Devuelve [{categoria, severidad, detalle}] (detalle sin datos personales).
@@ -38,7 +38,7 @@ export function auditarPlan(plan, contexto = {}) {
     if (PROMESA.test(t) && !contexto.accionesConfirmadas) agregar('promesa_sin_evidencia', SEVERIDAD.critica, 'Afirma una acción no confirmada por el sistema');
     // Saludo repetido: la conversación ya había empezado.
     // Tras «menu» o al retomar, la bienvenida corresponde a una consulta nueva.
-    if (conv.paso_actual && !['inicio', 'retomar'].includes(conv.paso_actual) && /^(?:¡?hola\b|bienvenid)/.test(t)) agregar('saludo_repetido', SEVERIDAD.media, 'Saluda en una conversación ya iniciada');
+    if (conv.paso_actual && !['inicio', 'retomar'].includes(conv.paso_actual) && /^(?:¡?hola\b|bienvenid|te damos la bienvenida)/.test(t)) agregar('saludo_repetido', SEVERIDAD.media, 'Saluda en una conversación ya iniciada');
     // Pregunta por un dato ya confirmado.
     for (const [campo, patron] of PREGUNTAS) {
       if (!patron.test(t)) continue;

@@ -27,7 +27,7 @@ test('respuestas múltiples, saludo repetido y ciclo genérico', () => {
   assert.ok(!cats(auditarPlan(plan('Si hay peligro inmediato para personas, contacta a los servicios de emergencia.', 'Lo derivaremos.'), { conversacion: conv() })).includes('respuestas_multiples'));
   assert.ok(cats(auditarPlan(plan('Hola, ¿en qué te ayudo?'), { conversacion: conv({}, 'motivo') })).includes('saludo_repetido'));
   const g = 'Claro, ¿en qué podemos ayudarte? Cuéntanos un poco más.';
-  assert.ok(cats(auditarPlan(plan(g), { conversacion: conv({ last_prompt: { text: 'Bienvenido a Coproactiva. ¿En qué podemos ayudarte?' } }, 'motivo') })).includes('ciclo_generico'));
+  assert.ok(cats(auditarPlan(plan(g), { conversacion: conv({ last_prompt: { text: '¡Hola! Te damos la bienvenida a Coproactiva. ¿En qué podemos ayudarte?' } }, 'motivo') })).includes('ciclo_generico'));
 });
 
 test('señales del interlocutor y plan seguro', () => {
@@ -42,5 +42,5 @@ test('señales del interlocutor y plan seguro', () => {
 });
 
 test('la bienvenida tras «menu» (paso retomar) no cuenta como saludo repetido', () => {
-  assert.deepEqual(auditarPlan(plan('Bienvenido a Coproactiva. ¿En qué podemos ayudarte?'), { conversacion: conv({}, 'retomar') }), []);
+  assert.deepEqual(auditarPlan(plan('¡Hola! Te damos la bienvenida a Coproactiva. ¿En qué podemos ayudarte?'), { conversacion: conv({}, 'retomar') }), []);
 });

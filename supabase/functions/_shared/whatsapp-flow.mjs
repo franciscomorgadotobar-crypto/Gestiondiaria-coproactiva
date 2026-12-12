@@ -18,9 +18,9 @@ export function phone(value) {
 const norm = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const text = body => ({ text: body });
 const menu = (body, choices) => ({ text: body, choices: choices.map(([id, title]) => ({ id, title })) });
-const INITIAL = menu('Hola 👋 Bienvenido a Coproactiva.\nSelecciona el motivo de tu contacto:', [['residente','Residente/copropietario'],['cotizacion','Cotizar administración'],['postulacion','Trabajar en Coproactiva'],['proveedor','Proveedor'],['otro','Otro motivo']]);
-const WELCOME=text('Bienvenido a Coproactiva. ¿En qué podemos ayudarte?');
-const QUICK_ROOT=menu('¡Hola! 👋 Bienvenido a Coproactiva. ¿Cómo podemos ayudarte?', [['residente','Soy residente'],['cotizacion','Cotizar admin.'],['mas_consultas','Otras consultas']]);
+const INITIAL = menu('Hola 👋 Te damos la bienvenida a Coproactiva.\nSelecciona el motivo de tu contacto:', [['residente','Residente/copropietario'],['cotizacion','Cotizar administración'],['postulacion','Trabajar en Coproactiva'],['proveedor','Proveedor'],['otro','Otro motivo']]);
+const WELCOME=text('¡Hola! Te damos la bienvenida a Coproactiva. ¿En qué podemos ayudarte?');
+const QUICK_ROOT=menu('¡Hola! 👋 Te damos la bienvenida a Coproactiva. ¿Cómo podemos ayudarte?', [['residente','Soy residente'],['cotizacion','Cotizar admin.'],['mas_consultas','Otras consultas']]);
 const QUICK_OTHER=menu('Selecciona una opción:', [['postulacion','Quiero trabajar'],['proveedor','Soy proveedor'],['otro','Hablar con admin.']]);
 const TEST_ROOT=menu('MODO PRUEBA · Residente reconocido. Elige una opción o escribe directamente lo que necesitas. No se crearán registros reales.', [['problema','Informar problema'],['gestion','Solicitar gestión'],['prueba_sin_registro','Probar sin registro']]);
 const RESIDENT = menu('¿Qué necesitas?', [['problema','Informar un problema'],['gestion','Solicitar una gestión'],['reclamo','Presentar un reclamo'],['humano','Hablar con admin.'],['finalizar','Finalizar']]);
@@ -544,7 +544,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(['cotizacion','postulacion','proveedor'].includes(intent))return publicIntent(intent,v);
     if(intent==='estado'||intent==='consulta'){
       d.descripcion=v;
-      return go('res_consulta_humana',menu(intent==='estado'?'Con gusto te ayudamos a revisar tu solicitud. Por ahora no puedo consultar su estado directamente. ¿Quieres que administración lo revise?':'Puedo recibir tu consulta, pero no dispongo de información verificada para responderla ahora. ¿Quieres que administración te ayude?',[['consulta_humano','Sí, por favor'],['consulta_volver','Otra consulta'],['finalizar','Finalizar']]));
+      return go('res_consulta_humana',menu(intent==='estado'?'Con gusto lo revisamos. ¿Quieres que alguien de administración vea cómo va tu solicitud?':'Esa consulta la responde mejor alguien de nuestro equipo. ¿Quieres que te contacte una persona de administración?',[['consulta_humano','Sí, por favor'],['consulta_volver','Otra consulta'],['finalizar','Finalizar']]));
     }
     if(intent==='residente'&&!known){d.relacion='residente';return askIdentity();}
     if(intent==='servicios'){d.aclaraciones=0;result.motive=null;return go('info_servicios',serviceInfo());}
@@ -554,9 +554,16 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     else if(/\b(?:soy residente|soy copropietario|vivo en|resido en)\b/.test(norm(v)))d.relacion='residente';
     if(!['proveedor','visitante'].includes(d.relacion)&&(known||d.context||(d.comunidad&&d.unidad)))return freeDescription(v);
     if(['proveedor','visitante'].includes(d.relacion)){delete d.context;delete d.contexts;delete d.unidad;delete d.comunidad;}
+    // Avisos de problemas: sin residentes cargados no se valida quién escribe; se piden
+    // comunidad y casa o depto en una sola pregunta y pasa a una persona.
+    if(mejoras){d.descripcion=v;d.tema='aviso';d.categoria=localCategory(v);d.categoria_nombre=CATEGORIES[d.categoria];result.motive='otro';
+      if(d.comunidad&&d.unidad)return handoff();
+      return go('aviso_datos',text('Gracias por avisarnos. ¿En qué comunidad ocurre y cuál es tu número de casa o departamento?'));}
     d.pendiente_descripcion=v;return askIdentity();
   };
   if (['derivada','atencion_humana','cerrada'].includes(conversation.estado)) return {...result,state:conversation.estado};
+  // Automatización comercial iniciada desde la bandeja: se aprovecha lo que el cliente ya escribió antes.
+  if(mejoras&&d.automatizacion_manual&&d.retomado&&!d.previos_leidos&&/^cot_/.test(step)){d.previos_leidos=true;for(const t of textosPrevios)quoteFacts(t);}
   const mediaRecuperable = ['imagen','documento','audio','video','sticker'].includes(incoming.tipo)&&/^\d{5,30}$/.test(String(incoming.metadatos?.media_id||''));
   if (incoming.tipo !== 'texto' && incoming.tipo !== 'interaccion') {
     // Residentes: se aceptan hasta 3 fotos o PDF por solicitud; se adjuntan al registro de bitácora.
@@ -697,6 +704,12 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(receptionIntent(v)==='solicitud'){d.relacion='proveedor';d.pendiente_descripcion=v;return askIdentity();}
     if(receptionIntent(v)==='proveedor')return publicIntent('proveedor',v);
     return reply(providerPrompt());
+  }
+  if(step==='aviso_datos'){
+    if(riskSignal(v)){d.descripcion=[d.descripcion,v].filter(Boolean).join('\n').slice(0,1500);return fastUrgent();}
+    const datos=incoming.tipo==='texto'?cleanFact(v).slice(0,200):'';
+    if(datos){d.comunidad=d.comunidad||datos;d.ubicacion_declarada=datos;d.descripcion=[d.descripcion,'Comunidad y unidad: '+datos].filter(Boolean).join('\n').slice(0,1500);}
+    return handoff();
   }
   if(step==='aviso_externo_detalle'){
     if(riskSignal(v)){d.descripcion=v;return fastUrgent();}

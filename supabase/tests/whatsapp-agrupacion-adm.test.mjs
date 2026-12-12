@@ -79,7 +79,7 @@ test('Saludo agrupado con una solicitud no envía la bienvenida genérica',()=>{
   const m=combinarLote([texto('Hola','a'),texto('Quiero trabajar con ustedes, vivo en Maipú','b')]);
   const r=turno(inicio,m.contenido,{profileName:'Persona Prueba'});
   assert.equal(r.replies.length,1);
-  assert.notEqual(r.replies[0].text,'Bienvenido a Coproactiva. ¿En qué podemos ayudarte?');
+  assert.notEqual(r.replies[0].text,'¡Hola! Te damos la bienvenida a Coproactiva. ¿En qué podemos ayudarte?');
   assert.equal(r.motive,'postulacion');
 });
 
