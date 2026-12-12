@@ -45,6 +45,8 @@ const serviceIntent=value=>{
 // primera administración, aunque no nombre el servicio.
 const limpioMejoras=v=>norm(String(v??'')).replace(/[¿?¡!.,;:]+/g,' ').replace(/\s+/g,' ').trim();
 const esPerfilPrimeraAdmin=v=>/\b(?:inmobiliaria[s]?|constructora[s]?|desarrollador[a]? inmobiliari[oa]|gestora inmobiliaria|proyecto (?:nuevo|inmobiliario)|edificio nuevo|condominio en construccion|entrega de (?:departamentos|casas|viviendas)|primera entrega)\b/.test(limpioMejoras(v));
+// "Tengo una duda" y parecidas, sin decir cuál: se pregunta directo por la duda.
+const esDudaSinDetalle=v=>/^(?:(?:hola|buenas|buenos dias|buenas tardes|buenas noches)\s+)?(?:tengo|tenia|quiero hacer|quisiera hacer|necesito hacer|me surgio|una)\s+(?:una\s+)?(?:duda|consulta|pregunta)(?:\s+(?:por favor|porfa))?$/.test(limpioMejoras(v));
 // "¿Qué hacen?" y parecidas, sin más contenido: se responde con los servicios.
 const esPreguntaServicios=v=>/^(?:hola |buenas |y )?(?:que hacen|que hacen ustedes|a que se dedican|que ofrecen|que servicios (?:tienen|ofrecen|dan|entregan)|quienes son|que es coproactiva|de que se trata|que hace coproactiva|en que me pueden ayudar)$/.test(limpioMejoras(v));
 // Extracción local: los datos identificables nunca se envían a Groq.
@@ -485,6 +487,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     if(riskSignal(v)){d.descripcion=v;return fastUrgent();}
     if(mejoras&&esPerfilPrimeraAdmin(v)){d.recepcion_contexto=[d.recepcion_contexto,v].filter(Boolean).join('\n').slice(-1500);return primeraAdminNatural();}
     if(mejoras&&esPreguntaServicios(v)){d.aclaraciones=0;result.motive=null;return go('info_servicios',serviceInfo());}
+    if(mejoras&&esDudaSinDetalle(v)&&!d.duda_pedida){d.duda_pedida=true;result.motive=null;return go('motivo',text('Claro, cuéntame cuál es tu duda y te ayudo.'));}
     if(intent==='adm_ambigua')return admPregunta();
     // Un segundo saludo no repite la bienvenida: orienta con ejemplos concretos.
     if(intent==='saludo')return reply(step==='motivo'&&!primerContacto?text('Cuéntanos en qué te podemos ayudar. Por ejemplo: cotizar administración, reportar algo en tu comunidad o hablar con una persona.'):WELCOME);

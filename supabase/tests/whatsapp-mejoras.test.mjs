@@ -72,8 +72,9 @@ test('sin las mejoras activas el flujo se comporta como antes',()=>{
 });
 test('un mensaje sin asunto muestra opciones de inmediato y no repite la misma pregunta',()=>{
  const s=sesion();s.say('Hola');
- const r1=s.say('Buenas tardes, tengo una duda');assert.equal(r1.replies[0].choices.length,3);
- const r2=s.say('es sobre algo');assert.equal(r2.step,'humano_motivo');assert.match(textos(r2),/tu nombre/);
+ const r1=s.say('Buenas tardes, tengo una duda');assert.match(textos(r1),/cuál es tu duda/);assert.equal(r1.replies[0].choices,undefined);
+ const r1b=s.say('es sobre algo');assert.equal(r1b.replies[0].choices.length,3);
+ const r2=s.say('nada en especial');assert.equal(r2.step,'humano_motivo');assert.match(textos(r2),/tu nombre/);
  const r3=s.say('Soy Ana, quiero saber cuánto cobran');assert.equal(r3.state,'derivada');
 });
 test('un saludo a mitad de la cotización dice en qué quedamos',()=>{
@@ -157,4 +158,11 @@ test('sin las mejoras, "soy una inmobiliaria" y el botón de persona siguen como
  const s=sesion({paso:'info_cotizar',datos:{servicio_info:'administracion'},mejoras:false});
  const r=s.say('humano');
  assert.equal(r.state,'derivada');assert.doesNotMatch(textos(r),/una persona te responderá/);
+});
+
+test('"tengo una duda" pregunta directo cuál es, y la duda siguiente se atiende normalmente',()=>{
+ const s=sesion({paso:'motivo'});
+ let r=s.say('Tengo una duda');
+ assert.match(textos(r),/cuál es tu duda/);assert.doesNotMatch(textos(r),/Buscas información/);
+ r=s.say('Que hacen?');assert.equal(r.step,'info_servicios');
 });
