@@ -113,11 +113,12 @@ export default function Notificaciones() {
             const esRespuestaProspecto = n.tipo === 'correo_prospecto_recibido';
             const esAperturaCorreo = n.tipo === 'correo_apertura';
             const esJarvis = n.tipo === 'jarvis_resumen';
+            const esWhatsApp = n.tipo === 'whatsapp_atencion';
             const contenido = (
               <>
                 <div className="notificacion-superior">
                   <span className={'notificacion-tipo ' + (urgente ? 'urgente' : n.origen)}>
-                    {urgente ? 'Urgente' : esJarvis ? 'Jarvis' : esAperturaCorreo ? 'Apertura de correo' : (esProspectoWeb || esRespuestaProspecto) ? 'Comercial' : n.origen === 'bitacora' ? 'Bitácora' : 'Mantención'}
+                    {urgente ? 'Urgente' : esJarvis ? 'Jarvis' : esWhatsApp ? 'WhatsApp' : esAperturaCorreo ? 'Apertura de correo' : (esProspectoWeb || esRespuestaProspecto) ? 'Comercial' : n.origen === 'bitacora' ? 'Bitácora' : 'Mantención'}
                   </span>
                   {!n.leida && <span className="notificacion-nueva">Nueva</span>}
                 </div>
@@ -128,6 +129,14 @@ export default function Notificaciones() {
             );
 
             function tarjeta(){
+            if (esWhatsApp) {
+              return <Link key={n.tabla+n.id} to="/whatsapp"
+                className={'tarjeta notificacion-item'+(!n.leida?' no-leida':'')}
+                onClick={()=>marcarLeida(n.tabla,n.id)}>
+                  {contenido}
+                  <span className="notificacion-destino">Abrir WhatsApp ›</span>
+                </Link>;
+            }
             if (esJarvis) {
               return <Link key={n.tabla+n.id} to="/jarvis"
                 className={'tarjeta notificacion-item'+(!n.leida?' no-leida':'')}

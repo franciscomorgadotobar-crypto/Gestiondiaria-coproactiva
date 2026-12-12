@@ -25,6 +25,7 @@ function destino(n) {
   if(n.tipo==='correo_prospecto_recibido')return n.prospecto_id
     ? '/pipeline?prospecto='+encodeURIComponent(n.prospecto_id)+(n.correo_registro_id?'&correo='+encodeURIComponent(n.correo_registro_id):'') : '/pipeline';
   if(n.tipo==='jarvis_resumen')return '/jarvis';
+  if(n.tipo==='whatsapp_atencion')return '/whatsapp';
   if(n.tabla==='notificaciones_mantenimiento')return '/mantenciones';
   if(n.bitacora_id)return '/bitacora/'+encodeURIComponent(n.bitacora_id);
   return '/notificaciones';
