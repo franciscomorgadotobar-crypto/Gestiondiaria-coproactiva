@@ -18,7 +18,7 @@ Implementado en la app, Supabase y las funciones. El canal queda deshabilitado h
 
 ## Bot, personas y archivos
 
-El bot se silencia desde la derivación. Tomar/reasignar/cerrar cancela respuestas pendientes. Si hay una petición de envío ya en curso, la acción pide esperar unos segundos antes de tomar control, para evitar que llegue una respuesta del bot después del cambio. Solo una persona tiene la asignación activa. El interruptor del bot en cada chat lo apaga (toma la conversación) o lo enciende (el bot retoma desde el saludo con el siguiente mensaje, sin enviar nada por su cuenta). Una conversación cerrada se puede reabrir con el botón Reabrir, que la deja a nombre de quien la reabre.
+El bot se silencia desde la derivación. Tomar/reasignar/cerrar cancela respuestas pendientes. Si hay una petición de envío ya en curso, la acción pide esperar unos segundos antes de tomar control, para evitar que llegue una respuesta del bot después del cambio. Solo una persona tiene la asignación activa. El interruptor del bot en cada chat lo apaga (toma la conversación) o lo enciende (el bot contesta los mensajes que quedaron sin respuesta en las últimas 24 horas; si no hay, retoma con el siguiente mensaje). Una conversación cerrada se puede reabrir con el botón Reabrir, que la deja a nombre de quien la reabre.
 
 Todos los envíos de texto, bot y humanos, requieren un mensaje entrante dentro de las últimas 24 horas; la comprobación se repite al despachar. Fuera de ese plazo se espera un nuevo mensaje. No se incorporaron plantillas de Meta para iniciar conversaciones.
 
