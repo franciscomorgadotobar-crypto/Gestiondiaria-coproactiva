@@ -521,6 +521,13 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
       if(BOTONES_PERSONA.includes(id)){d.descripcion=d.descripcion||'Pidió hablar con una persona desde el menú del chat.';result.motive=result.motive||'otro';return handoff();}
       if(id==='finalizar')return finish();
     }
+    // Un correo suelto (por ejemplo, el que dejó tras pasar a una persona) se anota y no
+    // reinicia la conversación. Si ya había un tema pendiente, sigue en manos del equipo.
+    if(mejoras&&!d.servicio&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v||'').trim())){
+      d.email=String(v).trim().slice(0,254);d.email_preguntado=true;
+      if(d.descripcion||d.tema){result.motive=result.motive||'otro';result.state='derivada';result.step='humano';return reply(text('Gracias, anotamos tu correo. Un miembro de nuestro equipo te responderá por este mismo chat.'));}
+      result.motive=null;return go('motivo',text('Gracias, anotamos tu correo. ¿En qué te podemos ayudar?'));
+    }
     if(mejoras&&esPerfilPrimeraAdmin(v)){d.recepcion_contexto=[d.recepcion_contexto,v].filter(Boolean).join('\n').slice(-1500);return primeraAdminNatural();}
     if(mejoras&&esPreguntaServicios(v)){d.aclaraciones=0;result.motive=null;return go('info_servicios',serviceInfo());}
     if(mejoras&&esConsultaCobro(v)){

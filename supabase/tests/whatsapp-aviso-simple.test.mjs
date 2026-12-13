@@ -54,3 +54,17 @@ test('un id de botón desconocido no se convierte en aviso', () => {
   assert.notEqual(r.step, 'aviso_datos');
   assert.doesNotMatch(JSON.stringify(r.replies), /Gracias por avisarnos/);
 });
+
+test('un correo suelto con un tema pendiente se anota y sigue con el equipo', () => {
+  const r = flow(conv('inicio', { retomado: true, descripcion: 'No me ha llegado la boleta', tema: 'gastos_comunes' }), { tipo: 'texto', contenido: 'osmar@hotmail.com' }, [], base);
+  assert.equal(r.state, 'derivada');
+  assert.equal(r.data.email, 'osmar@hotmail.com');
+  assert.match(JSON.stringify(r.replies), /anotamos tu correo/);
+  assert.doesNotMatch(JSON.stringify(r.replies), /Buscas información/);
+});
+
+test('un correo suelto sin tema se anota y pregunta en qué ayudar', () => {
+  const r = flow(conv('inicio', { retomado: true }), { tipo: 'texto', contenido: 'ana@gmail.com' }, [], base);
+  assert.equal(r.data.email, 'ana@gmail.com');
+  assert.match(JSON.stringify(r.replies), /anotamos tu correo\. ¿En qué te podemos ayudar/);
+});
