@@ -5,7 +5,7 @@ export const FLOW_VERSION = '2.5';
 export const FILE_REPLY = 'Por favor, envía los archivos a contacto@coproactiva.cl para que podamos revisarlos.';
 export const APPLICANT_REPLY = 'Gracias. Registramos tu postulación. Para completarla, envía tu currículum a contacto@coproactiva.cl.';
 export const PROVIDER_REPLY = 'Gracias. Quedaste registrado en nuestra base de proveedores. Para completar tu ficha, envía tu presentación de servicios a contacto@coproactiva.cl.';
-export const HANDOFF_REPLY = 'Recibimos tu mensaje. Lo derivaremos a una persona de Coproactiva.';
+export const HANDOFF_REPLY = 'Recibimos tu mensaje. Una persona de Coproactiva lo revisará y te responderá por este mismo WhatsApp en horario hábil.';
 export const MAX_ATTACH = 3;
 // Pasos de una solicitud de residente en los que se aceptan fotos o PDF.
 const RES_CASE_STEPS = ['res_menu','res_grupo','res_categoria','res_lugar','res_lugar_texto','res_descripcion','res_desde','res_riesgo','res_confirmar','res_otro','res_libre','res_rapido_confirmar'];
@@ -186,7 +186,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     d.descripcion=pending;d.categoria=localCategory(pending);d.categoria_nombre=CATEGORIES[d.categoria];
     if(riskSignal(pending))return fastUrgent();
     result.state='derivada';result.step='humano';
-    return reply(text('Gracias por avisarnos. Enviaremos tu reporte a administración para que lo revise.'));
+    return reply(text('Gracias por avisarnos. Enviaremos tu reporte a administración para que lo revise y te responderemos por este mismo WhatsApp en horario hábil.'));
   };
   const afterCommunity=()=>{
     if(natural&&d.pendiente_descripcion&&d.relacion==='residente'&&d.nombre){

@@ -75,5 +75,5 @@ export function senalesInterlocutor(texto) {
 
 // Plan seguro cuando el auditor bloquea: una persona continúa, sin texto riesgoso.
 export function planSeguro(plan) {
-  return { ...plan, state: 'derivada', step: 'humano', action: null, replies: [{ text: 'Recibimos tu mensaje. Lo derivaremos a una persona de Coproactiva.' }] };
+  return { ...plan, state: 'derivada', step: 'humano', action: null, replies: [{ text: 'Recibimos tu mensaje. Una persona de Coproactiva lo revisará y te responderá por este mismo WhatsApp en horario hábil.' }] };
 }
