@@ -122,6 +122,8 @@ function summary(d, motive) {
   return `Revisa tu solicitud:\n${where}\n${d.categoria_nombre || d.tipo}\nLugar: ${d.lugar}\n${d.descripcion}\nDesde: ${d.desde || 'Por confirmar'}\nRiesgo: ${d.riesgo || 'No indicado'}${files}`;
 }
 const confirmation = (d,m) => menu(summary(d,m), [['confirmar','Confirmar'],['corregir','Corregir'],['cancelar','Cancelar']]);
+export const TEXTO_RESIDENTE_SIN_REGISTRO='Estimado(a), no logramos validar su teléfono para entregarle la información solicitada. Una persona de nuestro equipo se contactará a la brevedad.';
+
 export function flow(conversation, incoming, contexts = [], options = {}) {
   let d = structuredClone(conversation.datos ?? {}), step = conversation.paso_actual ?? 'inicio', motive = conversation.motivo ?? null;
   const result = { step, data:d, motive, state:'esperando_usuario', replies:[], action:null };
@@ -204,6 +206,13 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     return go('res_rapido_confirmar',fastConfirm());
   };
   const finish=()=>{result.state='cerrada';return go('fin',text('Gracias por contactar a Coproactiva. Que tengas un buen día.'));};
+  // Residente cuyo teléfono no figura en el registro: no se piden más datos, pasa a una persona.
+  const residenteSinRegistro=()=>{
+    d.relacion='residente';d.validacion='pendiente';
+    d.descripcion=d.descripcion||'Se identificó como residente, pero su teléfono no figura en el registro de residentes.';
+    result.motive='otro';result.state='derivada';result.step='humano';
+    return reply(text(TEXTO_RESIDENTE_SIN_REGISTRO));
+  };
   const askIdentity=()=>{
     result.motive='residente';d.validacion='pendiente';d.nombre=profileName||undefined;
     if(natural&&d.pendiente_descripcion&&Array.isArray(options.communities)){
@@ -509,7 +518,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     result.motive=null;
     return go('adm_aclarar',menu(saludo+'¿Buscas cotizar administración o necesitas ayuda con tu administración actual?',ADM_OPCIONES));
   };
-  const BOTONES_PERSONA=['consulta_humano','humano','wa_hablar_admin','hablar_admin','administracion'];
+const BOTONES_PERSONA=['consulta_humano','humano','wa_hablar_admin','hablar_admin','administracion'];
   const esIdBoton=(v)=>incoming.tipo==='interaccion'?/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(String(v||'').trim()):/^[a-z0-9]+(?:_[a-z0-9]+)+$/.test(String(v||'').trim());
   const naturalReception=(v,known=false)=>{
     const intent=interpretedIntent(v);
@@ -520,6 +529,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
       const id=norm(v);
       if(BOTONES_PERSONA.includes(id)){d.descripcion=d.descripcion||'Pidió hablar con una persona desde el menú del chat.';result.motive=result.motive||'otro';return handoff();}
       if(id==='finalizar')return finish();
+      if(['residente','rel_residente'].includes(id)&&!contexts.length)return residenteSinRegistro();
     }
     // Un correo suelto (por ejemplo, el que dejó tras pasar a una persona) se anota y no
     // reinicia la conversación. Si ya había un tema pendiente, sigue en manos del equipo.
@@ -563,6 +573,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
       if(mejoras){result.motive='otro';result.state='derivada';result.step='humano';return reply(text(textoConsultaEquipo(options.ahora??new Date())));}
       return go('res_consulta_humana',menu(intent==='estado'?'Con gusto lo revisamos. ¿Quieres que alguien de administración vea cómo va tu solicitud?':'Esa consulta la responde mejor alguien de nuestro equipo. ¿Quieres que te contacte una persona de administración?',[['consulta_humano','Sí, por favor'],['consulta_volver','Otra consulta'],['finalizar','Finalizar']]));
     }
+    if(mejoras&&intent==='residente'&&!contexts.length&&!d.pendiente_descripcion)return residenteSinRegistro();
     if(intent==='residente'&&!known){d.relacion='residente';return askIdentity();}
     if(intent==='servicios'){d.aclaraciones=0;result.motive=null;return go('info_servicios',serviceInfo());}
     if(intent==='detalle'||intent==='residente'){d.recepcion_contexto=[d.recepcion_contexto,v].filter(Boolean).join('\n').slice(-1500);return clarify();}
@@ -702,6 +713,7 @@ export function flow(conversation, incoming, contexts = [], options = {}) {
     d.contexts=contexts; d.offset=0;
     if (contexts.length === 1) { d.context=contexts[0]; return fast?go('res_libre',freePrompt):go('res_menu',RESIDENT); }
     if (contexts.length > 1) return go('res_contexto',contextMenu(d));
+    if(mejoras&&!test&&!contexts.length)return residenteSinRegistro();
     d.validacion='pendiente';
     if(fast&&Array.isArray(options.communities)&&options.communities.length>0&&options.communities.length<=9){d.comunidades_opciones=options.communities.map(n=>String(n).slice(0,120));d.nombre=profileName||undefined;return go('res_comunidad_rapida',selectCommunity());}
     return fast?go('res_identificacion',identityPrompt):go('res_nombre',text('¿Cuál es tu nombre?'));
