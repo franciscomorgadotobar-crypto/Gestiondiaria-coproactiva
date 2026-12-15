@@ -52,6 +52,13 @@ export function acuseEspera({ estado, entradas = [], ultimaSaliente = null, fech
       ? 'Una persona te responderá por este mismo chat en las próximas horas. Si quieres, escribe aquí tu consulta para que quede anotada.'
       : FUERA + ' Si quieres, escribe aquí tu consulta y tu correo para que queden anotados.'),
   };
+  const archivos = entradas.filter(x => ['documento', 'imagen', 'audio', 'video'].includes(x?.tipo));
+  if (archivos.length) return {
+    tipo: 'archivo', detalle: [...textos, ...archivos.map(x => '[Envió un archivo' + (x?.metadatos?.filename ? ': ' + String(x.metadatos.filename).slice(0, 80) : '') + ']')].join('\n'),
+    text: (archivos.length > 1 ? 'Recibimos tus archivos, gracias. Los revisamos y te respondemos. ' : 'Recibimos tu archivo, gracias. Lo revisamos y te respondemos. ') + (hoy
+      ? 'Una persona del equipo te responderá por este mismo chat en las próximas horas.'
+      : FUERA),
+  };
   if (textos.length) return {
     tipo: 'texto', detalle: textos.join('\n'),
     text: 'Gracias, ya dejé tu mensaje al equipo de Coproactiva. ' + (hoy
