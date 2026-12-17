@@ -138,6 +138,10 @@ export default function Pipeline() {
   const [varianteElegida,setVarianteElegida] = useState('principal');
   const [adjuntosCorreo,setAdjuntosCorreo] = useState([]);
   const [guardadosDriveCorreo,setGuardadosDriveCorreo] = useState({});
+  const [blogArticulos,setBlogArticulos] = useState([]);
+  const [blogUrl,setBlogUrl] = useState('');
+  const [blogVista,setBlogVista] = useState(null);
+  const [blogCargando,setBlogCargando] = useState(false);
   const [firmaCorreo,setFirmaCorreo]=useState(null);
   const [historialCorreos,setHistorialCorreos]=useState([]);
   const [historialProspectoId,setHistorialProspectoId]=useState(null);
@@ -455,6 +459,43 @@ export default function Pipeline() {
     return ()=>{activa=false;};
   },[perfil?.id,correoProspecto?.id]);
 
+  // Artículos del blog para el correo: se cargan una vez y se limpian al cambiar de prospecto.
+  useEffect(()=>{
+    setBlogUrl('');
+    setBlogVista(null);
+    if(!correoProspecto)return;
+    let activa=true;
+    supabase.functions.invoke('blog-coproactiva',{body:{accion:'listar'}})
+      .then(({data,error})=>{
+        if(!activa)return;
+        if(error||!Array.isArray(data?.articulos)){
+          setBlogArticulos([]);
+          return;
+        }
+        setBlogArticulos(data.articulos);
+      });
+    return ()=>{activa=false;};
+  },[correoProspecto?.id]);
+
+  function elegirArticulo(url){
+    setBlogUrl(url);
+    setBlogVista(null);
+    const articulo=blogArticulos.find(a=>a.url===url);
+    if(articulo&&!asuntoCorreo.trim())setAsuntoCorreo(articulo.titulo);
+  }
+
+  async function verVistaBlog(){
+    if(!blogUrl.trim()||blogCargando)return;
+    setBlogCargando(true);
+    setError(null);
+    const {data,error:vistaError}=await supabase.functions.invoke('blog-coproactiva',{
+      body:{accion:'vista_previa',url:blogUrl.trim(),mensaje:mensajeCorreo}
+    });
+    setBlogCargando(false);
+    if(vistaError||!data?.html)return setError(data?.error||'No se pudo preparar la vista previa del artículo.');
+    setBlogVista(data.html);
+  }
+
   const pendientesPlantilla=pendientesCorreo(asuntoCorreo,mensajeCorreo);
   const plantillaActual=plantillasCorreo.find(p=>p.id===plantillaElegida);
   const necesitaAdjunto=Boolean(plantillaActual?.adjunto_sugerido?.trim());
@@ -490,6 +531,7 @@ export default function Pipeline() {
     const { data, error: envioError } = await supabase.functions.invoke('correo-prospecto', {
       body: { prospecto_id: correoProspecto.id, asunto: asuntoCorreo.trim(), mensaje: mensajeCorreo.trim(),
         plantilla_id:plantillaElegida||null, adjuntos:adjuntosCorreo,
+        blog_url:blogUrl.trim()||null,
         guardar_drive:adjuntosCorreo.filter(ref=>guardadosDriveCorreo[ref]?.carpeta_id).map(ref=>({
           ref,carpeta_id:guardadosDriveCorreo[ref].carpeta_id,
           operacion_id:guardadosDriveCorreo[ref].operacion_id
@@ -506,6 +548,8 @@ export default function Pipeline() {
     setCcCorreo('');setCcoCorreo('');
     setAdjuntosCorreo([]);
     setGuardadosDriveCorreo({});
+    setBlogUrl('');
+    setBlogVista(null);
     setRefrescarHistorial(n=>n+1);
     volverFicha();
     cargar();
@@ -883,6 +927,27 @@ export default function Pipeline() {
                   {plantillaActual.variantes.map((v,i)=><option key={i} value={String(i)}>{v.nombre}</option>)}
                 </select>
               </label>}
+            <fieldset className="pipeline-blog">
+              <legend className="etiqueta-campo">Artículo del blog (opcional)</legend>
+              <label className="campo">
+                <span className="etiqueta-campo">Elegir del blog</span>
+                <select value={blogArticulos.some(a=>a.url===blogUrl)?blogUrl:''}
+                        onChange={e=>elegirArticulo(e.target.value)}>
+                  <option value="">Sin artículo</option>
+                  {blogArticulos.map(a=><option key={a.url} value={a.url}>{a.titulo}</option>)}
+                </select>
+              </label>
+              <label className="campo">
+                <span className="etiqueta-campo">O pega la dirección del artículo</span>
+                <input type="url" value={blogUrl} maxLength={300} placeholder="https://www.coproactiva.cl/…"
+                       onChange={e=>{setBlogUrl(e.target.value);setBlogVista(null);}}/>
+              </label>
+              {blogUrl.trim()&&<button type="button" className="boton boton-secundario" onClick={verVistaBlog} disabled={blogCargando}>
+                {blogCargando?'Preparando vista previa…':'Ver vista previa del correo'}
+              </button>}
+              {blogVista&&<iframe className="pipeline-blog-vista" title="Vista previa del correo con el artículo"
+                                  sandbox="" srcDoc={blogVista}/>}
+            </fieldset>
             <label className="campo">
               <span className="etiqueta-campo">Asunto</span>
               <input value={asuntoCorreo} required maxLength={160}

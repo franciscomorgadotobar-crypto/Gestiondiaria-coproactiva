@@ -87,6 +87,9 @@
 }
 .pipeline-correo { display: grid; gap: 12px; padding: 18px; margin: 0 0 18px; scroll-margin-top: 18px; }
 .pipeline-correo h2 { margin: 0; }
+.pipeline-blog { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--beige-marca); border-radius: 12px; }
+.pipeline-blog legend { padding: 0 6px; }
+.pipeline-blog-vista { width: 100%; min-width: 0; height: min(520px, 70vh); border: 1px solid var(--beige-marca); border-radius: 10px; background: #fff; }
 .pipeline-correo p { margin: 0; }
 .pipeline-correo textarea { min-height: 150px; }
 .pipeline-formulario { scroll-margin-top: 18px; }

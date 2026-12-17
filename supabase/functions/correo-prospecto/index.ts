@@ -5,6 +5,7 @@ import { enviarLoteMotor, prepararSeguimiento, firmaEstandar, AVISO_SEGUIMIENTO 
 import { driveFetch } from '../_compartido/google-drive.ts';
 import { guardarAdjuntosEnCarpeta } from '../_compartido/drive-correo.ts';
 import { validarCopiasCorreo } from '../_compartido/copias-correo.ts';
+import { resolverArticulo, correoBlogHtml, correoBlogTexto } from '../_compartido/blog-coproactiva.ts';
 
 const BASE = Deno.env.get('SUPABASE_URL') || '';
 const ANON = Deno.env.get('SUPABASE_ANON_KEY') || '';
@@ -90,6 +91,14 @@ Deno.serve(async req=>{
     plantillaCorreo=plantilla;
     if(plantilla.adjunto_sugerido?.trim()&&!referencias.length)
       return respuesta({error:'La plantilla requiere seleccionar un adjunto físico antes del envío'},422);
+  }
+
+  // Artículo del blog opcional: se lee desde el sitio público y se valida en servidor.
+  const blogRaw=typeof body?.blog_url==='string' ? body.blog_url.trim() : '';
+  let articulo:Awaited<ReturnType<typeof resolverArticulo>>|null=null;
+  if(blogRaw){
+    try{ articulo=await resolverArticulo(blogRaw); }
+    catch(e){ return respuesta({error:e instanceof Error?e.message:'No se pudo leer el artículo'},422); }
   }
 
   // Límite de seguridad para evitar envíos masivos desde una herramienta
@@ -198,7 +207,8 @@ Deno.serve(async req=>{
   const seguimiento=seguimientoInfo.activo;
   const tokenHash=seguimientoInfo.tokenHash;
   const {data:registro,error:errorRegistro}=await admin.from('prospecto_correos').insert({
-    prospecto_id:prospectoId,enviado_por:user.id,destinatario,asunto,mensaje,
+    prospecto_id:prospectoId,enviado_por:user.id,destinatario,asunto,
+    mensaje:articulo?mensaje+'\n\nArtículo del blog: '+articulo.url:mensaje,
     estado:'pendiente',adjuntos:auditoriaAdjuntos,
     seguimiento_activo:seguimiento,seguimiento_token_hash:tokenHash
   }).select('id').single();
@@ -208,16 +218,21 @@ Deno.serve(async req=>{
   let motivo='Error SMTP';
   try {
     const firmaVista=firmaEstandar(firmaGuardada,perfil,{correoDefault:SMTP_USER});
-    const texto=mensaje+(firmaVista.texto?'\n\n'+firmaVista.texto:'')+
-      (seguimiento?'\n\n'+AVISO_SEGUIMIENTO:'');
-    const html='<div style="font:14px/1.6 Arial,sans-serif;color:#292f36">'+
-      '<p>'+escapar(mensaje).replace(/\n/g,'<br>')+'</p>'+
-      firmaVista.html+seguimientoInfo.html+'</div>';
+    const texto=articulo
+      ? correoBlogTexto(articulo,mensaje,firmaVista.texto+(seguimiento?'\n\n'+AVISO_SEGUIMIENTO:''))
+      : mensaje+(firmaVista.texto?'\n\n'+firmaVista.texto:'')+
+        (seguimiento?'\n\n'+AVISO_SEGUIMIENTO:'');
+    const html=articulo
+      ? correoBlogHtml(articulo,mensaje,firmaVista.html)+seguimientoInfo.html
+      : '<div style="font:14px/1.6 Arial,sans-serif;color:#292f36">'+
+        '<p>'+escapar(mensaje).replace(/\n/g,'<br>')+'</p>'+
+        firmaVista.html+seguimientoInfo.html+'</div>';
     // El mismo motor SMTP se usa en CRM y en comunicaciones a Proveedores.
+    // Con artículo, el logo va como cid:logo dentro de la plantilla.
     const resultado=(await enviarLoteMotor([{
       para:destinatario,cc:copias.cc,bcc:copias.cco,
       asunto,html,texto,adjuntos:adjuntosSMTP
-    }],{logo:false}))[0];
+    }],{logo:Boolean(articulo)}))[0];
     if(resultado?.enviado){
       enviado=true;
     }else motivo='No fue posible entregar el mensaje a SMTP';
