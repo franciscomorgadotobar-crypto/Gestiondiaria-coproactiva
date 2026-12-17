@@ -21,6 +21,14 @@ export const TIPOS_DOCUMENTO = Object.freeze([
     id:'informe_gestion',titulo:'Informe de gestión',
     descripcion:'Gestiones realizadas, resultados, próximos pasos e hitos.',
     referencias:'Reserva Santa Clara',disponible:true,ruta:'/documentos/nuevo?tipo=informe_gestion',area:'operacion'
+  },
+  {
+    // Se llena en terreno con el levantamiento "Acta de recepción" y se genera
+    // desde ese levantamiento, con fotos y firmas (lib/actaRecepcion.js).
+    id:'acta_recepcion',titulo:'Acta de recepción',
+    descripcion:'Recepción del condominio en terreno: bienes comunes, fotos, documentos y firmas.',
+    referencias:'Modelo Ley 21.442 · DS 7',disponible:true,ruta:'/nuevo',area:'operacion',
+    desdeLevantamiento:true
   }
 ]);
 export const ESTADOS_DOCUMENTO=['borrador','en_revision','aprobado','emitido','archivado'];

@@ -5,6 +5,9 @@ import { useSesion } from '../../lib/sesion';
 import { inicioSegunArea } from '../../lib/area';
 import { AvisoConexion } from '../../lib/estado';
 import CampoPunto from '../../componentes/CampoPunto';
+import GenerarActa from '../../componentes/GenerarActa';
+import DocumentoDriveActa from '../../componentes/DocumentoDriveActa';
+import { respondidoActa, visibleSegunCondicion } from '../../lib/actaRecepcion';
 import { informeHtml, imprimirInforme } from '../../lib/informe';
 import { comprimir, hayConexion, sincronizar } from '../../lib/sincronizacion';
 import {
@@ -40,6 +43,8 @@ const ESTADOS = [
  * que corre durante el render, así que una constante declarada más abajo estaría
  * en zona muerta y dejaría la pantalla en blanco. */
 function respondido(i, tieneFoto) {
+  const acta = respondidoActa(i);
+  if (acta !== null) return acta;
   if (i.tipo_ingreso === 'foto') return tieneFoto(i.id);
   if (!i.tipo_ingreso || i.tipo_ingreso === 'estado') return i.estado !== 'sin_evaluar';
   if (i.tipo_ingreso === 'opciones') {
@@ -227,13 +232,18 @@ export default function Levantamiento() {
    * Depende también de `fotos`: un punto tipo foto cambia de evaluado a no
    * evaluado según haya o no una fotografía, y sin esa dependencia el avance
    * no se movía al sacar la foto hasta que algo más disparara el recálculo. */
-  const categorias = useMemo(() => agruparAvances(items, {
+  const visibles = useMemo(() => items.filter(i => visibleSegunCondicion(i, items)), [items]);
+  const esActa = items.some(i => i.config?.clave === 'modalidad' && i.config?.acta === true);
+
+  // Solo cuentan los puntos visibles: una pregunta condicionada a otra
+  // modalidad del acta no queda pendiente ni suma al avance.
+  const categorias = useMemo(() => agruparAvances(items.filter(i => visibleSegunCondicion(i, items)), {
     grupo: i => i.grupo,
     completado: i => respondido(i, tieneFoto),
     critico: i => i.estado === 'critico'
   }), [items, fotos]);
 
-  const {completados: evaluados, porcentaje: pct} = resumenAvances(items, {
+  const {completados: evaluados, porcentaje: pct} = resumenAvances(visibles, {
     completado: i => respondido(i, tieneFoto),
     avance: () => 0
   });
@@ -260,24 +270,24 @@ export default function Levantamiento() {
     setAbierta(cat.nombre);
     setPaso(null);
   }, [control, categorias, primeraCategoriaPendiente, fotos]);
-  const faltantes = items.length - evaluados;
+  const faltantes = visibles.length - evaluados;
 
   /* Lo que de verdad impide enviar. `faltantes` cuenta todo -incluye lo
    * opcional- porque el avance de arriba tiene que mostrar cuánto se
    * contestó de verdad. Enviar es otra pregunta: solo lo obligatorio puede
    * trabar el botón; un punto marcado como opcional en la plantilla se puede
    * dejar en blanco y el levantamiento igual se manda. */
-  const pendientesObligatorios = items.filter(
+  const pendientesObligatorios = visibles.filter(
     i => i.obligatorio !== false && !respondido(i, tieneFoto) && !evidenciaPendiente(i, tieneFoto)
   );
 
   // Respondidos con una opción que exige evidencia, pero sin ella todavía.
-  const sinEvidencia = items.filter(i => evidenciaPendiente(i, tieneFoto));
+  const sinEvidencia = visibles.filter(i => evidenciaPendiente(i, tieneFoto));
 
   /* La plantilla puede exigir fotografía en un punto. Esa exigencia se copió al
    * levantamiento, así que acá se puede hacer cumplir: sin la foto no se envía.
    * Una exigencia declarada que nadie aplica es peor que no tenerla. */
-  const sinFoto = items.filter(i => i.requiere_foto && !tieneFoto(i.id));
+  const sinFoto = visibles.filter(i => i.requiere_foto && !tieneFoto(i.id));
 
   // ------------------------------------------------------------- Check-in
 
@@ -787,7 +797,7 @@ export default function Levantamiento() {
         {items.length > 0 && (
           <>
             <MotorAvances valor={pct} completados={evaluados}
-              total={items.length} etiqueta="Avance del levantamiento" />
+              total={visibles.length} etiqueta="Avance del levantamiento" />
           </>
         )}
       </header>
@@ -916,6 +926,8 @@ export default function Levantamiento() {
                     onFotos={agregarFotos}
                     onDescribir={describirFoto}
                     onQuitar={quitarFoto}
+                    comunidadId={control?.comunidad_id}
+                    controlId={id}
                   />
 
                   <nav className="pasos" aria-label={`Punto ${paso + 1} de ${cat.items.length}`}>
@@ -993,6 +1005,7 @@ export default function Levantamiento() {
             Ver informe / Guardar PDF
           </button>
         )}
+        {esActa && control && <GenerarActa control={control} items={items} fotos={fotos} />}
         {control?.comunidad_id && <DriveArchivos comunidadId={control.comunidad_id} origenId={control.id} origenTipo="levantamiento" titulo="Archivos del levantamiento · Google Drive" ayuda="Se guardan en 03 Operaciones / Levantamientos / [ID del levantamiento] de la comunidad." />}
       </div>
 
@@ -1058,7 +1071,7 @@ function BotonFoto({ camara = false, etiqueta, onArchivos }) {
 }
 
 /* Un punto del levantamiento: estado, nota y fotos. */
-function Punto({ item, fotos, cerrado, onMarcar, onNota, onRespuesta, onFotos, onDescribir, onQuitar }) {
+function Punto({ item, fotos, cerrado, onMarcar, onNota, onRespuesta, onFotos, onDescribir, onQuitar, comunidadId, controlId }) {
   const origen = item.config?.origen ?? 'ambas';
   const necesitaNota = item.estado === 'observacion' || item.estado === 'critico';
   const evidencia = evidenciaElegida(item);
@@ -1143,6 +1156,10 @@ function Punto({ item, fotos, cerrado, onMarcar, onNota, onRespuesta, onFotos, o
           onEstado={valor => onMarcar(item, valor)}
           onRespuesta={respuesta => onRespuesta(item, respuesta)}
         />
+      )}
+      {item.tipo_ingreso === 'documento' && (
+        <DocumentoDriveActa comunidadId={comunidadId} controlId={controlId} item={item}
+                            cerrado={cerrado} onRespuesta={respuesta => onRespuesta(item, respuesta)} />
       )}
 
       {/* La nota aparece solo cuando hay algo que explicar: un "conforme" no

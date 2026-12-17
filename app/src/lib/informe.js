@@ -1,3 +1,4 @@
+import { respondidoActa, textoRespuestaActa } from './actaRecepcion.js';
 import { criteriosDe } from './criterios';
 import { normalizarGuiones } from './guionesGlobales';
 
@@ -74,6 +75,8 @@ const esEstado = item => !item.tipo_ingreso || item.tipo_ingreso === 'estado';
  * responde con fotos; uno de estado, marcando algo distinto de "sin evaluar". */
 function respondido(item) {
   const r = item.respuesta;
+  const acta = respondidoActa(item);
+  if (acta !== null) return acta;
   switch (item.tipo_ingreso) {
     case 'foto':      return (item.fotos?.length ?? 0) > 0;
     case 'texto':     return Boolean(r?.texto?.trim());
@@ -177,6 +180,14 @@ function valorRespondido(item) {
 
     case 'foto':
       return (item.fotos?.length ?? 0) ? '' : sinRespuesta('Sin fotografías');
+
+    case 'fecha':
+    case 'instalacion':
+    case 'personas':
+    case 'documento': {
+      const resumen = textoRespuestaActa(item);
+      return resumen ? `<p class="opcion">${escapar(resumen)}</p>` : sinRespuesta('Sin respuesta');
+    }
 
     default:
       return '';

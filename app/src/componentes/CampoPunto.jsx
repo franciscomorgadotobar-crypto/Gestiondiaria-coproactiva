@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { opcionesDe } from '../lib/opciones';
+import { ESTADOS_INSTALACION, FUNCIONAMIENTO, GARANTIA, SOPORTES, ESTADOS_DOCUMENTO_ACTA, CALIDADES, instalacionObservada } from '../lib/actaRecepcion';
 
 /* Cómo se responde cada punto del levantamiento.
  *
@@ -120,10 +121,36 @@ export default function CampoPunto({ item, cerrado, onEstado, onRespuesta }) {
       );
     }
 
+    case 'fecha':
+      return (
+        <div className="campo" style={{ marginBottom: 0 }}>
+          <input type="date" defaultValue={r.fecha ?? ''} disabled={cerrado}
+                 aria-label={item.texto}
+                 onChange={e => onRespuesta(e.target.value ? { fecha: e.target.value } : null)} />
+        </div>
+      );
+
+    case 'instalacion':
+      return <Instalacion r={r} cfg={cfg} cerrado={cerrado} onRespuesta={onRespuesta} />;
+
+    case 'personas':
+      return <Personas r={r} cfg={cfg} cerrado={cerrado} onRespuesta={onRespuesta} />;
+
+    case 'documento':
+      return (
+        <div className="acta-documento">
+          <Botones titulo="Soporte" opciones={SOPORTES} valor={r.soporte} cerrado={cerrado}
+                   onElegir={v => onRespuesta({ ...r, soporte: v })} />
+          <Botones titulo="Estado" opciones={ESTADOS_DOCUMENTO_ACTA} valor={r.estado} cerrado={cerrado}
+                   onElegir={v => onRespuesta({ ...r, estado: v })} />
+        </div>
+      );
+
     case 'firma':
       return (
         <Firma
           cerrado={cerrado}
+          etiquetaNombre={cfg.etiqueta_nombre}
           nombre={r.firmante_nombre}
           rut={r.firmante_rut}
           hecha={r.firmada}
@@ -185,7 +212,7 @@ function Escala({ valor, min, max, etiquetaMin, etiquetaMax, cerrado, onCambio }
  * Se dibuja en un canvas y se entrega como blob PNG, que la pantalla guarda
  * como adjunto de clase 'firma'. Va aparte de las fotos: en el informe no entra
  * a la grilla, va al pie como constancia de quién recibió el levantamiento. */
-function Firma({ cerrado, nombre, rut, hecha, pedirNombre, pedirRut, onFirmar }) {
+function Firma({ cerrado, nombre, rut, hecha, pedirNombre, pedirRut, onFirmar, etiquetaNombre }) {
   const lienzo = useRef(null);
   const dibujando = useRef(false);
   const [conTrazo, setConTrazo] = useState(Boolean(hecha));
@@ -259,7 +286,7 @@ function Firma({ cerrado, nombre, rut, hecha, pedirNombre, pedirRut, onFirmar })
     <div className="firma">
       {pedirNombre && (
         <div className="campo">
-          <label className="etiqueta-campo">Nombre de quien recibe</label>
+          <label className="etiqueta-campo">{etiquetaNombre || 'Nombre de quien recibe'}</label>
           <input type="text" value={datos.nombre} disabled={cerrado}
                  onChange={e => setDatos({ ...datos, nombre: e.target.value })} />
         </div>
@@ -292,6 +319,150 @@ function Firma({ cerrado, nombre, rut, hecha, pedirNombre, pedirRut, onFirmar })
             Confirmar firma
           </button>
         </div>
+      )}
+    </div>
+  );
+}
+
+/* Botones de una opción (acta de recepción): tocar la elegida la desmarca. */
+function Botones({ titulo, opciones, valor, cerrado, onElegir }) {
+  return (
+    <div className="acta-grupo-opciones">
+      {titulo && <span className="etiqueta-campo">{titulo}</span>}
+      <div className="opciones" role="group" aria-label={titulo}>
+        {opciones.map(([v, etiqueta]) => (
+          <button key={v} type="button" disabled={cerrado} aria-pressed={valor === v}
+                  onClick={() => onElegir(valor === v ? null : v)}>
+            {etiqueta}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* Ficha de una instalación de bienes comunes (Anexo 1 del acta). Si queda en
+ * mal estado, con falla o fuera de servicio, pide la observación, el
+ * responsable y el plazo de solución, que pasan a la sección 06 del acta. */
+function Instalacion({ r, cfg, cerrado, onRespuesta }) {
+  const cambiar = cambio => onRespuesta({ ...r, ...cambio });
+  if (r.no_existe) {
+    return (
+      <label className="marca activa acta-no-existe">
+        <input type="checkbox" checked disabled={cerrado} onChange={() => onRespuesta(null)} />
+        <span>No existe en el condominio</span>
+      </label>
+    );
+  }
+  return (
+    <div className="acta-instalacion">
+      <label className="marca acta-no-existe">
+        <input type="checkbox" checked={false} disabled={cerrado} onChange={() => onRespuesta({ no_existe: true })} />
+        <span>No existe en el condominio</span>
+      </label>
+      {cfg.nombre_libre && (
+        <div className="campo">
+          <label className="etiqueta-campo">Nombre de la instalación</label>
+          <input type="text" defaultValue={r.nombre ?? ''} disabled={cerrado} placeholder="Ej.: sala de calderas"
+                 onBlur={e => cambiar({ nombre: e.target.value })} />
+        </div>
+      )}
+      <div className="fila acta-fila-campos">
+        <div className="campo">
+          <label className="etiqueta-campo">Cantidad</label>
+          <input type="number" inputMode="numeric" min="0" defaultValue={r.cantidad ?? ''} disabled={cerrado}
+                 onBlur={e => cambiar({ cantidad: e.target.value === '' ? null : Number(e.target.value) })} />
+        </div>
+        <div className="campo crece">
+          <label className="etiqueta-campo">Ubicación</label>
+          <input type="text" defaultValue={r.ubicacion ?? ''} disabled={cerrado} placeholder="Ej.: acceso norte"
+                 onBlur={e => cambiar({ ubicacion: e.target.value })} />
+        </div>
+      </div>
+      <Botones titulo="Estado" opciones={ESTADOS_INSTALACION} valor={r.estado} cerrado={cerrado}
+               onElegir={v => cambiar({ estado: v })} />
+      <Botones titulo="Funcionamiento" opciones={FUNCIONAMIENTO} valor={r.func} cerrado={cerrado}
+               onElegir={v => cambiar({ func: v })} />
+      <Botones titulo="Garantía del fabricante" opciones={GARANTIA} valor={r.garantia} cerrado={cerrado}
+               onElegir={v => cambiar({ garantia: v })} />
+      {r.garantia === 'V' && (
+        <div className="campo">
+          <label className="etiqueta-campo">Vence la garantía</label>
+          <input type="date" defaultValue={r.garantia_vence ?? ''} disabled={cerrado}
+                 onChange={e => cambiar({ garantia_vence: e.target.value || null })} />
+        </div>
+      )}
+      {instalacionObservada(r) && (
+        <div className="acta-observacion">
+          <div className="campo">
+            <label className="etiqueta-campo">Observación</label>
+            <textarea rows={2} defaultValue={r.observacion ?? ''} disabled={cerrado}
+                      placeholder="Qué deterioro o falla presenta"
+                      onBlur={e => cambiar({ observacion: e.target.value })} />
+          </div>
+          <div className="fila acta-fila-campos">
+            <div className="campo crece">
+              <label className="etiqueta-campo">Responsable de la solución</label>
+              <input type="text" defaultValue={r.responsable ?? ''} disabled={cerrado}
+                     onBlur={e => cambiar({ responsable: e.target.value })} />
+            </div>
+            <div className="campo">
+              <label className="etiqueta-campo">Plazo</label>
+              <input type="date" defaultValue={r.plazo ?? ''} disabled={cerrado}
+                     onChange={e => cambiar({ plazo: e.target.value || null })} />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* Lista de personas (comparecientes del acta): calidad, nombre, RUT y, si
+ * actúa por otra persona o empresa, su representante. */
+function Personas({ r, cfg, cerrado, onRespuesta }) {
+  const calidades = cfg.calidades ?? CALIDADES;
+  const [lista, setLista] = useState(() => (r.personas?.length ? r.personas : [{ calidad: calidades[0], nombre: '' }]));
+  const guardar = siguiente => {
+    setLista(siguiente);
+    const llenas = siguiente.filter(p => String(p.nombre ?? '').trim());
+    onRespuesta(llenas.length ? { personas: siguiente } : null);
+  };
+  const editar = (k, cambio) => setLista(xs => xs.map((p, i) => (i === k ? { ...p, ...cambio } : p)));
+  return (
+    <div className="acta-personas">
+      {lista.map((p, k) => (
+        <fieldset key={k} className="acta-persona">
+          <legend className="etiqueta-campo">Persona {k + 1}</legend>
+          <div className="opciones" role="group" aria-label={'Calidad de la persona ' + (k + 1)}>
+            {calidades.map(c => (
+              <button key={c} type="button" disabled={cerrado} aria-pressed={p.calidad === c}
+                      onClick={() => guardar(lista.map((x, i) => (i === k ? { ...x, calidad: c } : x)))}>
+                {c}
+              </button>
+            ))}
+          </div>
+          {[['nombre', 'Nombre o razón social'], ['rut', 'RUT'], ['rep_nombre', 'Representante (si corresponde)'], ['rep_rut', 'RUT del representante']].map(([campo, rotulo]) => (
+            <div className="campo" key={campo}>
+              <label className="etiqueta-campo">{rotulo}</label>
+              <input type="text" value={p[campo] ?? ''} disabled={cerrado}
+                     onChange={e => editar(k, { [campo]: e.target.value })}
+                     onBlur={() => guardar(lista)} />
+            </div>
+          ))}
+          {!cerrado && lista.length > 1 && (
+            <button type="button" className="boton boton-texto peligro"
+                    onClick={() => guardar(lista.filter((_, i) => i !== k))}>
+              Quitar persona
+            </button>
+          )}
+        </fieldset>
+      ))}
+      {!cerrado && (
+        <button type="button" className="boton boton-secundario"
+                onClick={() => setLista([...lista, { calidad: calidades[Math.min(lista.length, calidades.length - 1)], nombre: '' }])}>
+          + Agregar persona
+        </button>
       )}
     </div>
   );

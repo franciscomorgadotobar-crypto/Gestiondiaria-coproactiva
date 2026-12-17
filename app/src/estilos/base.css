@@ -841,6 +841,74 @@ h1, h2, h3 { font-family: var(--fuente-display); }
 /* Descripción del punto, copiada de la plantilla: va bajo la pregunta. */
 .ayuda-punto { margin: 0 0 12px; white-space: pre-line; }
 
+/* ------------------------------------------------- Acta de recepción */
+/* Puntos del acta en terreno: instalación del Anexo 1, comparecientes y
+ * archivo documental. Solo tokens de marca y la escala 4/8/12/16. */
+.acta-instalacion,
+.acta-personas,
+.acta-documento,
+.acta-drive { display: grid; gap: 12px; min-width: 0; }
+.acta-instalacion .campo,
+.acta-persona .campo,
+.acta-drive .campo { margin-bottom: 0; }
+.acta-no-existe { padding: 0; }
+.acta-fila-campos { align-items: flex-end; flex-wrap: wrap; gap: 12px; }
+.acta-fila-campos > .campo:not(.crece) { flex: 0 1 132px; min-width: 104px; }
+.acta-fila-campos > .crece { flex: 1 1 180px; }
+.acta-grupo-opciones { display: grid; gap: 8px; min-width: 0; }
+.acta-observacion {
+  display: grid; gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--alerta-borde);
+  border-radius: var(--radio-control);
+  background: var(--alerta-fondo);
+}
+.acta-persona {
+  display: grid; gap: 12px;
+  margin: 0; padding: 12px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-control);
+  background: var(--beige-suave);
+  min-width: 0;
+}
+.acta-persona legend { padding: 0 4px; }
+.acta-persona .boton-texto { justify-self: start; }
+.acta-drive { padding-top: 12px; border-top: 1px solid var(--borde-suave); margin-top: 12px; }
+.acta-drive-sugeridos { display: grid; gap: 8px; }
+.acta-drive-sugeridos .boton,
+.acta-drive-subir { width: 100%; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+.acta-generar { display: grid; gap: 12px; margin-top: 16px; padding: 16px; }
+.acta-generar > * { margin: 0; }
+.acta-faltantes {
+  margin: 0; padding: 12px 12px 12px 28px;
+  border: 1px solid var(--alerta-borde);
+  border-radius: var(--radio-control);
+  background: var(--alerta-fondo);
+  color: var(--alerta-texto);
+  font-size: var(--t-chico);
+  line-height: 1.45;
+}
+.acta-faltantes li + li { margin-top: 4px; }
+.acta-acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.acta-acciones .boton { flex: 1 1 200px; }
+.acta-resumen {
+  display: grid; gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  margin: 0; padding: 0; list-style: none;
+}
+.acta-resumen li {
+  padding: 12px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio-control);
+  background: var(--beige-suave);
+  font-size: var(--t-chico);
+}
+.acta-resumen strong { display: block; font: 700 20px/1.2 var(--fuente-display); color: var(--texto-titulo); }
+.acta-documento-vista { max-width: 860px; }
+.acta-documento-vista > .tarjeta { display: grid; gap: 12px; padding: 16px; }
+.acta-documento-vista > .tarjeta > * { margin: 0; }
+@media (min-width: 861px) { .acta-documento-vista > .tarjeta { padding: 24px; } }
+
 /* ------------------------------------------------------------------ Equipo */
 
 .persona { padding: 0; margin-bottom: 8px; overflow: hidden; }

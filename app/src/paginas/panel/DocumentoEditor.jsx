@@ -1,4 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
+import ActaRecepcionDocumento from './ActaRecepcionDocumento';
 import {Link,useLocation,useNavigate,useParams,useSearchParams} from 'react-router-dom';
 import {supabase} from '../../lib/supabase';
 import {CAMPOS_POR_TIPO,TIPOS_DOCUMENTO,ETIQUETAS_ESTADO,EJEMPLOS_TITULO_DOCUMENTO,fechaLocalInput} from '../../lib/plantillasDocumentales';
@@ -228,6 +229,10 @@ export default function DocumentoEditor(){
   setGuardando(false);
  }
  if(cargando)return <p className="cargando">Cargando documento...</p>;
+ // El acta de recepción no se redacta aquí: se genera desde su levantamiento.
+ if(tipo==='acta_recepcion')return esNuevo
+  ?<main className="doc-editor"><p>El acta de recepción se llena en terreno con un levantamiento de la plantilla «Acta de recepción».</p><Link className="boton" to="/nuevo">Programar levantamiento</Link></main>
+  :<ActaRecepcionDocumento id={id}/>;
  if(!plantilla)return <main className="doc-editor"><p role="alert">Tipo de documento no reconocido.</p><Link to="/documentos">Volver al gestor</Link></main>;
  return <main className="doc-editor">
   <header className="doc-editor-toolbar no-imprimir">

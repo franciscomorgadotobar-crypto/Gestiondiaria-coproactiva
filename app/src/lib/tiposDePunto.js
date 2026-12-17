@@ -12,7 +12,11 @@ export const TIPOS = [
   ['seleccion', 'Una opción de varias'],
   ['checklist', 'Varias opciones'],
   ['foto',      'Solo fotografía'],
-  ['firma',     'Firma de quien recibe']
+  ['firma',     'Firma de quien recibe'],
+  ['fecha',       'Fecha'],
+  ['instalacion', 'Ficha de instalación (acta de recepción)'],
+  ['personas',    'Lista de personas (comparecientes)'],
+  ['documento',   'Documento entregado (soporte y estado)']
 ];
 
 export const ORIGENES_FOTO = [

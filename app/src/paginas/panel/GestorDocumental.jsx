@@ -14,7 +14,8 @@ const FILTROS=[
 ];
 const iconos={
  propuesta_comercial:'documento',seguimiento_documental:'casilla-check',
- primera_administracion:'plantilla',informe_gestion:'documento'
+ primera_administracion:'plantilla',informe_gestion:'documento',
+ acta_recepcion:'casilla-check'
 };
 const fecha=valor=>valor?new Date(valor).toLocaleDateString('es-CL',{day:'2-digit',month:'short',year:'numeric'}):'-';
 
@@ -151,8 +152,8 @@ export default function GestorDocumental(){
        <p>{t.descripcion}</p>
        <div className="documentos-plantilla-acciones">
         <Link className={'boton '+(i?'boton-secundario':'')}
-         to={t.id==='propuesta_comercial'?rutaNueva:rutaPlantilla(t.id)}>Crear +</Link>
-        <Link className="boton boton-secundario" to={'/documentos/plantillas/'+t.id}>Editar plantilla</Link>
+         to={t.id==='propuesta_comercial'?rutaNueva:t.desdeLevantamiento?t.ruta:rutaPlantilla(t.id)}>Crear +</Link>
+        <Link className="boton boton-secundario" to={t.desdeLevantamiento?'/plantillas':'/documentos/plantillas/'+t.id}>Editar plantilla</Link>
        </div>
       </article>)}
      </div>
